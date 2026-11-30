@@ -97,18 +97,30 @@ export function localizeFeedbackItems(
     rulesByFile[f].push(r);
   }
   const perFileCursor: Record<string, number> = {};
+  const hasAnyRuleIndex = feedback.some((f) => typeof f.ruleIndex === 'number');
+
+  const isNonCurriculumItem = (check: string): boolean =>
+    check.startsWith('[Playwright E2E]') ||
+    check.startsWith('[Securitate Sandbox]') ||
+    check.startsWith('[Security Sandbox]');
 
   return feedback.map((item, idx) => {
+    if (isNonCurriculumItem(item.check)) {
+      return item;
+    }
+
     let matchedRule: ParsedValidationRule | undefined;
 
     if (typeof item.ruleIndex === 'number' && rules[item.ruleIndex]) {
       matchedRule = rules[item.ruleIndex];
-    } else if (feedback.length === rules.length) {
-      matchedRule = rules[idx];
-    } else if (item.file && rulesByFile[item.file]) {
-      const pos = perFileCursor[item.file] || 0;
-      matchedRule = rulesByFile[item.file][pos];
-      perFileCursor[item.file] = pos + 1;
+    } else if (!hasAnyRuleIndex) {
+      if (feedback.length === rules.length) {
+        matchedRule = rules[idx];
+      } else if (item.file && rulesByFile[item.file]) {
+        const pos = perFileCursor[item.file] || 0;
+        matchedRule = rulesByFile[item.file][pos];
+        perFileCursor[item.file] = pos + 1;
+      }
     }
 
     if (!matchedRule) return item;
@@ -4093,7 +4105,7 @@ export default function AssignmentWorkspace({
                               </div>
 
                               <div className="flex items-center gap-2">
-                                {isAllPass && (
+                                {isAllPass && validationResult.status === 'pass' && (
                                   <button
                                     type="button"
                                     onClick={() => triggerGitHubSync(undefined, fileName)}

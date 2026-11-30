@@ -677,5 +677,52 @@ const afiseazaTask = (id: number): void => {
       expect(taskEn.criteria).toHaveLength(10);
       expect(taskEn.criteria[9].title).toContain('Clean Code & Inspector Hygiene');
     });
+
+    it('preserves Sandbox Guard, Stage 2 [Playwright E2E], and Timeout items without remapping them to rules 1–3 (QA-M10-01)', () => {
+      const m10RulesJson = JSON.stringify([
+        { file: 'task-tracker-e2e.spec.ts', name: '1. Importă test și expect', message: 'fail 1', successMessage: 'ok 1' },
+        { file: 'task-tracker-e2e.spec.ts', name: '2. Grupează testele', message: 'fail 2', successMessage: 'ok 2' },
+        { file: 'task-tracker-e2e.spec.ts', name: '3. test.beforeEach', message: 'fail 3', successMessage: 'ok 3' },
+      ]);
+
+      const mixedFeedback = [
+        { check: '1. Importă test și expect', passed: true, message: 'ok 1', file: 'task-tracker-e2e.spec.ts', ruleIndex: 0 },
+        { check: '2. Grupează testele', passed: true, message: 'ok 2', file: 'task-tracker-e2e.spec.ts', ruleIndex: 1 },
+        { check: '3. test.beforeEach', passed: true, message: 'ok 3', file: 'task-tracker-e2e.spec.ts', ruleIndex: 2 },
+        {
+          check: '[Securitate Sandbox] API-uri Node restricționate interzise',
+          passed: false,
+          message: 'API-uri interzise detectate (fs).',
+          file: 'task-tracker-e2e.spec.ts',
+        },
+        {
+          check: '[Playwright E2E] 1. creează task',
+          passed: true,
+          message: 'Trecut în browser Chromium real (1.35s).',
+          file: 'task-tracker-e2e.spec.ts',
+        },
+        {
+          check: '[Playwright E2E] 3. șterge task',
+          passed: false,
+          message: 'Expected: 99, Received: 4',
+          file: 'task-tracker-e2e.spec.ts',
+        },
+        {
+          check: '[Playwright E2E] Timeout Execuție Cloud',
+          passed: false,
+          message: 'Runner-ul nu a răspuns în 3 minute.',
+          file: 'task-tracker-e2e.spec.ts',
+        },
+      ];
+
+      const localized = localizeFeedbackItems(mixedFeedback, m10RulesJson, 'ro');
+      expect(localized).toHaveLength(7);
+      expect(localized[3].check).toBe('[Securitate Sandbox] API-uri Node restricționate interzise');
+      expect(localized[3].message).toBe('API-uri interzise detectate (fs).');
+      expect(localized[4].check).toBe('[Playwright E2E] 1. creează task');
+      expect(localized[5].check).toBe('[Playwright E2E] 3. șterge task');
+      expect(localized[5].message).toBe('Expected: 99, Received: 4');
+      expect(localized[6].check).toBe('[Playwright E2E] Timeout Execuție Cloud');
+    });
   });
 });
