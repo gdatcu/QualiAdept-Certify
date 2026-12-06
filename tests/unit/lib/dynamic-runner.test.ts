@@ -184,6 +184,7 @@ describe('dynamic-runner unit tests', () => {
           submission_id: 'sub-999',
           module: '10',
           file_name: 'task-tracker-e2e.spec.ts',
+          callback_base_url: 'https://certify.qualiadept.eu',
         },
       });
     });

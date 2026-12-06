@@ -266,6 +266,7 @@ export async function dispatchGitHubActionsEval({
           submission_id: submissionId,
           module: String(moduleNum),
           file_name: fileName,
+          callback_base_url: config.callbackBaseUrl,
         },
       }),
       signal: controller.signal,
