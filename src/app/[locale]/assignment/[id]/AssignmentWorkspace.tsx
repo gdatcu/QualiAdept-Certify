@@ -259,6 +259,9 @@ export function getModuleFiles(moduleNum: number, validationType: string): Proje
   if (moduleNum === 10) {
     return [{ name: 'task-tracker-e2e.spec.ts', language: 'typescript', icon: '🎭' }];
   }
+  if (moduleNum === 11) {
+    return [{ name: 'task-tracker-locators.spec.ts', language: 'typescript', icon: '🎭' }];
+  }
   if (validationType === 'DYNAMIC') {
     return [{ name: 'e2e.spec.ts', language: 'typescript', icon: '⚡' }];
   }
@@ -1125,6 +1128,88 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
         title_en: '10. Clean Code & Inspector Hygiene (no page.pause, waitForTimeout, force: true, absolute URL, expect(await))',
         detail: 'Regulă strictă QA (inclusiv în comentarii!): sunt interzise page.pause(), waitForTimeout(), { force: true }, adresele absolute în goto() și expect(await ...).',
         detail_en: 'Strict QA rule (including inside comments!): page.pause(), waitForTimeout(), { force: true }, absolute URLs in goto(), and expect(await ...) are forbidden.',
+      },
+    ],
+  },
+  11: {
+    businessTask:
+      'Refactorizează suita legacy din task-tracker-locators.spec.ts într-o suită modernă și rezilientă folosind Piramida Localizatorilor Playwright (getByRole, getByPlaceholder, getByLabel, getByText), filtrare semantică (.filter({ hasText })) și chaining pentru task-uri create dinamic (ID generat cu Date.now()).',
+    businessTask_en:
+      'Refactor the legacy suite in task-tracker-locators.spec.ts into a modern, resilient suite using the Playwright Locator Pyramid (getByRole, getByPlaceholder, getByLabel, getByText), semantic row filtering (.filter({ hasText })), and chaining for dynamically created tasks (ID generated with Date.now()).',
+    notes:
+      'Lucrezi local în proiectul task-tracker-e2e (config-ul rămâne neschimbat) și rulezi cu npx playwright test tests/task-tracker-locators.spec.ts. Starter-ul conține intenționat selectoare fragile (XPath, CSS, .nth()) și waitForTimeout() — șterge-le complet, inclusiv din comentarii TODO, și folosește diacritice cu virgulă dedesubt ("Salvează", "Șterge", "Nu, mulțumesc").',
+    notes_en:
+      'Work locally in your task-tracker-e2e project (your config stays unchanged) and run npx playwright test tests/task-tracker-locators.spec.ts. The starter intentionally contains fragile selectors (XPath, CSS, .nth()) and waitForTimeout() — delete them completely, including from TODO comments, and match exact Romanian diacritics ("Salvează", "Șterge", "Nu, mulțumesc").',
+    criteria: [
+      {
+        file: 'task-tracker-locators.spec.ts',
+        title: '1. Importă test și expect din @playwright/test',
+        title_en: '1. Import test and expect from @playwright/test',
+        detail: "Importă ambele simboluri (test și expect, în orice ordine) din '@playwright/test'.",
+        detail_en: "Import both test and expect (in any order) from '@playwright/test'.",
+      },
+      {
+        file: 'task-tracker-locators.spec.ts',
+        title: "2. Grupează testele într-un test.describe('<titlu descriptiv>', () => { ... })",
+        title_en: "2. Group all tests inside test.describe('<descriptive title>', () => { ... })",
+        detail: 'Grupează toate testele într-un test.describe cu un titlu descriptiv de minimum 3 caractere.',
+        detail_en: 'Group all tests inside a test.describe block with a descriptive title of at least 3 characters.',
+      },
+      {
+        file: 'task-tracker-locators.spec.ts',
+        title: "3. test.beforeEach cu addLocatorHandler, goto('/') și getByRole('listitem')",
+        title_en: "3. test.beforeEach with addLocatorHandler, goto('/'), and getByRole('listitem')",
+        detail: "Înregistrează page.addLocatorHandler pentru pop-up-ul promoțional, navighează relativ cu await page.goto('/') și așteaptă cele 5 rânduri cu page.getByRole('listitem').",
+        detail_en: "Register page.addLocatorHandler for the promo pop-up, navigate relatively via await page.goto('/'), and wait for the 5 rows using page.getByRole('listitem').",
+      },
+      {
+        file: 'task-tracker-locators.spec.ts',
+        title: "4. Locatori semantici pentru formular (getByPlaceholder / textbox și getByLabel('Prioritate') / combobox)",
+        title_en: "4. Semantic form locators (getByPlaceholder / textbox and getByLabel('Prioritate') / combobox)",
+        detail: "Completează numele task-ului cu getByPlaceholder(...) (sau getByRole('textbox')) și alege prioritatea cu getByLabel('Prioritate', { exact: true }) (sau getByRole('combobox')).",
+        detail_en: "Fill the task name with getByPlaceholder(...) (or getByRole('textbox')) and select priority using getByLabel('Prioritate', { exact: true }) (or getByRole('combobox')).",
+      },
+      {
+        file: 'task-tracker-locators.spec.ts',
+        title: "5. Buton Salvează cu getByRole('button') + toBeDisabled() și toBeEnabled()",
+        title_en: "5. Save button with getByRole('button') + toBeDisabled() and toBeEnabled()",
+        detail: "Localizează butonul cu getByRole('button', { name: 'Salvează', exact: true }) și verifică .toBeDisabled() inițial și .toBeEnabled() după completare.",
+        detail_en: "Locate the button with getByRole('button', { name: 'Salvează', exact: true }) and assert .toBeDisabled() initially and .toBeEnabled() after filling.",
+      },
+      {
+        file: 'task-tracker-locators.spec.ts',
+        title: "6. Filtrare semantică cu getByRole('listitem').filter({ hasText }) și verificare prioritate 'Ridicată'",
+        title_en: "6. Semantic row filtering with getByRole('listitem').filter({ hasText }) and 'Ridicată' priority check",
+        detail: "Localizează rândul cu page.getByRole('listitem').filter({ hasText: ... }) și verifică eticheta 'Ridicată' cu getByText(...) sau toContainText(...).",
+        detail_en: "Locate the row via page.getByRole('listitem').filter({ hasText: ... }) and verify the 'Ridicată' badge with getByText(...) or toContainText(...).",
+      },
+      {
+        file: 'task-tracker-locators.spec.ts',
+        title: "7. Checkbox semantic cu getByRole('checkbox'): check() + toBeChecked(), apoi uncheck() + not.toBeChecked()",
+        title_en: "7. Semantic checkbox with getByRole('checkbox'): check() + toBeChecked(), then uncheck() + not.toBeChecked()",
+        detail: "Folosește getByRole('checkbox', ...) cu .check() + .toBeChecked(), apoi .uncheck() + .not.toBeChecked().",
+        detail_en: "Use getByRole('checkbox', ...) with .check() + .toBeChecked(), then .uncheck() + .not.toBeChecked().",
+      },
+      {
+        file: 'task-tracker-locators.spec.ts',
+        title: "8. Ștergere task dinamic prin chaining (.filter({ hasText }) + getByRole('button', { name: 'Șterge' }))",
+        title_en: "8. Dynamic task deletion via chaining (.filter({ hasText }) + getByRole('button', { name: 'Șterge' }))",
+        detail: "Creează un task nou, izolează-l cu .filter({ hasText: ... }), apasă .getByRole('button', { name: 'Șterge' }).click() și confirmă dispariția (toHaveCount(0) / not.toBeAttached() / toBeHidden()).",
+        detail_en: "Create a new task, isolate it with .filter({ hasText: ... }), click .getByRole('button', { name: 'Șterge' }).click(), and confirm removal (toHaveCount(0) / not.toBeAttached() / toBeHidden()).",
+      },
+      {
+        file: 'task-tracker-locators.spec.ts',
+        title: '9. Minimum 3 teste izolate cu titluri descriptive și fixture-ul { page }',
+        title_en: '9. At least 3 isolated tests with descriptive titles and the { page } fixture',
+        detail: "Suita trebuie să conțină cel puțin 3 teste test('...', async ({ page }) => { ... }) cu titluri descriptive de minimum 8 caractere (nu 'test').",
+        detail_en: "The suite must have at least 3 tests test('...', async ({ page }) => { ... }) with descriptive titles of at least 8 characters (not 'test').",
+      },
+      {
+        file: 'task-tracker-locators.spec.ts',
+        title: '10. Zero Fragile Selectors & Clean Code Policy (fără XPath, CSS .locator, .nth(), waitForTimeout, pause, force, URL absolut, expect(await))',
+        title_en: '10. Zero Fragile Selectors & Clean Code Policy (no XPath, CSS .locator, .nth(), waitForTimeout, pause, force, absolute URL, expect(await))',
+        detail: 'Regulă strictă QA (inclusiv în comentarii!): sunt interzise selectoarele XPath/CSS în .locator(), .nth(), waitForTimeout(), page.pause(), { force: true }, URL-urile absolute în goto() și expect(await ...).',
+        detail_en: 'Strict QA rule (including inside comments!): XPath/CSS .locator() selectors, .nth(), waitForTimeout(), page.pause(), { force: true }, absolute URLs in goto(), and expect(await ...) are forbidden.',
       },
     ],
   },
@@ -2079,6 +2164,39 @@ test('test', async ({ page }) => {
 // TODO 8: un test pentru ștergerea task-ului 1 (delete-btn-1) și dispariția lui.
 // TODO 9: minimum 3 teste, fiecare cu un titlu descriptiv (nu 'test').`;
 
+const STARTER_PW_SPEC_S11 = `// Modulul 11 – Filosofia Localizatorilor (refactorizare din selectoare fragile)
+// Completează TODO-urile 1–10. Șterge toate comentariile TODO înainte de Submit!
+import { test, expect } from '@playwright/test';
+
+// TODO 2: grupează toate testele într-un test.describe cu un titlu descriptiv.
+
+// TODO 3: mută setup-ul într-un test.beforeEach care:
+//   - înregistrează page.addLocatorHandler pentru butonul de închidere promo;
+//   - navighează relativ cu await page.goto('/');
+//   - așteaptă determinist cele 5 rânduri inițiale cu getByRole('listitem').
+
+test('test', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForTimeout(1000); // TODO 10: elimină hard wait-ul
+
+  // TODO 4 + 5: getByPlaceholder, getByLabel / combobox și getByRole('button').
+  await page.locator('//input[@id="task-name"]').fill('Audit locatori semantici');
+  await page.locator('#task-priority').selectOption('high');
+  await page.locator('.input-group button').click();
+
+  // TODO 6: rândul nou cu getByRole('listitem').filter({ hasText: ... }),
+  //         fără .locator('.task-item') și fără .nth().
+  const randNou = page.locator('.task-item').nth(5);
+  await expect(randNou).toBeVisible();
+});
+
+// TODO 7: un test de finalizare cu getByRole('checkbox')
+//         (direct cu { name } sau prin chaining pe rândul filtrat).
+// TODO 8: un test care creează un task nou (cu ID dinamic Date.now())
+//         și îl șterge prin chaining: rândul filtrat +
+//         .getByRole('button', { name: 'Șterge' }).click().
+// TODO 9: minimum 3 teste izolate, cu titluri descriptive (minimum 8 caractere).`;
+
 const STARTER_PLAYWRIGHT = `import { test, expect } from '@playwright/test';
 
 test('QualiAdept Task Tracker E2E Test', async ({ page }) => {
@@ -2138,6 +2256,8 @@ export function parseInitialFiles(
       initial['task-tracker.spec.ts'] = STARTER_PW_SPEC_S9;
     } else if (f.name === 'task-tracker-e2e.spec.ts') {
       initial['task-tracker-e2e.spec.ts'] = STARTER_PW_SPEC_S10;
+    } else if (f.name === 'task-tracker-locators.spec.ts') {
+      initial['task-tracker-locators.spec.ts'] = STARTER_PW_SPEC_S11;
     } else if (f.name === 'e2e.spec.ts') {
       initial['e2e.spec.ts'] = STARTER_PLAYWRIGHT;
     }
@@ -3723,6 +3843,8 @@ export default function AssignmentWorkspace({
                       fileKey = 'task-tracker.spec.ts';
                     } else if (item.check.includes('[task-tracker-e2e.spec.ts]')) {
                       fileKey = 'task-tracker-e2e.spec.ts';
+                    } else if (item.check.includes('[task-tracker-locators.spec.ts]')) {
+                      fileKey = 'task-tracker-locators.spec.ts';
                     } else {
                       fileKey = 'index.html';
                     }
@@ -3870,6 +3992,8 @@ export default function AssignmentWorkspace({
                       fileKey = 'task-tracker.spec.ts';
                     } else if (item.check.includes('[task-tracker-e2e.spec.ts]')) {
                       fileKey = 'task-tracker-e2e.spec.ts';
+                    } else if (item.check.includes('[task-tracker-locators.spec.ts]')) {
+                      fileKey = 'task-tracker-locators.spec.ts';
                     } else {
                       fileKey = 'index.html';
                     }

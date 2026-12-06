@@ -677,5 +677,28 @@ const afiseazaTask = (id: number): void => {
       expect(taskEn.criteria).toHaveLength(10);
       expect(taskEn.criteria[9].title).toContain('Clean Code & Inspector Hygiene');
     });
+
+    it('configures task-tracker-locators.spec.ts starter and bilingual guide for Module 11 in both STATIC and DYNAMIC modes', () => {
+      expect(getModuleFiles(11, 'STATIC').map((f) => f.name)).toEqual(['task-tracker-locators.spec.ts']);
+      expect(getModuleFiles(11, 'DYNAMIC').map((f) => f.name)).toEqual(['task-tracker-locators.spec.ts']);
+      expect(getWorkspaceFileIcon('task-tracker-locators.spec.ts')).toBe('🎭');
+
+      const parsed = parseInitialFiles(null, 11, 'DYNAMIC');
+      expect(Object.keys(parsed)).toEqual(['task-tracker-locators.spec.ts']);
+      expect(parsed['task-tracker-locators.spec.ts']).toContain("page.locator('//input[@id=\"task-name\"]')");
+      expect(parsed['task-tracker-locators.spec.ts']).toContain('await page.waitForTimeout(1000);');
+
+      expect(CURRICULUM_TASKS[11].criteria).toHaveLength(10);
+      expect(CURRICULUM_TASKS[11].criteria[0].title).toBe(
+        '1. Importă test și expect din @playwright/test'
+      );
+
+      const taskEn = getAssignmentCurriculumTask(
+        { id: 'm11', title: 'S11', description: 'desc', module: 11, validationType: 'DYNAMIC' },
+        'en'
+      );
+      expect(taskEn.criteria).toHaveLength(10);
+      expect(taskEn.criteria[9].title).toContain('Zero Fragile Selectors & Clean Code Policy');
+    });
   });
 });
