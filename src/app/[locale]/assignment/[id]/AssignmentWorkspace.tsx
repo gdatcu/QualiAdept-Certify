@@ -2623,58 +2623,122 @@ export default function AssignmentWorkspace({
     mostRecent?.status === 'PENDING' ? mostRecent.id : null
   );
   const [pendingElapsedSec, setPendingElapsedSec] = useState<number>(0);
+  const [pendingPollWarning, setPendingPollWarning] = useState<'slow' | 'error' | 'timeout' | null>(null);
+  const [isRefreshingPending, setIsRefreshingPending] = useState<boolean>(false);
+
+  const applyResolvedSubmission = (submissionId: string, data: ValidationResponse) => {
+    setValidationResult(data);
+    setPendingSubmissionId(null);
+    setPendingPollWarning(null);
+    setSubmissions((prev) =>
+      prev.map((item) =>
+        item.id === submissionId
+          ? {
+              ...item,
+              status: data.status.toUpperCase(),
+              score: data.score,
+              feedbackJSON: JSON.stringify(data),
+            }
+          : item
+      )
+    );
+    if (data.status === 'pass') {
+      setIsUnlockedForEdit(false);
+      removeDraftLocally();
+    }
+  };
+
+  const handleManualRefreshPending = async () => {
+    const targetId = pendingSubmissionId || validationResult?.submissionId;
+    if (!targetId || isRefreshingPending) return;
+    setIsRefreshingPending(true);
+    try {
+      const res = await fetch(`/api/submissions/${encodeURIComponent(targetId)}`, {
+        cache: 'no-store',
+      });
+      if (!res.ok) {
+        setPendingPollWarning('error');
+        return;
+      }
+      const data = (await res.json()) as ValidationResponse;
+      if (data.status === 'pass' || data.status === 'fail') {
+        applyResolvedSubmission(targetId, data);
+      } else {
+        setPendingPollWarning(pendingElapsedSec >= 90 ? 'slow' : null);
+      }
+    } catch {
+      setPendingPollWarning('error');
+    } finally {
+      setIsRefreshingPending(false);
+    }
+  };
 
   // Poll GET /api/submissions/[id] while a Stage 2 GitHub Actions Playwright run is PENDING
   useEffect(() => {
-    if (!pendingSubmissionId) return;
+    if (!pendingSubmissionId) {
+      setPendingPollWarning(null);
+      return;
+    }
 
     let cancelled = false;
+    let consecutiveFailures = 0;
+    const startedAtMs = Date.now();
+    const MAX_POLL_DURATION_MS = 210_000; // 3.5 minutes client-side guard
+
     const timerHandle = window.setInterval(() => {
-      setPendingElapsedSec((prev) => prev + 1);
+      const elapsedSec = Math.floor((Date.now() - startedAtMs) / 1000);
+      setPendingElapsedSec(elapsedSec);
+      if (elapsedSec >= 210) {
+        setPendingPollWarning('timeout');
+      } else if (elapsedSec >= 90) {
+        setPendingPollWarning((prev) => (prev === 'error' ? prev : 'slow'));
+      }
     }, 1000);
 
+    let pollHandle: number | undefined;
+
     const pollOnce = async () => {
+      if (cancelled) return;
+      if (Date.now() - startedAtMs >= MAX_POLL_DURATION_MS) {
+        setPendingPollWarning('timeout');
+        if (pollHandle !== undefined) window.clearInterval(pollHandle);
+        return;
+      }
       try {
         const res = await fetch(`/api/submissions/${encodeURIComponent(pendingSubmissionId)}`, {
           cache: 'no-store',
         });
-        if (!res.ok || cancelled) return;
+        if (cancelled) return;
+        if (!res.ok) {
+          consecutiveFailures += 1;
+          if (consecutiveFailures >= 3) {
+            setPendingPollWarning('error');
+          }
+          return;
+        }
+        consecutiveFailures = 0;
         const data = (await res.json()) as ValidationResponse & { submittedAt?: string };
         if (cancelled) return;
 
         if (data.status === 'pass' || data.status === 'fail') {
-          setValidationResult(data);
-          setPendingSubmissionId(null);
-          setSubmissions((prev) =>
-            prev.map((item) =>
-              item.id === pendingSubmissionId
-                ? {
-                    ...item,
-                    status: data.status.toUpperCase(),
-                    score: data.score,
-                    feedbackJSON: JSON.stringify(data),
-                  }
-                : item
-            )
-          );
-          if (data.status === 'pass') {
-            setIsUnlockedForEdit(false);
-            removeDraftLocally();
-          }
+          applyResolvedSubmission(pendingSubmissionId, data);
         }
       } catch {
-        // Ignore transient network hiccups during polling
+        consecutiveFailures += 1;
+        if (!cancelled && consecutiveFailures >= 3) {
+          setPendingPollWarning('error');
+        }
       }
     };
 
-    const pollHandle = window.setInterval(pollOnce, 2500);
+    pollHandle = window.setInterval(pollOnce, 2500);
     // Initial quick check in case runner finished right before reload
     const initialHandle = window.setTimeout(pollOnce, 1200);
 
     return () => {
       cancelled = true;
       window.clearInterval(timerHandle);
-      window.clearInterval(pollHandle);
+      if (pollHandle !== undefined) window.clearInterval(pollHandle);
       window.clearTimeout(initialHandle);
     };
   }, [pendingSubmissionId]);
@@ -4190,6 +4254,38 @@ export default function AssignmentWorkspace({
                         style={{ width: `${validationResult.score}%` }}
                       ></div>
                     </div>
+
+                    {validationResult.status === 'pending' && (pendingPollWarning || pendingElapsedSec >= 30) && (
+                      <div className="mt-3 pt-3 border-t border-amber-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] font-mono">
+                        <span className="text-amber-200/90">
+                          {pendingPollWarning === 'timeout'
+                            ? (locale === 'en'
+                                ? 'Automatic polling paused after 3.5 min. Click Refresh to check the final result.'
+                                : 'Verificarea automată s-a oprit după 3,5 min. Apasă Reîmprospătează pentru rezultatul final.')
+                            : pendingPollWarning === 'error'
+                              ? (locale === 'en'
+                                  ? 'Temporary connection hiccup while checking cloud status. Still retrying...'
+                                  : 'Eroare temporară de conexiune la verificarea statusului. Se reîncearcă...')
+                              : pendingPollWarning === 'slow'
+                                ? (locale === 'en'
+                                    ? 'Still waiting for the Chromium cloud runner (usually finishes in 60–90s)...'
+                                    : 'Încă așteptăm runner-ul Chromium din cloud (de obicei durează 60–90s)...')
+                                : (locale === 'en'
+                                    ? 'Polling cloud runner every 2.5s...'
+                                    : 'Verificăm runner-ul din cloud la fiecare 2,5s...')}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleManualRefreshPending}
+                          disabled={isRefreshingPending}
+                          className="px-2.5 py-1 rounded-md bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/40 font-semibold transition-colors cursor-pointer disabled:opacity-50 self-end sm:self-auto shrink-0"
+                        >
+                          {isRefreshingPending
+                            ? (locale === 'en' ? 'Checking...' : 'Se verifică...')
+                            : (locale === 'en' ? '↻ Refresh status' : '↻ Reîmprospătează statusul')}
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* Partial Check Notice & Per-File GitHub Sync Banner */}

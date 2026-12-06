@@ -37,6 +37,14 @@ jobs:
             echo "❌ Invalid modules input: '$INPUT_MODULES'. Expected 'all' or comma-separated integers (e.g. '8,9')."
             exit 1
           fi
+          if [ "$INPUT_ENV" = "production" ] && [ "$GITHUB_REF_NAME" != "main" ]; then
+            echo "❌ Safety guard: 'production' curriculum sync may only run from the 'main' branch (current: '$GITHUB_REF_NAME')."
+            exit 1
+          fi
+          if [ "$INPUT_ENV" = "staging" ] && [ "$GITHUB_REF_NAME" = "main" ]; then
+            echo "❌ Safety guard: 'staging' curriculum sync must not run from 'main'. Select the 'staging' branch."
+            exit 1
+          fi
           DB_HOST=$(node -e 'try { console.log(new URL(process.env.SUPABASE_DB_URL).hostname); } catch { console.log("unconfigured"); }')
           echo "✓ Environment: $INPUT_ENV | Commit: ${GITHUB_SHA::7} (${GITHUB_REF_NAME}) | Target DB host: $DB_HOST"
           echo "✓ Validated target modules: $INPUT_MODULES"
