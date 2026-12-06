@@ -223,9 +223,14 @@ export interface NextModuleInfo {
   unlockDate: string | null;
 }
 
+export function isVirtualFeedbackGroup(groupKey: string): boolean {
+  return groupKey.startsWith('Playwright E2E');
+}
+
 export interface AssignmentWorkspaceProps {
   assignment: AssignmentData;
   initialSubmissions?: SubmissionRecord[];
+  initialTotalSubmissions?: number;
   previousPassedPayload?: string | null;
   nextModule?: NextModuleInfo | null;
 }
@@ -2473,6 +2478,7 @@ export function parseInitialFiles(
 export default function AssignmentWorkspace({
   assignment,
   initialSubmissions = [],
+  initialTotalSubmissions,
   previousPassedPayload = null,
   nextModule,
 }: AssignmentWorkspaceProps) {
@@ -2480,6 +2486,40 @@ export default function AssignmentWorkspace({
   const locale = useLocale();
 
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>(initialSubmissions);
+  const [totalSubmissions, setTotalSubmissions] = useState<number>(
+    typeof initialTotalSubmissions === 'number'
+      ? Math.max(initialTotalSubmissions, initialSubmissions.length)
+      : initialSubmissions.length
+  );
+  const [isLoadingOlderSubmissions, setIsLoadingOlderSubmissions] = useState(false);
+
+  const handleLoadOlderSubmissions = async () => {
+    if (isLoadingOlderSubmissions || submissions.length >= totalSubmissions) return;
+    setIsLoadingOlderSubmissions(true);
+    try {
+      const res = await fetch(
+        `/api/submissions?assignmentId=${encodeURIComponent(assignment.id)}&skip=${submissions.length}&take=10`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.submissions)) {
+          setSubmissions((prev) => {
+            const seen = new Set(prev.map((s) => s.id));
+            const appended = data.submissions.filter((s: SubmissionRecord) => !seen.has(s.id));
+            return [...prev, ...appended];
+          });
+        }
+        if (typeof data.totalCount === 'number') {
+          setTotalSubmissions(data.totalCount);
+        }
+      }
+    } catch {
+      // Ignore transient network errors
+    } finally {
+      setIsLoadingOlderSubmissions(false);
+    }
+  };
+
   const mostRecent = submissions.length > 0 ? submissions[0] : null;
   const isMostRecentPassed = mostRecent?.status === 'PASS';
 
@@ -2866,6 +2906,7 @@ export default function AssignmentWorkspace({
       };
 
       setSubmissions((prev) => [newRecord, ...prev]);
+      setTotalSubmissions((prev) => prev + 1);
       setSelectedHistoryId(newRecord.id);
 
       if (result.status === 'pending' && result.submissionId) {
@@ -3230,7 +3271,7 @@ export default function AssignmentWorkspace({
             <div className="flex items-center gap-4 bg-zinc-950/70 p-3.5 rounded-xl border border-zinc-800/80 text-xs font-mono self-start md:self-auto">
               <div>
                 <span className="text-zinc-400 block text-[10px] uppercase tracking-wider">{wt.submissions}</span>
-                <span className="text-emerald-400 font-bold block">{wt.attemptsCount(submissions.length)}</span>
+                <span className="text-emerald-400 font-bold block">{wt.attemptsCount(totalSubmissions)}</span>
               </div>
               <div className="h-8 w-px bg-zinc-800"></div>
               <div>
@@ -3714,7 +3755,11 @@ export default function AssignmentWorkspace({
                 </div>
 
                 <span className="text-xs font-mono text-zinc-400 bg-zinc-950 px-2.5 py-1 rounded border border-zinc-800">
-                  {wt.attemptsCount(submissions.length)}
+                  {totalSubmissions > submissions.length
+                    ? (locale === 'en'
+                        ? `Showing last ${submissions.length} of ${totalSubmissions}`
+                        : `Ultimele ${submissions.length} din ${totalSubmissions}`)
+                    : wt.attemptsCount(totalSubmissions)}
                 </span>
               </div>
 
@@ -3751,7 +3796,7 @@ export default function AssignmentWorkspace({
                           <div className="flex flex-col min-w-0">
                             <div className="flex items-center gap-2">
                               <span className="font-bold text-zinc-200 truncate">
-                                {wt.attemptNumber(submissions.length - idx)}
+                                {wt.attemptNumber(Math.max(1, totalSubmissions - idx))}
                               </span>
                               <span
                                 className={`text-[10px] px-2 py-0.5 rounded font-bold ${isPass
@@ -3785,6 +3830,21 @@ export default function AssignmentWorkspace({
                       </div>
                     );
                   })}
+
+                  {submissions.length < totalSubmissions && (
+                    <button
+                      type="button"
+                      onClick={handleLoadOlderSubmissions}
+                      disabled={isLoadingOlderSubmissions}
+                      className="w-full mt-2 py-2 px-3 rounded-xl border border-zinc-800 bg-zinc-950/70 hover:bg-zinc-800/80 text-zinc-300 hover:text-zinc-100 text-xs font-mono transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      {isLoadingOlderSubmissions
+                        ? (locale === 'en' ? 'Loading older attempts...' : 'Se încarcă încercările mai vechi...')
+                        : (locale === 'en'
+                            ? `Load older attempts (${totalSubmissions - submissions.length} more)`
+                            : `Încarcă încercări mai vechi (${totalSubmissions - submissions.length} rămase)`)}
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -4042,7 +4102,8 @@ export default function AssignmentWorkspace({
                 }, {} as Record<string, FeedbackItem[]>);
 
                 const totalPassed = localizedFeedback.filter((f) => f.passed).length;
-                const evaluatedFileCount = Object.keys(groupedFeedback).length;
+                const realFileCount = Object.keys(groupedFeedback).filter((k) => !isVirtualFeedbackGroup(k)).length;
+                const evaluatedFileCount = realFileCount > 0 ? realFileCount : Object.keys(groupedFeedback).length;
 
                 return (
                 <div className="flex flex-col gap-5">
@@ -4253,7 +4314,7 @@ export default function AssignmentWorkspace({
                               </div>
 
                               <div className="flex items-center gap-2">
-                                {isAllPass && (
+                                {isAllPass && !isVirtualFeedbackGroup(fileName) && (
                                   <button
                                     type="button"
                                     onClick={() => triggerGitHubSync(undefined, fileName)}
@@ -4324,7 +4385,13 @@ export default function AssignmentWorkspace({
                                         {item.passed ? 'PASS' : 'FAIL'}
                                       </span>
                                     </div>
-                                    <p className="text-[11px] mt-1 leading-relaxed text-zinc-300">{item.message}</p>
+                                    {!item.passed && isVirtualFeedbackGroup(fileName) ? (
+                                      <pre className="text-[11px] font-mono whitespace-pre-wrap break-words mt-1.5 p-2.5 rounded-md bg-zinc-950/90 border border-rose-900/50 text-rose-200 leading-relaxed overflow-x-auto">
+                                        {item.message}
+                                      </pre>
+                                    ) : (
+                                      <p className="text-[11px] mt-1 leading-relaxed text-zinc-300">{item.message}</p>
+                                    )}
                                   </div>
                                 </div>
                               ))}

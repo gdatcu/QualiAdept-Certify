@@ -5,6 +5,7 @@ import {
   getAssignmentCurriculumTask,
   getNextModuleBannerMessage,
   getWorkspaceFileIcon,
+  isVirtualFeedbackGroup,
   stripFilePrefix,
   localizeFeedbackItems,
   getWorkspaceTranslations,
@@ -722,6 +723,8 @@ const afiseazaTask = (id: number): void => {
       expect(localized[4].check).toBe('[Playwright E2E] 2. bifează și debifează');
       expect(localized[4].message).toBe('Trecut în browser Chromium real (1.20s).');
       expect(getWorkspaceFileIcon('Playwright E2E (Chromium)')).toBe('⚡');
+      expect(isVirtualFeedbackGroup('Playwright E2E (Chromium)')).toBe(true);
+      expect(isVirtualFeedbackGroup('task-tracker-locators.spec.ts')).toBe(false);
     });
 
     it('preserves and re-localizes multi-diagnostic messages via diagnosticIndices (DEF-07)', () => {

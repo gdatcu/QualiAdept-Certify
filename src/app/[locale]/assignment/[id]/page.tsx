@@ -28,7 +28,7 @@ export default async function AssignmentPage({ params }: PageProps) {
   const userId = session.user.id;
 
   // Execute fresh assignment retrieval and all user queries strictly in parallel (Zero Waterfall)
-  const [assignment, currentUser, currentSubmissions, userPassedSubmissions] = await Promise.all([
+  const [assignment, currentUser, currentSubmissions, totalSubmissionsCount, userPassedSubmissions] = await Promise.all([
     prisma.assignment.findUnique({
       where: { id },
     }),
@@ -55,6 +55,12 @@ export default async function AssignmentPage({ params }: PageProps) {
         score: true,
         feedbackJSON: true,
         submittedAt: true,
+      },
+    }),
+    prisma.submission.count({
+      where: {
+        userId,
+        assignmentId: id,
       },
     }),
     prisma.submission.findMany({
@@ -139,6 +145,7 @@ export default async function AssignmentPage({ params }: PageProps) {
         validationRules: assignment.validationRules || null,
       }}
       initialSubmissions={initialSubmissions}
+      initialTotalSubmissions={totalSubmissionsCount}
       previousPassedPayload={prevPassedSubmission?.codePayload || null}
       nextModule={
         nextAssignmentRecord
