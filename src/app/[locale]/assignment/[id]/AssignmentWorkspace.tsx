@@ -24,6 +24,7 @@ export interface FeedbackItem {
   file?: string;
   ruleIndex?: number;
   diagnosticIndex?: number;
+  diagnosticIndices?: number[];
 }
 
 interface ParsedValidationRule {
@@ -44,6 +45,7 @@ interface ParsedValidationRule {
 }
 
 export function getWorkspaceFileIcon(fileName: string): string {
+  if (fileName.includes('Playwright E2E')) return '⚡';
   if (fileName === 'playwright.config.ts') return '⚙️';
   if (fileName.endsWith('.spec.ts')) return '🎭';
   if (fileName.endsWith('.css')) return '🎨';
@@ -99,6 +101,15 @@ export function localizeFeedbackItems(
   const perFileCursor: Record<string, number> = {};
 
   return feedback.map((item, idx) => {
+    // Never overwrite Stage 2 Playwright E2E or Security Sandbox items with Stage 1 static rules (DEF-10)
+    if (
+      item.check.startsWith('[Playwright E2E]') ||
+      item.check.startsWith('[Security Sandbox]') ||
+      item.check.startsWith('[Securitate Sandbox]')
+    ) {
+      return item;
+    }
+
     let matchedRule: ParsedValidationRule | undefined;
 
     if (typeof item.ruleIndex === 'number' && rules[item.ruleIndex]) {
@@ -127,17 +138,39 @@ export function localizeFeedbackItems(
     } else {
       let diagMessage: string | undefined;
       if (
+        Array.isArray(item.diagnosticIndices) &&
+        item.diagnosticIndices.length > 0 &&
+        Array.isArray(matchedRule.diagnostics)
+      ) {
+        const parts = item.diagnosticIndices
+          .map((dIdx) => {
+            const diag = matchedRule.diagnostics?.[dIdx];
+            return diag ? ((isEn && diag.message_en) ? diag.message_en : diag.message) : undefined;
+          })
+          .filter((m): m is string => Boolean(m));
+        if (parts.length > 0) {
+          diagMessage = parts.join(' | ');
+        }
+      } else if (
         typeof item.diagnosticIndex === 'number' &&
         matchedRule.diagnostics?.[item.diagnosticIndex]
       ) {
         const diag = matchedRule.diagnostics[item.diagnosticIndex];
         diagMessage = (isEn && diag.message_en) ? diag.message_en : diag.message;
       } else if (Array.isArray(matchedRule.diagnostics)) {
-        const matchedDiag = matchedRule.diagnostics.find(
-          (d) => d.message === item.message || d.message_en === item.message
-        );
-        if (matchedDiag) {
-          diagMessage = (isEn && matchedDiag.message_en) ? matchedDiag.message_en : matchedDiag.message;
+        const rawParts = item.message.includes(' | ') ? item.message.split(' | ') : [item.message];
+        const parts = rawParts
+          .map((part) => {
+            const matchedDiag = matchedRule.diagnostics?.find(
+              (d) => d.message === part || d.message_en === part
+            );
+            return matchedDiag
+              ? ((isEn && matchedDiag.message_en) ? matchedDiag.message_en : matchedDiag.message)
+              : undefined;
+          })
+          .filter((m): m is string => Boolean(m));
+        if (parts.length > 0) {
+          diagMessage = parts.join(' | ');
         }
       }
       localizedMessage =
@@ -3977,7 +4010,9 @@ export default function AssignmentWorkspace({
               {/* State 3: Rendered Results ("Green Wall") */}
               {activeRightTab === 'results' && validationResult && !isValidating && !isValidatingFile && (() => {
                 const groupedFeedback = localizedFeedback.reduce((acc, item) => {
-                  let fileKey = item.file;
+                  let fileKey = item.check.startsWith('[Playwright E2E]')
+                    ? 'Playwright E2E (Chromium)'
+                    : item.file;
                   if (!fileKey) {
                     if (item.check.includes('[style.css]') || item.check.toLowerCase().includes('style.css') || item.check.toLowerCase().includes('stilizare')) {
                       fileKey = 'style.css';
