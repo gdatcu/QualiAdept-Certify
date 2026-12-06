@@ -1,0 +1,153 @@
+name: 5-Layer Test, Security & Gated Release Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  unit-integration-security:
+    name: Layers 1, 2 & 4 — Unit, Integration, Static Security & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Layers 1 & 2 — Unit, Data Integrity & Component Integration with Coverage
+        run: npm run test:coverage
+
+      - name: Run Layer 4 — Static Security & Privacy Gates
+        run: npm run test:security
+
+      - name: Run Layer 4 — Production Dependency Vulnerability Audit
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Build Next.js production bundle
+        env:
+          DATABASE_URL: postgresql://qualiadept:placeholder@127.0.0.1:5432/qualiadept_build
+          DIRECT_URL: postgresql://qualiadept:placeholder@127.0.0.1:5432/qualiadept_build
+          NEXTAUTH_URL: http://127.0.0.1:3000
+          NEXTAUTH_SECRET: ci-build-placeholder-secret-32-chars
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+        run: npm run build
+
+      - name: Upload production build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: next-production-build
+          path: .next
+          include-hidden-files: true
+          retention-days: 1
+
+  playwright-e2e-a11y-security:
+    name: Layers 3 & 4 — Playwright E2E, WCAG AA A11y & Runtime Security
+    needs: unit-integration-security
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: qualiadept
+          POSTGRES_PASSWORD: qualiadept_ci_password
+          POSTGRES_DB: qualiadept_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://qualiadept:qualiadept_ci_password@127.0.0.1:5432/qualiadept_test?schema=public
+      DIRECT_URL: postgresql://qualiadept:qualiadept_ci_password@127.0.0.1:5432/qualiadept_test?schema=public
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: ci-nextauth-secret-minimum-32-chars-2026
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      GITHUB_ID: ci-dummy-github-id
+      GITHUB_CLIENT_SECRET: ci-dummy-github-secret
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download production build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: next-production-build
+          path: .next
+
+      - name: Push Prisma schema & seed test database
+        run: |
+          npx prisma db push --skip-generate
+          npm run db:seed
+
+      - name: Install Playwright Chromium browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E, Accessibility & Runtime Security (Desktop + Mobile)
+        run: npm run test:e2e
+
+      - name: Upload Playwright HTML Report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
+
+  deploy:
+    name: Strictly-Gated Release Gate
+    needs: [unit-integration-security, playwright-e2e-a11y-security]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy to Vercel (when VERCEL_TOKEN is configured)
+        if: ${{ secrets.VERCEL_TOKEN != '' && secrets.VERCEL_ORG_ID != '' && secrets.VERCEL_PROJECT_ID != '' }}
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: npx --yes vercel --prod --yes --token="$VERCEL_TOKEN"
+
+      - name: Record Release Gate Verification Summary
+        run: |
+          {
+            echo "## 5-Layer Test & Security Release Gate Passed"
+            echo ""
+            echo "- **Layer 1 (Unit & Data Integrity + Coverage):** Passed"
+            echo "- **Layer 2 (Component Integration):** Passed"
+            echo "- **Layer 3 (Playwright Production E2E Desktop + Mobile & WCAG AA Accessibility):** Passed"
+            echo "- **Layer 4 (Static Security, HTTP Headers, Runtime XSS/Host Allowlist & Production npm audit):** Passed"
+            echo "- **Layer 5 (Native Android Appium E2E):** N/A (Web-only Next.js platform; mobile web verified via Pixel 5 in Layer 3)"
+          } >> "$GITHUB_STEP_SUMMARY"

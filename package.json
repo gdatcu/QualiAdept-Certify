@@ -16,7 +16,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test"
+    "test:security": "vitest run tests/security",
+    "test:e2e": "playwright test",
+    "test:all": "npm run test && npm run build && npm run test:e2e"
   },
   "prisma": {
     "seed": "npx tsx prisma/seed.ts"
@@ -32,7 +34,7 @@
     "@vercel/speed-insights": "^2.0.0",
     "cheerio": "^1.2.0",
     "isomorphic-dompurify": "^3.19.0",
-    "next": "16.3.0",
+    "next": "^16.5.0",
     "next-auth": "^4.24.15",
     "next-intl": "^4.13.6",
     "qrcode": "^1.5.4",
@@ -42,6 +44,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.62.1",
     "@tailwindcss/postcss": "^4",
     "@testing-library/jest-dom": "^7.0.1",
@@ -54,11 +57,16 @@
     "@vitejs/plugin-react": "^6.0.5",
     "@vitest/coverage-v8": "^4.1.10",
     "eslint": "^9",
-    "eslint-config-next": "16.3.0",
+    "eslint-config-next": "^16.5.0",
     "jsdom": "^29.1.1",
     "prisma": "^6.19.3",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.10"
+  },
+  "overrides": {
+    "dompurify": "^3.5.1",
+    "deepmerge-ts": "^8.0.2",
+    "effect": "^3.22.6"
   }
 }

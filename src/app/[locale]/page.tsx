@@ -420,7 +420,7 @@ export default async function StudentDashboard({ params, searchParams }: PagePro
                   ? 'bg-zinc-900/90 border-emerald-500/50 shadow-[0_0_20px_rgba(16,185,129,0.1)] hover:border-emerald-400 hover:-translate-y-1 cursor-pointer'
                   : isUnlocked
                   ? 'bg-zinc-900 border-cyan-500/50 shadow-[0_0_20px_rgba(6,182,212,0.1)] hover:border-cyan-400 hover:-translate-y-1 cursor-pointer'
-                  : 'bg-zinc-950/40 border-zinc-800/80 opacity-70 cursor-not-allowed'
+                  : 'bg-zinc-950/70 border-zinc-800/80 cursor-not-allowed'
               }`;
 
               return (
