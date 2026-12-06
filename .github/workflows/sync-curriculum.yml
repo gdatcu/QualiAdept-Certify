@@ -3,6 +3,14 @@ name: Sync Curriculum Modules (Safe Upsert)
 on:
   workflow_dispatch:
     inputs:
+      environment:
+        description: 'Target environment (staging or production)'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
       modules:
         description: 'Comma-separated module numbers to upsert (e.g. "8,9"), or "all" for full curriculum'
         required: true
@@ -11,21 +19,26 @@ on:
 
 jobs:
   sync:
-    name: Backup & Surgical Curriculum Upsert
+    name: Backup & Surgical Curriculum Upsert (${{ inputs.environment }})
     runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Validate modules input
+      - name: Validate inputs & log target environment
         env:
           INPUT_MODULES: ${{ inputs.modules }}
+          INPUT_ENV: ${{ inputs.environment }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           if [[ ! "$INPUT_MODULES" =~ ^(all|[0-9]+(,[0-9]+)*)$ ]]; then
             echo "❌ Invalid modules input: '$INPUT_MODULES'. Expected 'all' or comma-separated integers (e.g. '8,9')."
             exit 1
           fi
+          DB_HOST=$(node -e 'try { console.log(new URL(process.env.SUPABASE_DB_URL).hostname); } catch { console.log("unconfigured"); }')
+          echo "✓ Environment: $INPUT_ENV | Commit: ${GITHUB_SHA::7} (${GITHUB_REF_NAME}) | Target DB host: $DB_HOST"
           echo "✓ Validated target modules: $INPUT_MODULES"
 
       - name: Pre-Sync Safety Backup (pg_dump)
@@ -33,11 +46,11 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           TIMESTAMP=$(date +%Y%m%d_%H%M%S)
-          BACKUP_FILE="pre_sync_backup_${TIMESTAMP}.sql"
-          echo "🛡️ Creating pre-sync database backup: ${BACKUP_FILE}..."
+          BACKUP_FILE="pre_sync_${{ inputs.environment }}_backup_${TIMESTAMP}.sql"
+          echo "🛡️ Creating pre-sync database backup (${{ inputs.environment }}): ${BACKUP_FILE}..."
           docker run --rm postgres:17 pg_dump "$SUPABASE_DB_URL" > "${BACKUP_FILE}"
           if [ ! -s "${BACKUP_FILE}" ]; then
-            echo "❌ Backup file is empty! Aborting sync to protect production data."
+            echo "❌ Backup file is empty! Aborting sync to protect ${{ inputs.environment }} data."
             exit 1
           fi
           echo "BACKUP_FILENAME=${BACKUP_FILE}" >> $GITHUB_ENV
@@ -46,7 +59,7 @@ jobs:
       - name: Upload Pre-Sync Backup Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: pre-sync-supabase-backup
+          name: pre-sync-${{ inputs.environment }}-backup
           path: ${{ env.BACKUP_FILENAME }}
           retention-days: 30
 

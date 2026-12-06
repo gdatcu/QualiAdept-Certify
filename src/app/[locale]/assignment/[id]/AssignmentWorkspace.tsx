@@ -2909,6 +2909,7 @@ export default function AssignmentWorkspace({
 
       const result: ValidationResponse = await res.json();
       setValidationResult(result);
+      setActiveRightTab('results');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Network error occurred while checking file.';
       setSubmitError(msg);

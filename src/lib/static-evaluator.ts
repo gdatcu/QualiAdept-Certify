@@ -55,6 +55,7 @@ export interface ValidationRule {
   attrName?: string;
   attr?: string;
   includeComments?: boolean;
+  collectAllDiagnostics?: boolean;
   message?: string;
   message_en?: string;
   successMessage?: string;
@@ -253,19 +254,28 @@ export function evaluateStaticRules({
 
             let specificDiagMsg: string | undefined;
             if (!passed && Array.isArray(r.diagnostics)) {
+              const matchedDiags: string[] = [];
               for (let dIdx = 0; dIdx < r.diagnostics.length; dIdx++) {
                 const diag = r.diagnostics[dIdx];
                 if (diag?.pattern) {
                   try {
                     if (new RegExp(diag.pattern, 'i').test(evalCode)) {
-                      specificDiagMsg = isEn && diag.message_en ? diag.message_en : diag.message;
-                      diagnosticIndex = dIdx;
-                      break;
+                      const diagText = isEn && diag.message_en ? diag.message_en : diag.message;
+                      if (r.collectAllDiagnostics) {
+                        if (diagText) matchedDiags.push(diagText);
+                      } else {
+                        specificDiagMsg = diagText;
+                        diagnosticIndex = dIdx;
+                        break;
+                      }
                     }
                   } catch {
                     // Ignore malformed diagnostic regex
                   }
                 }
+              }
+              if (r.collectAllDiagnostics && matchedDiags.length > 0) {
+                specificDiagMsg = matchedDiags.join(' | ');
               }
             }
 

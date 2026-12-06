@@ -89,14 +89,14 @@ const module11Rules = JSON.stringify([
     name: "[task-tracker-locators.spec.ts] 4. Locatori semantici pentru formular (getByPlaceholder / textbox și getByLabel('Prioritate') / combobox)",
     name_en: "[task-tracker-locators.spec.ts] 4. Semantic form locators (getByPlaceholder / textbox and getByLabel('Prioritate') / combobox)",
     check: 'regex',
-    pattern: String.raw`^(?=[\s\S]*(?:getByPlaceholder\(|getByRole\(\s*['"]textbox['"]))(?=[\s\S]*(?:getByLabel\(\s*['"\x60]Prioritate['"\x60]|getByRole\(\s*['"]combobox['"]))`,
+    pattern: String.raw`^(?![\s\S]*getByTestId\(\s*['"](?:input-task-name|select-task-priority|submit-task-btn)['"]\s*\))(?=[\s\S]*(?:getByPlaceholder\(|getByRole\(\s*['"]textbox['"]))(?=[\s\S]*(?:getByLabel\(\s*['"\x60]Prioritate['"\x60]|getByRole\(\s*['"]combobox['"]))`,
     message: "Cerința 4 eșuată: Folosește getByPlaceholder(...) (sau getByRole('textbox')) pentru numele task-ului și getByLabel('Prioritate') (sau getByRole('combobox')) pentru select-ul de prioritate.",
     message_en: "Requirement 4 failed: Use getByPlaceholder(...) (or getByRole('textbox')) for the task name and getByLabel('Prioritate') (or getByRole('combobox')) for the priority dropdown.",
     successMessage: 'Locatorii semantici pentru câmpul de text și select-ul de prioritate sunt implementați corect.',
     successMessage_en: 'Semantic locators for the task input and priority dropdown are properly implemented.',
     diagnostics: [
       {
-        pattern: String.raw`getByTestId\(\s*['"](?:input-task-name|select-task-priority)['"]\s*\)`,
+        pattern: String.raw`getByTestId\(\s*['"](?:input-task-name|select-task-priority|submit-task-btn)['"]\s*\)`,
         message: "Ai folosit getByTestId pentru formular — în Modulul 11 trebuie să folosești locatori semantici orientați spre utilizator: getByPlaceholder(...) și getByLabel('Prioritate', { exact: true }).",
         message_en: "You used getByTestId for the form — in Module 11 you must use user-facing semantic locators: getByPlaceholder(...) and getByLabel('Prioritate', { exact: true }).",
       },
@@ -170,7 +170,8 @@ const module11Rules = JSON.stringify([
     name_en: '[task-tracker-locators.spec.ts] 10. Zero Fragile Selectors & Clean Code Policy (no XPath, CSS .locator, .nth(), waitForTimeout, pause, force, absolute URL, expect(await))',
     check: 'regexInverted',
     includeComments: true,
-    pattern: String.raw`\.locator\(\s*['"\x60]\/\/|\bxpath=|\bcss=|\.locator\(\s*['"\x60][.#]|\.locator\(\s*['"\x60](?:div|ul|li|span|button|input)\b|\.nth\(|\bpage\.pause\s*\(|\.pause\s*\(\s*\)|\bwaitForTimeout\s*\(|\bforce\s*:\s*true\b|\.goto\(\s*['"\x60]https?:\/\/|expect\(\s*await\b`,
+    collectAllDiagnostics: true,
+    pattern: String.raw`\.locator\(\s*['"\x60]\/\/|\bxpath=|\bcss=|\.locator\(\s*['"\x60][.#]|\.locator\(\s*['"\x60](?:div|ul|li|span|button|input)\b|\.nth\(|getByTestId\(\s*['"](?:input-task-name|select-task-priority|submit-task-btn|checkbox-task-|delete-btn-|task-list)|\bpage\.pause\s*\(|\.pause\s*\(\s*\)|\bwaitForTimeout\s*\(|\bforce\s*:\s*true\b|\.goto\(\s*['"\x60]https?:\/\/|expect\(\s*await\b`,
     message: 'Cerința 10 eșuată (Zero Fragile Selectors & Clean Code): Elimină oriunde din fișier (inclusiv din comentarii TODO) selectoarele XPath/CSS în .locator(), .nth(), waitForTimeout(), page.pause(), { force: true }, URL-urile absolute în goto() și expect(await ...).',
     message_en: 'Requirement 10 failed (Zero Fragile Selectors & Clean Code): Remove everywhere in the file (including TODO comments) XPath/CSS .locator() selectors, .nth(), waitForTimeout(), page.pause(), { force: true }, absolute URLs in goto(), and expect(await ...).',
     successMessage: 'Politica Zero Fragile Selectors & Clean Code este respectată integral.',
@@ -190,6 +191,11 @@ const module11Rules = JSON.stringify([
         pattern: String.raw`\.nth\(`,
         message: 'Index pozițional .nth() detectat — înlocuiește-l cu filtrare semantică .filter({ hasText: ... }).',
         message_en: 'Positional .nth() index detected — replace it with semantic filtering .filter({ hasText: ... }).',
+      },
+      {
+        pattern: String.raw`getByTestId\(\s*['"](?:input-task-name|select-task-priority|submit-task-btn|checkbox-task-|delete-btn-|task-list)`,
+        message: 'Ai folosit getByTestId pentru formular, listă, checkbox sau buton de ștergere — folosește locatori semantici (getByPlaceholder, getByLabel, getByRole).',
+        message_en: 'getByTestId used for form, list, checkbox, or delete button — use semantic locators (getByPlaceholder, getByLabel, getByRole).',
       },
       {
         pattern: String.raw`\bwaitForTimeout\s*\(`,
@@ -288,7 +294,7 @@ describe('Module 11 Validation Rules (Locator Philosophy)', () => {
       id: 'assignment-m11-id',
       module: 11,
       title: 'Sesiunea 11: Filosofia Localizatorilor',
-      validationType: 'DYNAMIC',
+      validationType: 'STATIC',
       validationRules: module11Rules,
     });
     (prisma.submission.create as ReturnType<typeof vi.fn>).mockResolvedValue({
@@ -309,7 +315,7 @@ describe('Module 11 Validation Rules (Locator Philosophy)', () => {
     expect(data.feedback.every((f: { passed: boolean }) => f.passed)).toBe(true);
   });
 
-  it('flags XPath, CSS selectors, .nth(), waitForTimeout, and generic test title in starter code', async () => {
+  it('flags XPath, CSS selectors, .nth(), waitForTimeout, and generic test title in starter code (DEF-07)', async () => {
     const starterSpec = `import { test, expect } from '@playwright/test';
 
 test('test', async ({ page }) => {
@@ -331,6 +337,9 @@ test('test', async ({ page }) => {
     const rule10 = data.feedback.find((f: { ruleIndex: number }) => f.ruleIndex === 9);
     expect(rule10.passed).toBe(false);
     expect(rule10.message).toContain('XPath');
+    expect(rule10.message).toContain('Selector CSS fragil');
+    expect(rule10.message).toContain('.nth()');
+    expect(rule10.message).toContain('waitForTimeout()');
   });
 
   it('flags forgotten TODO comments containing forbidden .locator() or .nth() patterns', async () => {
@@ -348,12 +357,12 @@ test('test', async ({ page }) => {
     expect(rule10.message).toContain('Selector CSS fragil');
   });
 
-  it('flags getByTestId usage on form controls or checkboxes with contextual diagnostics', async () => {
-    const testIdSpec = validSolutionSpec
-      .replaceAll("page.getByPlaceholder('ex: Testare validare login...')", "page.getByTestId('input-task-name')")
+  it('flags getByTestId usage even in a single test while other tests use getByPlaceholder (DEF-02)', async () => {
+    const testIdInTest1Only = validSolutionSpec
+      .replace("const input = page.getByPlaceholder('ex: Testare validare login...');", "const input = page.getByTestId('input-task-name');")
       .replace("rand.getByRole('checkbox')", "page.getByTestId('checkbox-task-1')");
 
-    const res = await POST(createValidateRequest({ 'task-tracker-locators.spec.ts': testIdSpec }));
+    const res = await POST(createValidateRequest({ 'task-tracker-locators.spec.ts': testIdInTest1Only }));
     const data = await res.json();
 
     expect(res.status).toBe(200);

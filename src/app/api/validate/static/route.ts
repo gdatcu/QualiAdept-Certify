@@ -140,6 +140,17 @@ export async function POST(req: NextRequest) {
         ? body.targetFile.trim()
         : null;
 
+    if (!targetFileFilter && targetAssignment.validationType === 'DYNAMIC') {
+      return NextResponse.json(
+        {
+          error: isEn
+            ? 'This module requires Two-Stage Dynamic E2E validation (/api/validate/dynamic). Please refresh the page and submit again.'
+            : 'Acest modul necesită validare dinamică E2E în 2 etape (/api/validate/dynamic). Te rugăm să reîmprospătezi pagina și să retrimiti.',
+        },
+        { status: 400 }
+      );
+    }
+
     // Perform static validation checks via shared evaluator
     const { checks, score, isPass, status, dbStatus, isPartial } = evaluateStaticRules({
       validationRulesJson: targetAssignment.validationRules,

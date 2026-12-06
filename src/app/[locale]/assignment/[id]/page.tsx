@@ -1,5 +1,4 @@
 import { notFound, redirect } from 'next/navigation';
-import { unstable_cache } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
 import { prisma } from '@/lib/prisma';
 import { getAuthSession } from '@/lib/auth';
@@ -12,17 +11,6 @@ interface PageProps {
     locale?: string;
   }>;
 }
-
-const getCachedAssignment = (id: string) =>
-  unstable_cache(
-    async () => {
-      return prisma.assignment.findUnique({
-        where: { id },
-      });
-    },
-    [`assignment-detail-${id}`],
-    { revalidate: 60, tags: ['assignments'] }
-  )();
 
 export default async function AssignmentPage({ params }: PageProps) {
   const { id } = await params;
@@ -39,9 +27,11 @@ export default async function AssignmentPage({ params }: PageProps) {
 
   const userId = session.user.id;
 
-  // Execute cached assignment retrieval and all user queries strictly in parallel (Zero Waterfall)
+  // Execute fresh assignment retrieval and all user queries strictly in parallel (Zero Waterfall)
   const [assignment, currentUser, currentSubmissions, userPassedSubmissions] = await Promise.all([
-    getCachedAssignment(id),
+    prisma.assignment.findUnique({
+      where: { id },
+    }),
     prisma.user.findUnique({
       where: { id: userId },
       select: {
