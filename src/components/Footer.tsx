@@ -1,7 +1,13 @@
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 
-export default function Footer() {
+export default function Footer({
+  host = 'certify.qualiadept.eu',
+  isStaging = false,
+}: {
+  host?: string;
+  isStaging?: boolean;
+}) {
   const t = useTranslations('Footer');
 
   return (
@@ -26,7 +32,14 @@ export default function Footer() {
             {t('terms')}
           </Link>
           <span className="text-zinc-700 font-sans">•</span>
-          <span className="text-emerald-400 font-semibold">● certify.qualiadept.eu</span>
+          <span className={isStaging ? 'text-amber-400 font-semibold' : 'text-emerald-400 font-semibold'}>
+            ● {host}
+          </span>
+          {isStaging && (
+            <span className="px-1.5 py-0.5 rounded text-[10px] uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold">
+              STAGING
+            </span>
+          )}
         </div>
       </div>
     </footer>

@@ -261,7 +261,7 @@
     "m10_title": "Session 10: Navigation and Basic Actions (First Manual E2E Test)",
     "m10_description": "Write by hand, without Codegen, your first complete E2E suite for Task Tracker v1.1 in task-tracker-e2e.spec.ts: grouping with test.describe, setup in test.beforeEach (addLocatorHandler + relative navigation), fill / selectOption / click / check / uncheck actions, and Clean Code & Inspector Hygiene.",
     "m11_title": "Session 11: Locator Philosophy",
-    "m11_description": "Avoid brittle selectors. Master getByRole, getByText, and getByTestId locators.",
+    "m11_description": "Refactor a legacy E2E suite in task-tracker-locators.spec.ts using user-facing locators (getByRole, getByPlaceholder, getByLabel, getByText), semantic row filtering (.filter({ hasText })), chaining for dynamic IDs, and the Zero Fragile Selectors & Clean Code Policy.",
     "m12_title": "Session 12: Web-First Assertions",
     "m12_description": "Handle state validation using Playwright 'expect'. Assert visibility, text content, and element state.",
     "m13_title": "Session 13: Page Object Model (POM)",

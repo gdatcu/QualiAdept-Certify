@@ -266,6 +266,7 @@ export async function dispatchGitHubActionsEval({
           submission_id: submissionId,
           module: String(moduleNum),
           file_name: fileName,
+          callback_base_url: config.callbackBaseUrl,
         },
       }),
       signal: controller.signal,
@@ -300,6 +301,9 @@ export function resolvePrimarySpecFileName(
 ): string {
   if (moduleNum === 10 || 'task-tracker-e2e.spec.ts' in files) {
     return 'task-tracker-e2e.spec.ts';
+  }
+  if (moduleNum === 11 || 'task-tracker-locators.spec.ts' in files) {
+    return 'task-tracker-locators.spec.ts';
   }
   const specKey = Object.keys(files).find((name) => name.endsWith('.spec.ts'));
   if (specKey) return specKey;

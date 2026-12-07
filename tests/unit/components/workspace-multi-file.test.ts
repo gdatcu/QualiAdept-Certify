@@ -5,6 +5,7 @@ import {
   getAssignmentCurriculumTask,
   getNextModuleBannerMessage,
   getWorkspaceFileIcon,
+  isVirtualFeedbackGroup,
   stripFilePrefix,
   localizeFeedbackItems,
   getWorkspaceTranslations,
@@ -723,6 +724,87 @@ const afiseazaTask = (id: number): void => {
       expect(localized[5].check).toBe('[Playwright E2E] 3. șterge task');
       expect(localized[5].message).toBe('Expected: 99, Received: 4');
       expect(localized[6].check).toBe('[Playwright E2E] Timeout Execuție Cloud');
+    });
+
+    it('configures task-tracker-locators.spec.ts starter and bilingual guide for Module 11 in both STATIC and DYNAMIC modes', () => {
+      expect(getModuleFiles(11, 'STATIC').map((f) => f.name)).toEqual(['task-tracker-locators.spec.ts']);
+      expect(getModuleFiles(11, 'DYNAMIC').map((f) => f.name)).toEqual(['task-tracker-locators.spec.ts']);
+      expect(getWorkspaceFileIcon('task-tracker-locators.spec.ts')).toBe('🎭');
+
+      const parsed = parseInitialFiles(null, 11, 'DYNAMIC');
+      expect(Object.keys(parsed)).toEqual(['task-tracker-locators.spec.ts']);
+      expect(parsed['task-tracker-locators.spec.ts']).toContain("page.locator('//input[@id=\"task-name\"]')");
+      expect(parsed['task-tracker-locators.spec.ts']).toContain('await page.waitForTimeout(1000);');
+
+      expect(CURRICULUM_TASKS[11].criteria).toHaveLength(10);
+      expect(CURRICULUM_TASKS[11].criteria[0].title).toBe(
+        '1. Importă test și expect din @playwright/test'
+      );
+
+      const taskEn = getAssignmentCurriculumTask(
+        { id: 'm11', title: 'S11', description: 'desc', module: 11, validationType: 'DYNAMIC' },
+        'en'
+      );
+      expect(taskEn.criteria).toHaveLength(10);
+      expect(taskEn.criteria[9].title).toContain('Zero Fragile Selectors & Clean Code Policy');
+    });
+
+    it('preserves Stage 2 [Playwright E2E] titles and errors without overwriting them with static rules 1-3 (DEF-10)', () => {
+      const rulesJson = JSON.stringify([
+        { file: 'task-tracker-locators.spec.ts', name: '[task-tracker-locators.spec.ts] 1. Importă test', message: 'Cerința 1 eșuată' },
+        { file: 'task-tracker-locators.spec.ts', name: '[task-tracker-locators.spec.ts] 2. Describe', message: 'Cerința 2 eșuată' },
+        { file: 'task-tracker-locators.spec.ts', name: '[task-tracker-locators.spec.ts] 3. beforeEach', message: 'Cerința 3 eșuată' },
+      ]);
+
+      const combinedFeedback = [
+        { check: '[task-tracker-locators.spec.ts] 1. Importă test', passed: true, message: 'OK', file: 'task-tracker-locators.spec.ts', ruleIndex: 0 },
+        { check: '[task-tracker-locators.spec.ts] 2. Describe', passed: true, message: 'OK', file: 'task-tracker-locators.spec.ts', ruleIndex: 1 },
+        { check: '[task-tracker-locators.spec.ts] 3. beforeEach', passed: true, message: 'OK', file: 'task-tracker-locators.spec.ts', ruleIndex: 2 },
+        { check: '[Playwright E2E] 1. creează un task urgent', passed: false, message: 'Expected: 7, Received: 6', file: 'task-tracker-locators.spec.ts' },
+        { check: '[Playwright E2E] 2. bifează și debifează', passed: true, message: 'Trecut în browser Chromium real (1.20s).', file: 'task-tracker-locators.spec.ts' },
+      ];
+
+      const localized = localizeFeedbackItems(combinedFeedback, rulesJson, 'ro');
+      expect(localized[3].check).toBe('[Playwright E2E] 1. creează un task urgent');
+      expect(localized[3].message).toBe('Expected: 7, Received: 6');
+      expect(localized[4].check).toBe('[Playwright E2E] 2. bifează și debifează');
+      expect(localized[4].message).toBe('Trecut în browser Chromium real (1.20s).');
+      expect(getWorkspaceFileIcon('Playwright E2E (Chromium)')).toBe('⚡');
+      expect(isVirtualFeedbackGroup('Playwright E2E (Chromium)')).toBe(true);
+      expect(isVirtualFeedbackGroup('task-tracker-locators.spec.ts')).toBe(false);
+    });
+
+    it('preserves and re-localizes multi-diagnostic messages via diagnosticIndices (DEF-07)', () => {
+      const rulesJson = JSON.stringify([
+        {
+          file: 'task-tracker-locators.spec.ts',
+          name: '[task-tracker-locators.spec.ts] 10. Clean Code',
+          name_en: '[task-tracker-locators.spec.ts] 10. Clean Code EN',
+          message: 'Generic fail',
+          message_en: 'Generic fail EN',
+          diagnostics: [
+            { pattern: 'xpath', message: 'XPath RO', message_en: 'XPath EN' },
+            { pattern: 'nth', message: 'Nth RO', message_en: 'Nth EN' },
+          ],
+        },
+      ]);
+
+      const feedback = [
+        {
+          check: '[task-tracker-locators.spec.ts] 10. Clean Code',
+          passed: false,
+          message: 'XPath RO | Nth RO',
+          file: 'task-tracker-locators.spec.ts',
+          ruleIndex: 0,
+          diagnosticIndices: [0, 1],
+        },
+      ];
+
+      const localizedEn = localizeFeedbackItems(feedback, rulesJson, 'en');
+      expect(localizedEn[0].message).toBe('XPath EN | Nth EN');
+
+      const localizedRo = localizeFeedbackItems(localizedEn, rulesJson, 'ro');
+      expect(localizedRo[0].message).toBe('XPath RO | Nth RO');
     });
   });
 });

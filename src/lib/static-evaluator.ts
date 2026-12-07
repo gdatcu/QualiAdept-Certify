@@ -7,6 +7,7 @@ export interface FeedbackItem {
   file?: string;
   ruleIndex?: number;
   diagnosticIndex?: number;
+  diagnosticIndices?: number[];
 }
 
 export interface ValidationResponse {
@@ -55,6 +56,7 @@ export interface ValidationRule {
   attrName?: string;
   attr?: string;
   includeComments?: boolean;
+  collectAllDiagnostics?: boolean;
   message?: string;
   message_en?: string;
   successMessage?: string;
@@ -170,6 +172,7 @@ export function evaluateStaticRules({
           const r = rules[ruleIndex];
           let passed = false;
           let diagnosticIndex: number | undefined;
+          let diagnosticIndices: number[] | undefined;
           const checkType = r.check || r.type || 'exists';
           const selector = r.selector || r.tag || r.value;
           let checkName = isEn && r.name_en ? r.name_en : r.name || r.title || '';
@@ -253,19 +256,33 @@ export function evaluateStaticRules({
 
             let specificDiagMsg: string | undefined;
             if (!passed && Array.isArray(r.diagnostics)) {
+              const matchedDiags: string[] = [];
+              const matchedIndices: number[] = [];
               for (let dIdx = 0; dIdx < r.diagnostics.length; dIdx++) {
                 const diag = r.diagnostics[dIdx];
                 if (diag?.pattern) {
                   try {
                     if (new RegExp(diag.pattern, 'i').test(evalCode)) {
-                      specificDiagMsg = isEn && diag.message_en ? diag.message_en : diag.message;
-                      diagnosticIndex = dIdx;
-                      break;
+                      const diagText = isEn && diag.message_en ? diag.message_en : diag.message;
+                      if (r.collectAllDiagnostics) {
+                        if (diagText) {
+                          matchedDiags.push(diagText);
+                          matchedIndices.push(dIdx);
+                        }
+                      } else {
+                        specificDiagMsg = diagText;
+                        diagnosticIndex = dIdx;
+                        break;
+                      }
                     }
                   } catch {
                     // Ignore malformed diagnostic regex
                   }
                 }
+              }
+              if (r.collectAllDiagnostics && matchedDiags.length > 0) {
+                specificDiagMsg = matchedDiags.join(' | ');
+                diagnosticIndices = matchedIndices;
               }
             }
 
@@ -406,6 +423,9 @@ export function evaluateStaticRules({
             };
             if (diagnosticIndex !== undefined) {
               feedbackEntry.diagnosticIndex = diagnosticIndex;
+            }
+            if (diagnosticIndices !== undefined && diagnosticIndices.length > 0) {
+              feedbackEntry.diagnosticIndices = diagnosticIndices;
             }
             checks.push(feedbackEntry);
           }

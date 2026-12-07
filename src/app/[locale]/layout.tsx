@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/next';
@@ -58,6 +59,14 @@ export default async function LocaleLayout({
   setRequestLocale(locale);
 
   const messages = await getMessages();
+  let host = 'certify.qualiadept.eu';
+  try {
+    const hdrs = await headers();
+    host = hdrs.get('x-forwarded-host') || hdrs.get('host') || host;
+  } catch {
+    // Static generation fallback
+  }
+  const isStaging = host.includes('staging') || process.env.VERCEL_ENV === 'preview';
 
   return (
     <html
@@ -77,7 +86,7 @@ export default async function LocaleLayout({
         <NextIntlClientProvider messages={messages}>
           <Providers>
             <div className="flex-1 flex flex-col">{children}</div>
-            <Footer />
+            <Footer host={host} isStaging={isStaging} />
           </Providers>
         </NextIntlClientProvider>
         <Analytics />

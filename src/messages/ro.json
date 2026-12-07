@@ -261,7 +261,7 @@
     "m10_title": "Sesiunea 10: Navigare și Acțiuni de Bază (Primul Test E2E Manual)",
     "m10_description": "Scrie manual, fără Codegen, prima suită E2E completă pentru Task Tracker v1.1 în task-tracker-e2e.spec.ts: grupare cu test.describe, setup în test.beforeEach (addLocatorHandler + navigare relativă), acțiuni fill / selectOption / click / check / uncheck și respectarea politicii Clean Code & Inspector Hygiene.",
     "m11_title": "Sesiunea 11: Filosofia Localizatorilor",
-    "m11_description": "Evită selectoarele fragile. Folosește getByRole, getByText, getByTestId.",
+    "m11_description": "Refactorizează o suită E2E legacy în task-tracker-locators.spec.ts folosind locatori orientați spre utilizator (getByRole, getByPlaceholder, getByLabel, getByText), filtrare semantică (.filter({ hasText })), chaining pentru ID-uri dinamice și politica Zero Fragile Selectors & Clean Code.",
     "m12_title": "Sesiunea 12: Web-First Assertions",
     "m12_description": "Manipulează validările de stare cu funcția 'expect'. Asertări pentru vizibilitate și conținut.",
     "m13_title": "Sesiunea 13: Page Object Model (POM)",

@@ -161,8 +161,15 @@ export default async function StudentDashboard({ params, searchParams }: PagePro
                 <span className="hidden sm:inline-flex text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono font-medium">
                   LMS Dashboard
                 </span>
+                {(process.env.VERCEL_ENV === 'preview' || process.env.NEXT_PUBLIC_APP_URL?.includes('staging')) && (
+                  <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono font-bold">
+                    STAGING
+                  </span>
+                )}
               </div>
-              <p className="text-xs text-zinc-400 font-mono group-hover:text-zinc-300">certify.qualiadept.eu</p>
+              <p className="text-xs text-zinc-400 font-mono group-hover:text-zinc-300">
+                {process.env.VERCEL_ENV === 'preview' ? 'staging-certify.qualiadept.eu' : 'certify.qualiadept.eu'}
+              </p>
             </div>
           </Link>
 

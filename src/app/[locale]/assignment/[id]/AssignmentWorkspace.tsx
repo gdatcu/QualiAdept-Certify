@@ -24,6 +24,7 @@ export interface FeedbackItem {
   file?: string;
   ruleIndex?: number;
   diagnosticIndex?: number;
+  diagnosticIndices?: number[];
 }
 
 interface ParsedValidationRule {
@@ -44,6 +45,7 @@ interface ParsedValidationRule {
 }
 
 export function getWorkspaceFileIcon(fileName: string): string {
+  if (fileName.includes('Playwright E2E')) return '⚡';
   if (fileName === 'playwright.config.ts') return '⚙️';
   if (fileName.endsWith('.spec.ts')) return '🎭';
   if (fileName.endsWith('.css')) return '🎨';
@@ -139,17 +141,39 @@ export function localizeFeedbackItems(
     } else {
       let diagMessage: string | undefined;
       if (
+        Array.isArray(item.diagnosticIndices) &&
+        item.diagnosticIndices.length > 0 &&
+        Array.isArray(matchedRule.diagnostics)
+      ) {
+        const parts = item.diagnosticIndices
+          .map((dIdx) => {
+            const diag = matchedRule.diagnostics?.[dIdx];
+            return diag ? ((isEn && diag.message_en) ? diag.message_en : diag.message) : undefined;
+          })
+          .filter((m): m is string => Boolean(m));
+        if (parts.length > 0) {
+          diagMessage = parts.join(' | ');
+        }
+      } else if (
         typeof item.diagnosticIndex === 'number' &&
         matchedRule.diagnostics?.[item.diagnosticIndex]
       ) {
         const diag = matchedRule.diagnostics[item.diagnosticIndex];
         diagMessage = (isEn && diag.message_en) ? diag.message_en : diag.message;
       } else if (Array.isArray(matchedRule.diagnostics)) {
-        const matchedDiag = matchedRule.diagnostics.find(
-          (d) => d.message === item.message || d.message_en === item.message
-        );
-        if (matchedDiag) {
-          diagMessage = (isEn && matchedDiag.message_en) ? matchedDiag.message_en : matchedDiag.message;
+        const rawParts = item.message.includes(' | ') ? item.message.split(' | ') : [item.message];
+        const parts = rawParts
+          .map((part) => {
+            const matchedDiag = matchedRule.diagnostics?.find(
+              (d) => d.message === part || d.message_en === part
+            );
+            return matchedDiag
+              ? ((isEn && matchedDiag.message_en) ? matchedDiag.message_en : matchedDiag.message)
+              : undefined;
+          })
+          .filter((m): m is string => Boolean(m));
+        if (parts.length > 0) {
+          diagMessage = parts.join(' | ');
         }
       }
       localizedMessage =
@@ -202,9 +226,14 @@ export interface NextModuleInfo {
   unlockDate: string | null;
 }
 
+export function isVirtualFeedbackGroup(groupKey: string): boolean {
+  return groupKey.startsWith('Playwright E2E');
+}
+
 export interface AssignmentWorkspaceProps {
   assignment: AssignmentData;
   initialSubmissions?: SubmissionRecord[];
+  initialTotalSubmissions?: number;
   previousPassedPayload?: string | null;
   nextModule?: NextModuleInfo | null;
 }
@@ -270,6 +299,9 @@ export interface ProjectFile {
 export function getModuleFiles(moduleNum: number, validationType: string): ProjectFile[] {
   if (moduleNum === 10) {
     return [{ name: 'task-tracker-e2e.spec.ts', language: 'typescript', icon: '🎭' }];
+  }
+  if (moduleNum === 11) {
+    return [{ name: 'task-tracker-locators.spec.ts', language: 'typescript', icon: '🎭' }];
   }
   if (validationType === 'DYNAMIC') {
     return [{ name: 'e2e.spec.ts', language: 'typescript', icon: '⚡' }];
@@ -1137,6 +1169,88 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
         title_en: '10. Clean Code & Inspector Hygiene (no page.pause, waitForTimeout, force: true, absolute URL, expect(await))',
         detail: 'Regulă strictă QA (inclusiv în comentarii!): sunt interzise page.pause(), waitForTimeout(), { force: true }, adresele absolute în goto() și expect(await ...).',
         detail_en: 'Strict QA rule (including inside comments!): page.pause(), waitForTimeout(), { force: true }, absolute URLs in goto(), and expect(await ...) are forbidden.',
+      },
+    ],
+  },
+  11: {
+    businessTask:
+      'Refactorizează suita legacy din task-tracker-locators.spec.ts într-o suită modernă și rezilientă folosind Piramida Localizatorilor Playwright (getByRole, getByPlaceholder, getByLabel, getByText), filtrare semantică (.filter({ hasText })) și chaining pentru task-uri create dinamic (ID generat cu Date.now()).',
+    businessTask_en:
+      'Refactor the legacy suite in task-tracker-locators.spec.ts into a modern, resilient suite using the Playwright Locator Pyramid (getByRole, getByPlaceholder, getByLabel, getByText), semantic row filtering (.filter({ hasText })), and chaining for dynamically created tasks (ID generated with Date.now()).',
+    notes:
+      'Lucrezi local în proiectul task-tracker-e2e (config-ul rămâne neschimbat) și rulezi cu npx playwright test tests/task-tracker-locators.spec.ts. Starter-ul conține intenționat selectoare fragile (XPath, CSS, .nth()) și waitForTimeout() — șterge-le complet, inclusiv din comentarii TODO, și folosește diacritice cu virgulă dedesubt ("Salvează", "Șterge", "Nu, mulțumesc").',
+    notes_en:
+      'Work locally in your task-tracker-e2e project (your config stays unchanged) and run npx playwright test tests/task-tracker-locators.spec.ts. The starter intentionally contains fragile selectors (XPath, CSS, .nth()) and waitForTimeout() — delete them completely, including from TODO comments, and match exact Romanian diacritics ("Salvează", "Șterge", "Nu, mulțumesc").',
+    criteria: [
+      {
+        file: 'task-tracker-locators.spec.ts',
+        title: '1. Importă test și expect din @playwright/test',
+        title_en: '1. Import test and expect from @playwright/test',
+        detail: "Importă ambele simboluri (test și expect, în orice ordine) din '@playwright/test'.",
+        detail_en: "Import both test and expect (in any order) from '@playwright/test'.",
+      },
+      {
+        file: 'task-tracker-locators.spec.ts',
+        title: "2. Grupează testele într-un test.describe('<titlu descriptiv>', () => { ... })",
+        title_en: "2. Group all tests inside test.describe('<descriptive title>', () => { ... })",
+        detail: 'Grupează toate testele într-un test.describe cu un titlu descriptiv de minimum 3 caractere.',
+        detail_en: 'Group all tests inside a test.describe block with a descriptive title of at least 3 characters.',
+      },
+      {
+        file: 'task-tracker-locators.spec.ts',
+        title: "3. test.beforeEach cu addLocatorHandler, goto('/') și getByRole('listitem')",
+        title_en: "3. test.beforeEach with addLocatorHandler, goto('/'), and getByRole('listitem')",
+        detail: "Înregistrează page.addLocatorHandler pentru pop-up-ul promoțional, navighează relativ cu await page.goto('/') și așteaptă cele 5 rânduri cu page.getByRole('listitem').",
+        detail_en: "Register page.addLocatorHandler for the promo pop-up, navigate relatively via await page.goto('/'), and wait for the 5 rows using page.getByRole('listitem').",
+      },
+      {
+        file: 'task-tracker-locators.spec.ts',
+        title: "4. Locatori semantici pentru formular (getByPlaceholder / textbox și getByLabel('Prioritate') / combobox)",
+        title_en: "4. Semantic form locators (getByPlaceholder / textbox and getByLabel('Prioritate') / combobox)",
+        detail: "Completează numele task-ului cu getByPlaceholder(...) (sau getByRole('textbox')) și alege prioritatea cu getByLabel('Prioritate', { exact: true }) (sau getByRole('combobox')).",
+        detail_en: "Fill the task name with getByPlaceholder(...) (or getByRole('textbox')) and select priority using getByLabel('Prioritate', { exact: true }) (or getByRole('combobox')).",
+      },
+      {
+        file: 'task-tracker-locators.spec.ts',
+        title: "5. Buton Salvează cu getByRole('button') + toBeDisabled() și toBeEnabled()",
+        title_en: "5. Save button with getByRole('button') + toBeDisabled() and toBeEnabled()",
+        detail: "Localizează butonul cu getByRole('button', { name: 'Salvează', exact: true }) și verifică .toBeDisabled() inițial și .toBeEnabled() după completare.",
+        detail_en: "Locate the button with getByRole('button', { name: 'Salvează', exact: true }) and assert .toBeDisabled() initially and .toBeEnabled() after filling.",
+      },
+      {
+        file: 'task-tracker-locators.spec.ts',
+        title: "6. Filtrare semantică cu getByRole('listitem').filter({ hasText }) și verificare prioritate 'Ridicată'",
+        title_en: "6. Semantic row filtering with getByRole('listitem').filter({ hasText }) and 'Ridicată' priority check",
+        detail: "Localizează rândul cu page.getByRole('listitem').filter({ hasText: ... }) și verifică eticheta 'Ridicată' cu getByText(...) sau toContainText(...).",
+        detail_en: "Locate the row via page.getByRole('listitem').filter({ hasText: ... }) and verify the 'Ridicată' badge with getByText(...) or toContainText(...).",
+      },
+      {
+        file: 'task-tracker-locators.spec.ts',
+        title: "7. Checkbox semantic cu getByRole('checkbox'): check() + toBeChecked(), apoi uncheck() + not.toBeChecked()",
+        title_en: "7. Semantic checkbox with getByRole('checkbox'): check() + toBeChecked(), then uncheck() + not.toBeChecked()",
+        detail: "Folosește getByRole('checkbox', ...) cu .check() + .toBeChecked(), apoi .uncheck() + .not.toBeChecked().",
+        detail_en: "Use getByRole('checkbox', ...) with .check() + .toBeChecked(), then .uncheck() + .not.toBeChecked().",
+      },
+      {
+        file: 'task-tracker-locators.spec.ts',
+        title: "8. Ștergere task dinamic prin chaining (.filter({ hasText }) + getByRole('button', { name: 'Șterge' }))",
+        title_en: "8. Dynamic task deletion via chaining (.filter({ hasText }) + getByRole('button', { name: 'Șterge' }))",
+        detail: "Creează un task nou, izolează-l cu .filter({ hasText: ... }), apasă .getByRole('button', { name: 'Șterge' }).click() și confirmă dispariția (toHaveCount(0) / not.toBeAttached() / toBeHidden()).",
+        detail_en: "Create a new task, isolate it with .filter({ hasText: ... }), click .getByRole('button', { name: 'Șterge' }).click(), and confirm removal (toHaveCount(0) / not.toBeAttached() / toBeHidden()).",
+      },
+      {
+        file: 'task-tracker-locators.spec.ts',
+        title: '9. Minimum 3 teste izolate cu titluri descriptive și fixture-ul { page }',
+        title_en: '9. At least 3 isolated tests with descriptive titles and the { page } fixture',
+        detail: "Suita trebuie să conțină cel puțin 3 teste test('...', async ({ page }) => { ... }) cu titluri descriptive de minimum 8 caractere (nu 'test').",
+        detail_en: "The suite must have at least 3 tests test('...', async ({ page }) => { ... }) with descriptive titles of at least 8 characters (not 'test').",
+      },
+      {
+        file: 'task-tracker-locators.spec.ts',
+        title: '10. Zero Fragile Selectors & Clean Code Policy (fără XPath, CSS .locator, .nth(), waitForTimeout, pause, force, URL absolut, expect(await))',
+        title_en: '10. Zero Fragile Selectors & Clean Code Policy (no XPath, CSS .locator, .nth(), waitForTimeout, pause, force, absolute URL, expect(await))',
+        detail: 'Regulă strictă QA (inclusiv în comentarii!): sunt interzise selectoarele XPath/CSS în .locator(), .nth(), waitForTimeout(), page.pause(), { force: true }, URL-urile absolute în goto() și expect(await ...).',
+        detail_en: 'Strict QA rule (including inside comments!): XPath/CSS .locator() selectors, .nth(), waitForTimeout(), page.pause(), { force: true }, absolute URLs in goto(), and expect(await ...) are forbidden.',
       },
     ],
   },
@@ -2091,6 +2205,39 @@ test('test', async ({ page }) => {
 // TODO 8: un test pentru ștergerea task-ului 1 (delete-btn-1) și dispariția lui.
 // TODO 9: minimum 3 teste, fiecare cu un titlu descriptiv (nu 'test').`;
 
+const STARTER_PW_SPEC_S11 = `// Modulul 11 – Filosofia Localizatorilor (refactorizare din selectoare fragile)
+// Completează TODO-urile 1–10. Șterge toate comentariile TODO înainte de Submit!
+import { test, expect } from '@playwright/test';
+
+// TODO 2: grupează toate testele într-un test.describe cu un titlu descriptiv.
+
+// TODO 3: mută setup-ul într-un test.beforeEach care:
+//   - înregistrează page.addLocatorHandler pentru butonul de închidere promo;
+//   - navighează relativ cu await page.goto('/');
+//   - așteaptă determinist cele 5 rânduri inițiale cu getByRole('listitem').
+
+test('test', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForTimeout(1000); // TODO 10: elimină hard wait-ul
+
+  // TODO 4 + 5: getByPlaceholder, getByLabel / combobox și getByRole('button').
+  await page.locator('//input[@id="task-name"]').fill('Audit locatori semantici');
+  await page.locator('#task-priority').selectOption('high');
+  await page.locator('.input-group button').click();
+
+  // TODO 6: rândul nou cu getByRole('listitem').filter({ hasText: ... }),
+  //         fără .locator('.task-item') și fără .nth().
+  const randNou = page.locator('.task-item').nth(5);
+  await expect(randNou).toBeVisible();
+});
+
+// TODO 7: un test de finalizare cu getByRole('checkbox')
+//         (direct cu { name } sau prin chaining pe rândul filtrat).
+// TODO 8: un test care creează un task nou (cu ID dinamic Date.now())
+//         și îl șterge prin chaining: rândul filtrat +
+//         .getByRole('button', { name: 'Șterge' }).click().
+// TODO 9: minimum 3 teste izolate, cu titluri descriptive (minimum 8 caractere).`;
+
 const STARTER_PLAYWRIGHT = `import { test, expect } from '@playwright/test';
 
 test('QualiAdept Task Tracker E2E Test', async ({ page }) => {
@@ -2150,6 +2297,8 @@ export function parseInitialFiles(
       initial['task-tracker.spec.ts'] = STARTER_PW_SPEC_S9;
     } else if (f.name === 'task-tracker-e2e.spec.ts') {
       initial['task-tracker-e2e.spec.ts'] = STARTER_PW_SPEC_S10;
+    } else if (f.name === 'task-tracker-locators.spec.ts') {
+      initial['task-tracker-locators.spec.ts'] = STARTER_PW_SPEC_S11;
     } else if (f.name === 'e2e.spec.ts') {
       initial['e2e.spec.ts'] = STARTER_PLAYWRIGHT;
     }
@@ -2332,6 +2481,7 @@ export function parseInitialFiles(
 export default function AssignmentWorkspace({
   assignment,
   initialSubmissions = [],
+  initialTotalSubmissions,
   previousPassedPayload = null,
   nextModule,
 }: AssignmentWorkspaceProps) {
@@ -2339,6 +2489,40 @@ export default function AssignmentWorkspace({
   const locale = useLocale();
 
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>(initialSubmissions);
+  const [totalSubmissions, setTotalSubmissions] = useState<number>(
+    typeof initialTotalSubmissions === 'number'
+      ? Math.max(initialTotalSubmissions, initialSubmissions.length)
+      : initialSubmissions.length
+  );
+  const [isLoadingOlderSubmissions, setIsLoadingOlderSubmissions] = useState(false);
+
+  const handleLoadOlderSubmissions = async () => {
+    if (isLoadingOlderSubmissions || submissions.length >= totalSubmissions) return;
+    setIsLoadingOlderSubmissions(true);
+    try {
+      const res = await fetch(
+        `/api/submissions?assignmentId=${encodeURIComponent(assignment.id)}&skip=${submissions.length}&take=10`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.submissions)) {
+          setSubmissions((prev) => {
+            const seen = new Set(prev.map((s) => s.id));
+            const appended = data.submissions.filter((s: SubmissionRecord) => !seen.has(s.id));
+            return [...prev, ...appended];
+          });
+        }
+        if (typeof data.totalCount === 'number') {
+          setTotalSubmissions(data.totalCount);
+        }
+      }
+    } catch {
+      // Ignore transient network errors
+    } finally {
+      setIsLoadingOlderSubmissions(false);
+    }
+  };
+
   const mostRecent = submissions.length > 0 ? submissions[0] : null;
   const isMostRecentPassed = mostRecent?.status === 'PASS';
 
@@ -2442,58 +2626,122 @@ export default function AssignmentWorkspace({
     mostRecent?.status === 'PENDING' ? mostRecent.id : null
   );
   const [pendingElapsedSec, setPendingElapsedSec] = useState<number>(0);
+  const [pendingPollWarning, setPendingPollWarning] = useState<'slow' | 'error' | 'timeout' | null>(null);
+  const [isRefreshingPending, setIsRefreshingPending] = useState<boolean>(false);
+
+  const applyResolvedSubmission = (submissionId: string, data: ValidationResponse) => {
+    setValidationResult(data);
+    setPendingSubmissionId(null);
+    setPendingPollWarning(null);
+    setSubmissions((prev) =>
+      prev.map((item) =>
+        item.id === submissionId
+          ? {
+              ...item,
+              status: data.status.toUpperCase(),
+              score: data.score,
+              feedbackJSON: JSON.stringify(data),
+            }
+          : item
+      )
+    );
+    if (data.status === 'pass') {
+      setIsUnlockedForEdit(false);
+      removeDraftLocally();
+    }
+  };
+
+  const handleManualRefreshPending = async () => {
+    const targetId = pendingSubmissionId || validationResult?.submissionId;
+    if (!targetId || isRefreshingPending) return;
+    setIsRefreshingPending(true);
+    try {
+      const res = await fetch(`/api/submissions/${encodeURIComponent(targetId)}`, {
+        cache: 'no-store',
+      });
+      if (!res.ok) {
+        setPendingPollWarning('error');
+        return;
+      }
+      const data = (await res.json()) as ValidationResponse;
+      if (data.status === 'pass' || data.status === 'fail') {
+        applyResolvedSubmission(targetId, data);
+      } else {
+        setPendingPollWarning(pendingElapsedSec >= 90 ? 'slow' : null);
+      }
+    } catch {
+      setPendingPollWarning('error');
+    } finally {
+      setIsRefreshingPending(false);
+    }
+  };
 
   // Poll GET /api/submissions/[id] while a Stage 2 GitHub Actions Playwright run is PENDING
   useEffect(() => {
-    if (!pendingSubmissionId) return;
+    if (!pendingSubmissionId) {
+      setPendingPollWarning(null);
+      return;
+    }
 
     let cancelled = false;
+    let consecutiveFailures = 0;
+    const startedAtMs = Date.now();
+    const MAX_POLL_DURATION_MS = 210_000; // 3.5 minutes client-side guard
+
     const timerHandle = window.setInterval(() => {
-      setPendingElapsedSec((prev) => prev + 1);
+      const elapsedSec = Math.floor((Date.now() - startedAtMs) / 1000);
+      setPendingElapsedSec(elapsedSec);
+      if (elapsedSec >= 210) {
+        setPendingPollWarning('timeout');
+      } else if (elapsedSec >= 90) {
+        setPendingPollWarning((prev) => (prev === 'error' ? prev : 'slow'));
+      }
     }, 1000);
 
+    let pollHandle: number | undefined;
+
     const pollOnce = async () => {
+      if (cancelled) return;
+      if (Date.now() - startedAtMs >= MAX_POLL_DURATION_MS) {
+        setPendingPollWarning('timeout');
+        if (pollHandle !== undefined) window.clearInterval(pollHandle);
+        return;
+      }
       try {
         const res = await fetch(`/api/submissions/${encodeURIComponent(pendingSubmissionId)}`, {
           cache: 'no-store',
         });
-        if (!res.ok || cancelled) return;
+        if (cancelled) return;
+        if (!res.ok) {
+          consecutiveFailures += 1;
+          if (consecutiveFailures >= 3) {
+            setPendingPollWarning('error');
+          }
+          return;
+        }
+        consecutiveFailures = 0;
         const data = (await res.json()) as ValidationResponse & { submittedAt?: string };
         if (cancelled) return;
 
         if (data.status === 'pass' || data.status === 'fail') {
-          setValidationResult(data);
-          setPendingSubmissionId(null);
-          setSubmissions((prev) =>
-            prev.map((item) =>
-              item.id === pendingSubmissionId
-                ? {
-                    ...item,
-                    status: data.status.toUpperCase(),
-                    score: data.score,
-                    feedbackJSON: JSON.stringify(data),
-                  }
-                : item
-            )
-          );
-          if (data.status === 'pass') {
-            setIsUnlockedForEdit(false);
-            removeDraftLocally();
-          }
+          applyResolvedSubmission(pendingSubmissionId, data);
         }
       } catch {
-        // Ignore transient network hiccups during polling
+        consecutiveFailures += 1;
+        if (!cancelled && consecutiveFailures >= 3) {
+          setPendingPollWarning('error');
+        }
       }
     };
 
-    const pollHandle = window.setInterval(pollOnce, 2500);
+    pollHandle = window.setInterval(pollOnce, 2500);
     // Initial quick check in case runner finished right before reload
     const initialHandle = window.setTimeout(pollOnce, 1200);
 
     return () => {
       cancelled = true;
       window.clearInterval(timerHandle);
-      window.clearInterval(pollHandle);
+      if (pollHandle !== undefined) window.clearInterval(pollHandle);
       window.clearTimeout(initialHandle);
     };
   }, [pendingSubmissionId]);
@@ -2725,6 +2973,7 @@ export default function AssignmentWorkspace({
       };
 
       setSubmissions((prev) => [newRecord, ...prev]);
+      setTotalSubmissions((prev) => prev + 1);
       setSelectedHistoryId(newRecord.id);
 
       if (result.status === 'pending' && result.submissionId) {
@@ -2801,6 +3050,7 @@ export default function AssignmentWorkspace({
 
       const result: ValidationResponse = await res.json();
       setValidationResult(result);
+      setActiveRightTab('results');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Network error occurred while checking file.';
       setSubmitError(msg);
@@ -3088,7 +3338,7 @@ export default function AssignmentWorkspace({
             <div className="flex items-center gap-4 bg-zinc-950/70 p-3.5 rounded-xl border border-zinc-800/80 text-xs font-mono self-start md:self-auto">
               <div>
                 <span className="text-zinc-400 block text-[10px] uppercase tracking-wider">{wt.submissions}</span>
-                <span className="text-emerald-400 font-bold block">{wt.attemptsCount(submissions.length)}</span>
+                <span className="text-emerald-400 font-bold block">{wt.attemptsCount(totalSubmissions)}</span>
               </div>
               <div className="h-8 w-px bg-zinc-800"></div>
               <div>
@@ -3572,7 +3822,11 @@ export default function AssignmentWorkspace({
                 </div>
 
                 <span className="text-xs font-mono text-zinc-400 bg-zinc-950 px-2.5 py-1 rounded border border-zinc-800">
-                  {wt.attemptsCount(submissions.length)}
+                  {totalSubmissions > submissions.length
+                    ? (locale === 'en'
+                        ? `Showing last ${submissions.length} of ${totalSubmissions}`
+                        : `Ultimele ${submissions.length} din ${totalSubmissions}`)
+                    : wt.attemptsCount(totalSubmissions)}
                 </span>
               </div>
 
@@ -3609,7 +3863,7 @@ export default function AssignmentWorkspace({
                           <div className="flex flex-col min-w-0">
                             <div className="flex items-center gap-2">
                               <span className="font-bold text-zinc-200 truncate">
-                                {wt.attemptNumber(submissions.length - idx)}
+                                {wt.attemptNumber(Math.max(1, totalSubmissions - idx))}
                               </span>
                               <span
                                 className={`text-[10px] px-2 py-0.5 rounded font-bold ${isPass
@@ -3643,6 +3897,21 @@ export default function AssignmentWorkspace({
                       </div>
                     );
                   })}
+
+                  {submissions.length < totalSubmissions && (
+                    <button
+                      type="button"
+                      onClick={handleLoadOlderSubmissions}
+                      disabled={isLoadingOlderSubmissions}
+                      className="w-full mt-2 py-2 px-3 rounded-xl border border-zinc-800 bg-zinc-950/70 hover:bg-zinc-800/80 text-zinc-300 hover:text-zinc-100 text-xs font-mono transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      {isLoadingOlderSubmissions
+                        ? (locale === 'en' ? 'Loading older attempts...' : 'Se încarcă încercările mai vechi...')
+                        : (locale === 'en'
+                            ? `Load older attempts (${totalSubmissions - submissions.length} more)`
+                            : `Încarcă încercări mai vechi (${totalSubmissions - submissions.length} rămase)`)}
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -3735,6 +4004,8 @@ export default function AssignmentWorkspace({
                       fileKey = 'task-tracker.spec.ts';
                     } else if (item.check.includes('[task-tracker-e2e.spec.ts]')) {
                       fileKey = 'task-tracker-e2e.spec.ts';
+                    } else if (item.check.includes('[task-tracker-locators.spec.ts]')) {
+                      fileKey = 'task-tracker-locators.spec.ts';
                     } else {
                       fileKey = 'index.html';
                     }
@@ -3866,7 +4137,9 @@ export default function AssignmentWorkspace({
               {/* State 3: Rendered Results ("Green Wall") */}
               {activeRightTab === 'results' && validationResult && !isValidating && !isValidatingFile && (() => {
                 const groupedFeedback = localizedFeedback.reduce((acc, item) => {
-                  let fileKey = item.file;
+                  let fileKey = item.check.startsWith('[Playwright E2E]')
+                    ? 'Playwright E2E (Chromium)'
+                    : item.file;
                   if (!fileKey) {
                     if (item.check.includes('[style.css]') || item.check.toLowerCase().includes('style.css') || item.check.toLowerCase().includes('stilizare')) {
                       fileKey = 'style.css';
@@ -3882,6 +4155,8 @@ export default function AssignmentWorkspace({
                       fileKey = 'task-tracker.spec.ts';
                     } else if (item.check.includes('[task-tracker-e2e.spec.ts]')) {
                       fileKey = 'task-tracker-e2e.spec.ts';
+                    } else if (item.check.includes('[task-tracker-locators.spec.ts]')) {
+                      fileKey = 'task-tracker-locators.spec.ts';
                     } else {
                       fileKey = 'index.html';
                     }
@@ -3894,7 +4169,8 @@ export default function AssignmentWorkspace({
                 }, {} as Record<string, FeedbackItem[]>);
 
                 const totalPassed = localizedFeedback.filter((f) => f.passed).length;
-                const evaluatedFileCount = Object.keys(groupedFeedback).length;
+                const realFileCount = Object.keys(groupedFeedback).filter((k) => !isVirtualFeedbackGroup(k)).length;
+                const evaluatedFileCount = realFileCount > 0 ? realFileCount : Object.keys(groupedFeedback).length;
 
                 return (
                 <div className="flex flex-col gap-5">
@@ -3981,6 +4257,38 @@ export default function AssignmentWorkspace({
                         style={{ width: `${validationResult.score}%` }}
                       ></div>
                     </div>
+
+                    {validationResult.status === 'pending' && (pendingPollWarning || pendingElapsedSec >= 30) && (
+                      <div className="mt-3 pt-3 border-t border-amber-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] font-mono">
+                        <span className="text-amber-200/90">
+                          {pendingPollWarning === 'timeout'
+                            ? (locale === 'en'
+                                ? 'Automatic polling paused after 3.5 min. Click Refresh to check the final result.'
+                                : 'Verificarea automată s-a oprit după 3,5 min. Apasă Reîmprospătează pentru rezultatul final.')
+                            : pendingPollWarning === 'error'
+                              ? (locale === 'en'
+                                  ? 'Temporary connection hiccup while checking cloud status. Still retrying...'
+                                  : 'Eroare temporară de conexiune la verificarea statusului. Se reîncearcă...')
+                              : pendingPollWarning === 'slow'
+                                ? (locale === 'en'
+                                    ? 'Still waiting for the Chromium cloud runner (usually finishes in 60–90s)...'
+                                    : 'Încă așteptăm runner-ul Chromium din cloud (de obicei durează 60–90s)...')
+                                : (locale === 'en'
+                                    ? 'Polling cloud runner every 2.5s...'
+                                    : 'Verificăm runner-ul din cloud la fiecare 2,5s...')}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleManualRefreshPending}
+                          disabled={isRefreshingPending}
+                          className="px-2.5 py-1 rounded-md bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/40 font-semibold transition-colors cursor-pointer disabled:opacity-50 self-end sm:self-auto shrink-0"
+                        >
+                          {isRefreshingPending
+                            ? (locale === 'en' ? 'Checking...' : 'Se verifică...')
+                            : (locale === 'en' ? '↻ Refresh status' : '↻ Reîmprospătează statusul')}
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* Partial Check Notice & Per-File GitHub Sync Banner */}
@@ -4105,7 +4413,7 @@ export default function AssignmentWorkspace({
                               </div>
 
                               <div className="flex items-center gap-2">
-                                {isAllPass && validationResult.status === 'pass' && (
+                                {isAllPass && validationResult.status === 'pass' && !isVirtualFeedbackGroup(fileName) && (
                                   <button
                                     type="button"
                                     onClick={() => triggerGitHubSync(undefined, fileName)}
@@ -4176,7 +4484,13 @@ export default function AssignmentWorkspace({
                                         {item.passed ? 'PASS' : 'FAIL'}
                                       </span>
                                     </div>
-                                    <p className="text-[11px] mt-1 leading-relaxed text-zinc-300">{item.message}</p>
+                                    {!item.passed && isVirtualFeedbackGroup(fileName) ? (
+                                      <pre className="text-[11px] font-mono whitespace-pre-wrap break-words mt-1.5 p-2.5 rounded-md bg-zinc-950/90 border border-rose-900/50 text-rose-200 leading-relaxed overflow-x-auto">
+                                        {item.message}
+                                      </pre>
+                                    ) : (
+                                      <p className="text-[11px] mt-1 leading-relaxed text-zinc-300">{item.message}</p>
+                                    )}
                                   </div>
                                 </div>
                               ))}

@@ -382,6 +382,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Fail closed on Vercel deployments if GitHub Actions runner env vars are missing
+    if (process.env.VERCEL === '1') {
+      return NextResponse.json(
+        {
+          error: isEn
+            ? 'Cloud Playwright runner is not configured for this environment (missing EVAL_RUNNER_* / EVAL_CALLBACK_SECRET).'
+            : 'Runner-ul Playwright din cloud nu este configurat pentru acest mediu (lipsesc EVAL_RUNNER_* / EVAL_CALLBACK_SECRET).',
+        },
+        { status: 503 }
+      );
+    }
+
     // Graceful fallback when GitHub Actions runner env vars are not configured (local dev / unit tests)
     const staticPassResponse: ValidationResponse = {
       status: 'pass',
