@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { prisma } from '@/lib/prisma';
 import { getAuthSession } from '@/lib/auth';
 import { getLocalizedAssignment } from '@/lib/curriculum-i18n';
+import { toPublicRules } from '@/lib/public-rules';
 import AssignmentWorkspace from './AssignmentWorkspace';
 
 interface PageProps {
@@ -142,7 +143,8 @@ export default async function AssignmentPage({ params }: PageProps) {
         description: localizedAssignment.description,
         module: localizedAssignment.module,
         validationType: localizedAssignment.validationType,
-        validationRules: assignment.validationRules || null,
+        // SECURITY: only display fields reach the browser; the checks stay on the server.
+        validationRules: toPublicRules(assignment.validationRules),
       }}
       initialSubmissions={initialSubmissions}
       initialTotalSubmissions={totalSubmissionsCount}
