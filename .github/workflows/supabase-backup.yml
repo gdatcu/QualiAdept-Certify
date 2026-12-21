@@ -25,9 +25,31 @@ jobs:
           echo "BACKUP_FILENAME=${BACKUP_FILE}" >> $GITHUB_ENV
           ls -lh "${BACKUP_FILE}"
 
-      - name: Upload Backup Artifact
+      # SECURITY: this repo is public, so anyone signed in to GitHub can download its artifacts.
+      # The dump is only uploaded encrypted (AES-256, passphrase in the BACKUP_PASSPHRASE secret).
+      # Restore: gpg --decrypt backup_<timestamp>.sql.gpg > backup.sql
+      - name: Encrypt backup (plaintext dump is never uploaded)
+        id: encrypt
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::warning::BACKUP_PASSPHRASE secret is not set - skipping upload so no unencrypted dump is published."
+            rm -f "${BACKUP_FILENAME}"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 \
+            --output "${BACKUP_FILENAME}.gpg" "${BACKUP_FILENAME}" <<< "$BACKUP_PASSPHRASE"
+          rm -f "${BACKUP_FILENAME}"
+          ls -lh "${BACKUP_FILENAME}.gpg"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Encrypted Backup Artifact
+        if: steps.encrypt.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: supabase-db-backup
-          path: ${{ env.BACKUP_FILENAME }}
+          name: supabase-db-backup-encrypted
+          path: ${{ env.BACKUP_FILENAME }}.gpg
           retention-days: 30
