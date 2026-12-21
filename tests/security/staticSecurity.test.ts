@@ -155,6 +155,14 @@ describe('Layer 4 — Static Security & Privacy Gates', () => {
     expect(authContent).toContain('refreshAccessClaims');
   });
 
+  it('contains no hard-coded fallback secrets or enrollment codes in src', () => {
+    for (const file of sourceFiles) {
+      const content = fs.readFileSync(file, 'utf8');
+      expect(content, path.relative(ROOT_DIR, file)).not.toContain('qualiadept-secret-key-2026');
+      expect(content, path.relative(ROOT_DIR, file)).not.toContain('QASEPT26');
+    }
+  });
+
   it('keeps unauthenticated seed endpoints disabled', () => {
     for (const route of ['seed/route.ts', 'seed/modules/route.ts', 'seed/trainer/route.ts']) {
       const file = path.join(SRC_DIR, 'app', 'api', route);

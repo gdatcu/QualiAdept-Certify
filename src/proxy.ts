@@ -8,10 +8,8 @@ const intlMiddleware = createMiddleware(routing);
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  const secret =
-    process.env.NEXTAUTH_SECRET ||
-    process.env.AUTH_SECRET ||
-    'qualiadept-secret-key-2026';
+  // No hard-coded fallback: without a configured secret, nobody is treated as signed in.
+  const secret = process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET;
 
   // Normalize path by stripping /en or /ro prefix for role checks
   const pathnameWithoutLocale = pathname.replace(/^\/(en|ro)(\/|$)/, '/');
@@ -24,7 +22,7 @@ export async function proxy(req: NextRequest) {
     pathname.startsWith('/api/validate/static');
 
   if (isProtected) {
-    const token = await getToken({ req, secret });
+    const token = secret ? await getToken({ req, secret }) : null;
 
     // Protect /trainer route (Strictly TRAINER role required)
     if (pathnameWithoutLocale.startsWith('/trainer')) {

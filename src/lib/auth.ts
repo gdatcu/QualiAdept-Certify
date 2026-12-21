@@ -95,7 +95,8 @@ export const authOptions: NextAuthOptions = {
       return session;
     },
   },
-  secret: process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET || 'qualiadept-secret-key-2026',
+  // No hard-coded fallback: NextAuth refuses to sign sessions in production when this is missing.
+  secret: process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET,
   debug: false,
 };
 

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { verifyToken } from '@/app/actions/enroll';
 import { prisma } from '@/lib/prisma';
 import { getAuthSession } from '@/lib/auth';
@@ -21,8 +21,17 @@ vi.mock('next/cache', () => ({
 }));
 
 describe('enroll verifyToken Server Action Unit Tests', () => {
+  const TEST_TOKEN = 'TEST-ENROLL-TOKEN';
+  const originalToken = process.env.ENROLLMENT_TOKEN;
+
   beforeEach(() => {
     vi.clearAllMocks();
+    process.env.ENROLLMENT_TOKEN = TEST_TOKEN;
+  });
+
+  afterEach(() => {
+    if (originalToken === undefined) delete process.env.ENROLLMENT_TOKEN;
+    else process.env.ENROLLMENT_TOKEN = originalToken;
   });
 
   it('returns error if user is unauthenticated', async () => {
@@ -103,7 +112,7 @@ describe('enroll verifyToken Server Action Unit Tests', () => {
     } as any);
 
     const formData = new FormData();
-    formData.append('token', process.env.ENROLLMENT_TOKEN || 'QASEPT26');
+    formData.append('token', TEST_TOKEN);
 
     const res = await verifyToken(formData);
     expect(res.success).toBe(true);
@@ -115,5 +124,24 @@ describe('enroll verifyToken Server Action Unit Tests', () => {
         lockoutUntil: null,
       },
     });
+  });
+
+  it('rejects every code, including the old public default, when ENROLLMENT_TOKEN is not configured', async () => {
+    delete process.env.ENROLLMENT_TOKEN;
+    vi.mocked(getAuthSession).mockResolvedValueOnce({
+      user: { id: 'u-1' },
+    } as any);
+    vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
+      id: 'u-1',
+      failedAttempts: 0,
+      lockoutUntil: null,
+    } as any);
+
+    const formData = new FormData();
+    formData.append('token', 'QASEPT26');
+
+    const res = await verifyToken(formData);
+    expect(res.success).toBe(false);
+    expect(prisma.user.update).not.toHaveBeenCalled();
   });
 });

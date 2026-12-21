@@ -57,8 +57,16 @@ export async function verifyToken(formData: FormData) {
     }
   }
 
-  // c. Validation: Compare submitted token against environment secret
-  const expectedToken = process.env.ENROLLMENT_TOKEN || 'QASEPT26';
+  // c. Validation: Compare submitted token against environment secret.
+  // No hard-coded fallback: if ENROLLMENT_TOKEN is not configured, every code is rejected.
+  const expectedToken = process.env.ENROLLMENT_TOKEN?.trim();
+  if (!expectedToken) {
+    console.error('[enroll] ENROLLMENT_TOKEN is not configured; rejecting enrollment attempt.');
+    return {
+      success: false,
+      error: 'Înrolarea este temporar indisponibilă. Te rugăm să contactezi trainerul.',
+    };
+  }
   const isMatch = submittedToken === expectedToken;
 
   if (!isMatch) {
