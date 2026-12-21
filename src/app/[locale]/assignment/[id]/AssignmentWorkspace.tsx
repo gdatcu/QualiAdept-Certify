@@ -48,6 +48,8 @@ export function getWorkspaceFileIcon(fileName: string): string {
   if (fileName.includes('Playwright E2E')) return '⚡';
   if (fileName === 'playwright.config.ts') return '⚙️';
   if (fileName.endsWith('.spec.ts')) return '🎭';
+  if (fileName === 'fixtures.ts') return '🧩';
+  if (fileName.endsWith('.json')) return '🗂️';
   if (fileName.endsWith('.css')) return '🎨';
   if (fileName.endsWith('.ts') || fileName.endsWith('.tsx')) return '🔷';
   if (fileName.endsWith('.js') || fileName.endsWith('.jsx')) return '📜';
@@ -310,6 +312,14 @@ export function getModuleFiles(moduleNum: number, validationType: string): Proje
     return [
       { name: 'TaskTrackerPage.ts', language: 'typescript', icon: '🔷' },
       { name: 'task-tracker-pom.spec.ts', language: 'typescript', icon: '🎭' },
+    ];
+  }
+  if (moduleNum === 14) {
+    return [
+      { name: 'TaskTrackerPage.ts', language: 'typescript', icon: '🔷' },
+      { name: 'fixtures.ts', language: 'typescript', icon: '🧩' },
+      { name: 'tasks.json', language: 'json', icon: '🗂️' },
+      { name: 'task-tracker-data.spec.ts', language: 'typescript', icon: '🎭' },
     ];
   }
   if (validationType === 'DYNAMIC') {
@@ -1455,6 +1465,102 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
       },
     ],
   },
+  14: {
+    businessTask:
+      'Scrie setup-ul o singură dată și rulează același test pe mai multe seturi de date: fixture-ul tracker (fixtures.ts) creează clasa ta TaskTrackerPage din Sesiunea 13 și deschide pagina, iar task-tracker-data.spec.ts generează câte un test pentru fiecare task din tasks.json. Testele rulează în Chromium real.',
+    businessTask_en:
+      'Write the setup once and run the same test on several data sets: the tracker fixture (fixtures.ts) creates your TaskTrackerPage class from Session 13 and opens the page, and task-tracker-data.spec.ts generates one test for every task in tasks.json. The tests run in real Chromium.',
+    notes:
+      'TaskTrackerPage.ts este completat automat cu clasa ta din Sesiunea 13 (exportă și tipul priorității). În platformă cele 4 fișiere stau în același folder, deci importurile folosesc \'./\': \'./fixtures\', \'./TaskTrackerPage\', \'./tasks.json\'. Local rulezi cu npx playwright test tests/task-tracker-data.spec.ts. Datele se importă (import tasks from \'./tasks.json\'), nu se citesc cu fs. Șterge toate TODO-urile înainte de Submit.',
+    notes_en:
+      'TaskTrackerPage.ts is filled in automatically with your Session 13 class (it also exports the priority type). In the platform the 4 files sit in the same folder, so imports use \'./\': \'./fixtures\', \'./TaskTrackerPage\', \'./tasks.json\'. Locally you run npx playwright test tests/task-tracker-data.spec.ts. The data is imported (import tasks from \'./tasks.json\'), not read with fs. Delete all TODO comments before Submit.',
+    criteria: [
+      {
+        file: 'TaskTrackerPage.ts',
+        title: '1. Clasa TaskTrackerPage din Sesiunea 13 (export, constructor(page: Page), goto, addTask, taskRow)',
+        title_en: '1. The TaskTrackerPage class from Session 13 (export, constructor(page: Page), goto, addTask, taskRow)',
+        detail: 'Fișierul trebuie să conțină clasa ta din Sesiunea 13: export class TaskTrackerPage cu constructor(page: Page), goto(), addTask(), taskRow() și tipul priorității exportat (export type Priority = \'low\' | \'medium\' | \'high\').',
+        detail_en: 'The file must contain your Session 13 class: export class TaskTrackerPage with constructor(page: Page), goto(), addTask(), taskRow() and the exported priority type (export type Priority = \'low\' | \'medium\' | \'high\').',
+      },
+      {
+        file: 'fixtures.ts',
+        title: '2. Importă test (ca base) din @playwright/test și TaskTrackerPage din fișierul clasei',
+        title_en: '2. Import test (as base) from @playwright/test and TaskTrackerPage from the class file',
+        detail: 'Importă import { test as base } from \'@playwright/test\' și import { TaskTrackerPage } from \'./TaskTrackerPage\' (cu \'./\', fișierele stau în același folder).',
+        detail_en: 'Import import { test as base } from \'@playwright/test\' and import { TaskTrackerPage } from \'./TaskTrackerPage\' (with \'./\', the files sit in the same folder).',
+      },
+      {
+        file: 'fixtures.ts',
+        title: '3. export const test = base.extend<{ tracker: TaskTrackerPage }>(...) – fixture tipizat',
+        title_en: '3. export const test = base.extend<{ tracker: TaskTrackerPage }>(...) – typed fixture',
+        detail: 'Creează și exportă testul extins, cu tipul fixture-ului: export const test = base.extend<{ tracker: TaskTrackerPage }>({ ... }) (sau cu un tip separat, ex: type TrackerFixtures = { tracker: TaskTrackerPage }).',
+        detail_en: 'Create and export the extended test with the fixture type: export const test = base.extend<{ tracker: TaskTrackerPage }>({ ... }) (or with a separate type, e.g. type TrackerFixtures = { tracker: TaskTrackerPage }).',
+      },
+      {
+        file: 'fixtures.ts',
+        title: '4. Fixture-ul tracker: new TaskTrackerPage(page), await goto() și await use(...)',
+        title_en: '4. The tracker fixture: new TaskTrackerPage(page), await goto() and await use(...)',
+        detail: 'Scrie fixture-ul: tracker: async ({ page }, use) => { const tracker = new TaskTrackerPage(page); await tracker.goto(); await use(tracker); }.',
+        detail_en: 'Write the fixture: tracker: async ({ page }, use) => { const tracker = new TaskTrackerPage(page); await tracker.goto(); await use(tracker); }.',
+      },
+      {
+        file: 'fixtures.ts',
+        title: '5. Exportă și expect din fișierul de fixture-uri',
+        title_en: '5. Also export expect from the fixtures file',
+        detail: 'Exportă expect, ca testele să importe totul dintr-un loc: export { expect } (sau export { expect } from \'@playwright/test\').',
+        detail_en: 'Export expect so the tests import everything from one place: export { expect } (or export { expect } from \'@playwright/test\').',
+      },
+      {
+        file: 'fixtures.ts',
+        title: '6. Fixture-ul doar pregătește: fără teste, pauze fixe sau selectori fragili (inclusiv în comentarii)',
+        title_en: '6. The fixture only prepares: no tests, hard waits or fragile selectors (including comments)',
+        detail: 'Fișierul fixtures.ts nu declară teste și nu conține waitForTimeout(), pause(), { force: true }, URL absolut sau selectori fragili (XPath, CSS, nth(), getByTestId).',
+        detail_en: 'fixtures.ts declares no tests and contains no waitForTimeout(), pause(), { force: true }, absolute URL or fragile selectors (XPath, CSS, nth(), getByTestId).',
+      },
+      {
+        file: 'tasks.json',
+        title: '7. Minimum 3 task-uri cu name, priority și label, care acoperă toate cele 3 priorități',
+        title_en: '7. At least 3 tasks with name, priority and label, covering all 3 priorities',
+        detail: 'tasks.json este un tablou JSON cu cel puțin 3 obiecte { "name", "priority", "label" }: nume de minimum 5 caractere și cele trei priorități – "low" (Scăzută), "medium" (Medie), "high" (Ridicată).',
+        detail_en: 'tasks.json is a JSON array with at least 3 objects { "name", "priority", "label" }: names of at least 5 characters and all three priorities – "low" (Scăzută), "medium" (Medie), "high" (Ridicată).',
+      },
+      {
+        file: 'task-tracker-data.spec.ts',
+        title: '8. Importă test și expect din \'./fixtures\' și datele din \'./tasks.json\'',
+        title_en: '8. Import test and expect from \'./fixtures\' and the data from \'./tasks.json\'',
+        detail: 'Importă import { test, expect } from \'./fixtures\' și import tasks from \'./tasks.json\'. Testul nu mai vine direct din @playwright/test. Importurile folosesc \'./\'.',
+        detail_en: 'Import import { test, expect } from \'./fixtures\' and import tasks from \'./tasks.json\'. The test no longer comes directly from @playwright/test. Imports use \'./\'.',
+      },
+      {
+        file: 'task-tracker-data.spec.ts',
+        title: '9. Date tipizate: interfață cu name: string, priority: Priority, label: string și tasks as TaskData[]',
+        title_en: '9. Typed data: an interface with name: string, priority: Priority, label: string and tasks as TaskData[]',
+        detail: 'Importă tipul Priority din TaskTrackerPage, descrie un rând (interface TaskData { name: string; priority: Priority; label: string }) și tipizează datele: const taskData = tasks as TaskData[];',
+        detail_en: 'Import the Priority type from TaskTrackerPage, describe one row (interface TaskData { name: string; priority: Priority; label: string }) and type the data: const taskData = tasks as TaskData[];',
+      },
+      {
+        file: 'task-tracker-data.spec.ts',
+        title: '10. test.describe + un test generat pentru fiecare rând, cu titlu din date și fixture-ul { tracker }',
+        title_en: '10. test.describe + one test generated per row, titled from the data and using the { tracker } fixture',
+        detail: 'În test.describe, parcurge datele (for (const task of taskData) { ... } sau taskData.forEach(...)) și generează câte un test(`... ${task.name} ...`, async ({ tracker }) => { ... }). Titlul trebuie să conțină datele, altfel Playwright refuză testele cu același nume.',
+        detail_en: 'Inside test.describe, loop over the data (for (const task of taskData) { ... } or taskData.forEach(...)) and generate one test(`... ${task.name} ...`, async ({ tracker }) => { ... }). The title must contain the data, otherwise Playwright rejects tests with the same name.',
+      },
+      {
+        file: 'task-tracker-data.spec.ts',
+        title: '11. În fiecare test: addTask din date, rândul vizibil, eticheta priorității și 6 rânduri',
+        title_en: '11. In each test: addTask from the data, the row visible, the priority label and 6 rows',
+        detail: 'În testul din buclă: await tracker.addTask(task.name, task.priority), apoi expect(tracker.taskRow(task.name)).toBeVisible(), eticheta (tracker.taskRow(task.name).getByText(task.label) vizibilă) și expect(tracker.rows).toHaveCount(6).',
+        detail_en: 'In the test inside the loop: await tracker.addTask(task.name, task.priority), then expect(tracker.taskRow(task.name)).toBeVisible(), the label (tracker.taskRow(task.name).getByText(task.label) visible) and expect(tracker.rows).toHaveCount(6).',
+      },
+      {
+        file: 'task-tracker-data.spec.ts',
+        title: '12. Zero setup și date scrise de mână în teste (fără page., new TaskTrackerPage, goto, beforeEach, selectori fragili, verificări „fotografie” – inclusiv în comentarii)',
+        title_en: '12. Zero hand-written setup and data in tests (no page., new TaskTrackerPage, goto, beforeEach, fragile selectors, snapshot checks – including comments)',
+        detail: 'Setup-ul stă în fixture, datele în tasks.json. Elimină oriunde din fișier (inclusiv din comentarii) page.<...>(), new TaskTrackerPage, goto(), test.beforeEach, locator(), nth(), getByTestId(), verificările care nu se reîncearcă, waitForTimeout(), pause(), { force: true } și readFileSync.',
+        detail_en: 'Setup lives in the fixture, data in tasks.json. Remove everywhere in the file (including comments) page.<...>(), new TaskTrackerPage, goto(), test.beforeEach, locator(), nth(), getByTestId(), non-retrying checks, waitForTimeout(), pause(), { force: true } and readFileSync.',
+      },
+    ],
+  },
 };
 
 export function getAssignmentCurriculumTask(
@@ -2561,6 +2667,57 @@ test.describe('Task Tracker – suita din M12', () => {
   // TODO 13: niciun locator sau acțiune direct pe pagină în teste.
 });`;
 
+const STARTER_PAGE_S14 = `// Modulul 14 – clasa ta TaskTrackerPage din Sesiunea 13
+// Platforma o completează automat cu clasa din Sesiunea 13 trecută de tine.
+// Dacă fișierul este gol, lipește aici clasa ta din proiectul local (pages/TaskTrackerPage.ts).`;
+
+const STARTER_FIXTURES_S14 = `// Modulul 14 – Custom Fixtures: setup-ul testelor, scris o singură dată
+// Completează TODO-urile 2–6. Șterge toate TODO-urile înainte de Submit!
+import { test as base } from '@playwright/test';
+
+// TODO 2: importă clasa TaskTrackerPage din fișierul ei.
+
+// TODO 3: descrie tipul fixture-urilor: { tracker: TaskTrackerPage }
+//         și creează testul extins: export const test = base.extend<...>({ ... }).
+
+// TODO 4: fixture-ul tracker primește { page } și use: creează clasa,
+//         deschide pagina cu goto() și o predă testului cu await use(...).
+
+// TODO 5: exportă și expect, ca testele să importe totul din './fixtures'.
+
+// TODO 6: fixture-ul pregătește pagina – nu declară teste și nu are pauze fixe.`;
+
+const STARTER_TASKS_JSON_S14 = `[
+  { "name": "Testare login cu date valide", "priority": "high", "label": "Ridicată" }
+]`;
+
+const STARTER_DATA_SPEC_S14 = `// Modulul 14 – Data-Driven: același test, rulat pentru fiecare rând din tasks.json
+// Completează TODO-urile 8–12. Șterge toate TODO-urile înainte de Submit!
+import { test, expect } from '@playwright/test';
+// TODO 8: importă test și expect din './fixtures', iar datele din './tasks.json'.
+// TODO 9: descrie forma unui rând (name, priority: Priority, label) și tipizează datele.
+
+test.describe('Task Tracker – un singur task, scris de mână', () => {
+  test.beforeEach(async ({ page }) => {
+    const promo = page.getByRole('button', { name: 'Nu, mulțumesc' });
+    await page.addLocatorHandler(promo, async (buton) => {
+      await buton.click();
+    });
+    await page.goto('/');
+  });
+
+  test('creează un task urgent', async ({ page }) => {
+    await page.getByPlaceholder('ex: Testare validare login...').fill('Testare login cu date valide');
+    await page.getByLabel('Prioritate', { exact: true }).selectOption('high');
+    await page.getByRole('button', { name: 'Salvează', exact: true }).click();
+    await expect(page.getByRole('listitem')).toHaveCount(6);
+  });
+
+  // TODO 10: un test generat pentru fiecare task din date (titlul conține numele task-ului).
+  // TODO 11: în fiecare test: addTask, rândul vizibil, eticheta priorității, 6 rânduri.
+  // TODO 12: testele primesc { tracker } din fixture – fără setup sau date scrise de mână.
+});`;
+
 const STARTER_PLAYWRIGHT = `import { test, expect } from '@playwright/test';
 
 test('QualiAdept Task Tracker E2E Test', async ({ page }) => {
@@ -2625,11 +2782,30 @@ export function parseInitialFiles(
     } else if (f.name === 'task-tracker-assertions.spec.ts') {
       initial['task-tracker-assertions.spec.ts'] = STARTER_PW_SPEC_S12;
     } else if (f.name === 'TaskTrackerPage.ts') {
-      initial['TaskTrackerPage.ts'] = STARTER_POM_PAGE_S13;
+      initial['TaskTrackerPage.ts'] = moduleNum === 14 ? STARTER_PAGE_S14 : STARTER_POM_PAGE_S13;
+    } else if (f.name === 'fixtures.ts') {
+      initial['fixtures.ts'] = STARTER_FIXTURES_S14;
+    } else if (f.name === 'tasks.json') {
+      initial['tasks.json'] = STARTER_TASKS_JSON_S14;
+    } else if (f.name === 'task-tracker-data.spec.ts') {
+      initial['task-tracker-data.spec.ts'] = STARTER_DATA_SPEC_S14;
     } else if (f.name === 'task-tracker-pom.spec.ts') {
       initial['task-tracker-pom.spec.ts'] = STARTER_POM_SPEC_S13;
     } else if (f.name === 'e2e.spec.ts') {
       initial['e2e.spec.ts'] = STARTER_PLAYWRIGHT;
+    }
+  }
+
+  // 1.4 Module 14 reuses the student's own page class from their passed Module 13 submission
+  if (moduleNum === 14 && previousPassedPayload && previousPassedPayload.trim().length > 0) {
+    try {
+      const parsedPrev = JSON.parse(previousPassedPayload);
+      const prevPage = parsedPrev?.files?.['TaskTrackerPage.ts'];
+      if (typeof prevPage === 'string' && /class\s+TaskTrackerPage\b/.test(prevPage)) {
+        initial['TaskTrackerPage.ts'] = prevPage;
+      }
+    } catch {
+      // Ignore malformed previous payloads; the starter stays in place
     }
   }
 
@@ -4341,6 +4517,12 @@ export default function AssignmentWorkspace({
                       fileKey = 'TaskTrackerPage.ts';
                     } else if (item.check.includes('[task-tracker-pom.spec.ts]')) {
                       fileKey = 'task-tracker-pom.spec.ts';
+                    } else if (item.check.includes('[fixtures.ts]')) {
+                      fileKey = 'fixtures.ts';
+                    } else if (item.check.includes('[tasks.json]')) {
+                      fileKey = 'tasks.json';
+                    } else if (item.check.includes('[task-tracker-data.spec.ts]')) {
+                      fileKey = 'task-tracker-data.spec.ts';
                     } else {
                       fileKey = 'index.html';
                     }
@@ -4498,6 +4680,12 @@ export default function AssignmentWorkspace({
                       fileKey = 'TaskTrackerPage.ts';
                     } else if (item.check.includes('[task-tracker-pom.spec.ts]')) {
                       fileKey = 'task-tracker-pom.spec.ts';
+                    } else if (item.check.includes('[fixtures.ts]')) {
+                      fileKey = 'fixtures.ts';
+                    } else if (item.check.includes('[tasks.json]')) {
+                      fileKey = 'tasks.json';
+                    } else if (item.check.includes('[task-tracker-data.spec.ts]')) {
+                      fileKey = 'task-tracker-data.spec.ts';
                     } else {
                       fileKey = 'index.html';
                     }

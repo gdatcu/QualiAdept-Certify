@@ -36,12 +36,13 @@ export async function POST(req: NextRequest) {
     const isEn = locale === 'en';
 
     // 1. ReDoS & Payload Protection
-    if (typeof codePayload === 'string' && codePayload.length > 10000) {
+    // Multi-file modules (M14: page class + fixtures + JSON data + spec) need more room than one spec
+    if (typeof codePayload === 'string' && codePayload.length > 20000) {
       return NextResponse.json({ error: 'Payload too large' }, { status: 400 });
     }
 
     const parsedFiles = parseSubmissionFiles(body);
-    if (parsedFiles.rawPayload.length > 12000) {
+    if (parsedFiles.rawPayload.length > 24000) {
       return NextResponse.json({ error: 'Payload too large' }, { status: 400 });
     }
 
@@ -218,7 +219,10 @@ export async function POST(req: NextRequest) {
     }
 
     // Zero-Trust Security Gate: block Node OS/FS/process escape attempts before runner execution
-    const unsafePatterns = checkUnsafeRunnerPatterns(primaryCode);
+    // Every file the runner receives is checked, not only the spec (M14 sends helper files too)
+    const unsafePatterns = checkUnsafeRunnerPatterns(
+      [primaryCode, ...Object.entries(parsedFiles.files).filter(([name]) => name !== primaryFileName).map(([, code]) => code)].join('\n')
+    );
     if (unsafePatterns.length > 0) {
       checks.push({
         check: isEn

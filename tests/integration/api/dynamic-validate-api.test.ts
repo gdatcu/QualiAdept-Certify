@@ -35,8 +35,8 @@ describe('/api/validate/dynamic Integration Tests', () => {
     vi.clearAllMocks();
   });
 
-  it('returns 400 if payload is larger than 10000 characters', async () => {
-    const largePayload = 'a'.repeat(10001);
+  it('returns 400 if payload is larger than 20000 characters', async () => {
+    const largePayload = 'a'.repeat(20001);
     const req = new NextRequest('http://localhost:3000/api/validate/dynamic', {
       method: 'POST',
       body: JSON.stringify({ assignmentId: 'a-1', codePayload: largePayload }),
