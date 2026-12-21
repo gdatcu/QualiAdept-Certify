@@ -13,7 +13,7 @@
     "lockedBadge": "Locked",
     "reviewWorkspace": "Review Workspace",
     "startModule": "Start Module",
-    "passModuleFirst": "Pass Module {module} First",
+    "passModuleFirst": "Pass Session {module} first",
     "comingSoon": "Coming Soon",
     "unlocksOn": "Unlocks on {date}",
     "downloadCertificate": "Download Your Certificate (PDF)",
@@ -32,11 +32,14 @@
     "locked": "Locked",
     "reviewButton": "Review Workspace",
     "startModule": "Start Module",
-    "passModuleFirst": "Pass Module {module} First",
+    "passModuleFirst": "Pass Session {module} first",
     "comingSoon": "Coming Soon",
     "unlocksOn": "Unlocks on {date}",
     "inspection": "Inspection",
-    "moduleBadge": "Module {module}"
+    "gradeStatic": "Code structure check",
+    "gradeDynamic": "Run in a real browser",
+    "trainerPreview": "Trainer preview",
+    "moduleBadge": "Session {module}"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -51,7 +54,7 @@
     "romanian": "Romanian 🇷🇴",
     "leaderboard": "Leaderboard",
     "adminPanel": "Admin Panel",
-    "godMode": "God Mode Dashboard",
+    "godMode": "Trainer dashboard",
     "signOut": "Sign Out",
     "signIn": "Sign In with GitHub",
     "trainer": "TRAINER",
@@ -91,11 +94,12 @@
     "copyright": "QualiAdept © {year}. All rights reserved."
   },
   "Portfolio": {
-    "portalTitle": "QualiAdept Public Verification Portal",
-    "verifiableBadge": "Verifiable Portfolio",
+    "portalTitle": "QualiAdept Learner Portfolio",
+    "verifiableBadge": "Public portfolio",
     "verifiedRole": "QualiAdept Verified QA Engineer",
+    "inProgressRole": "In progress · {passed} of {total} sessions passed",
     "memberSince": "Member since",
-    "verifiedId": "Verified ID",
+    "verifiedId": "Profile ID",
     "verifiedModules": "VERIFIED MODULES",
     "modulesPassed": "Modules Passed",
     "highestScore": "HIGHEST SCORE",
@@ -111,7 +115,7 @@
     "autoValidated": "Auto-Validated by Platform",
     "passedOn": "Passed on {date}",
     "validation": "{type} Validation",
-    "moduleBadge": "Module {module}"
+    "moduleBadge": "Session {module}"
   },
   "Leaderboard": {
     "title": "QualiAdept Hall of Fame",
@@ -139,7 +143,7 @@
     "thAvgScore": "Avg Score",
     "thPortfolio": "Portfolio",
     "youBadge": "YOU",
-    "moduleUnlocked": "Module {module} Validated",
+    "moduleUnlocked": "Session {module} passed",
     "portfolioLink": "Portfolio",
     "privateBadge": "Private"
   },
@@ -180,7 +184,7 @@
   "Trainer": {
     "title": "Trainer Control Center",
     "subtitle": "Curriculum Management & Submission Audit",
-    "godMode": "God Mode",
+    "godMode": "Trainer dashboard",
     "curriculum": "Manage Curriculum",
     "signatureButton": "Certificate Signature",
     "studentPortal": "Student Portal",
