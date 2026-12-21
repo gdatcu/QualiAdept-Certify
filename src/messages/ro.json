@@ -13,7 +13,7 @@
     "lockedBadge": "Blocat",
     "reviewWorkspace": "Revizuiește Spațiul de Lucru",
     "startModule": "Începe Modulul",
-    "passModuleFirst": "Treci de Modulul {module} Mai Întâi",
+    "passModuleFirst": "Treci mai întâi de Sesiunea {module}",
     "comingSoon": "În Curând",
     "unlocksOn": "Se deblochează pe {date}",
     "downloadCertificate": "Descarcă Certificatul Tău (PDF)",
@@ -32,11 +32,14 @@
     "locked": "Blocat",
     "reviewButton": "Deschide Workspace",
     "startModule": "Începe Modulul",
-    "passModuleFirst": "Treci de Modulul {module} Mai Întâi",
+    "passModuleFirst": "Treci mai întâi de Sesiunea {module}",
     "comingSoon": "În Curând",
     "unlocksOn": "Se deblochează pe {date}",
     "inspection": "Inspecție",
-    "moduleBadge": "Modulul {module}"
+    "gradeStatic": "Verificare structură cod",
+    "gradeDynamic": "Rulare în browser real",
+    "trainerPreview": "Previzualizare trainer",
+    "moduleBadge": "Sesiunea {module}"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -51,7 +54,7 @@
     "romanian": "Română 🇷🇴",
     "leaderboard": "Clasament",
     "adminPanel": "Panou Admin",
-    "godMode": "Panou God Mode",
+    "godMode": "Panou trainer",
     "signOut": "Deconectare",
     "signIn": "Autentificare cu GitHub",
     "trainer": "INSTRUCTOR",
@@ -91,11 +94,12 @@
     "copyright": "QualiAdept © {year}. Toate drepturile rezervate."
   },
   "Portfolio": {
-    "portalTitle": "Portal Public de Verificare QualiAdept",
-    "verifiableBadge": "Portofoliu Verificabil",
+    "portalTitle": "Portofoliu Cursant QualiAdept",
+    "verifiableBadge": "Portofoliu public",
     "verifiedRole": "Inginer QA Verificat QualiAdept",
+    "inProgressRole": "În curs · {passed} din {total} sesiuni promovate",
     "memberSince": "Membru din",
-    "verifiedId": "ID Verificare",
+    "verifiedId": "ID profil",
     "verifiedModules": "MODULE VERIFICATE",
     "modulesPassed": "Module Absolvite",
     "highestScore": "SCOR MAXIM",
@@ -111,7 +115,7 @@
     "autoValidated": "Auto-Validat de Platformă",
     "passedOn": "Promovat pe {date}",
     "validation": "Validare {type}",
-    "moduleBadge": "Modulul {module}"
+    "moduleBadge": "Sesiunea {module}"
   },
   "Leaderboard": {
     "title": "Clasamentul Cursanților",
@@ -139,7 +143,7 @@
     "thAvgScore": "Scor Mediu",
     "thPortfolio": "Portofoliu",
     "youBadge": "TU",
-    "moduleUnlocked": "Modulul {module} Validat",
+    "moduleUnlocked": "Sesiunea {module} promovată",
     "portfolioLink": "Portofoliu",
     "privateBadge": "Privat"
   },
@@ -180,7 +184,7 @@
   "Trainer": {
     "title": "Centru de Control Trainer",
     "subtitle": "Gestionare Curriculum și Audit Submisii",
-    "godMode": "God Mode",
+    "godMode": "Panou trainer",
     "curriculum": "Gestionare Curriculum",
     "signatureButton": "Semnătură Certificate",
     "studentPortal": "Portal Cursanți",
