@@ -58,3 +58,17 @@ next-env.d.ts
 
 /src/generated/prisma
 
+# protected course content: decrypted from protected/content.enc, never commit
+/prisma/seed.ts
+/tests/integration/api/static-validate-api.test.ts
+/tests/integration/api/module-04-validation.test.ts
+/tests/integration/api/module-05-validation.test.ts
+/tests/integration/api/module-06-validation.test.ts
+/tests/integration/api/module-07-validation.test.ts
+/tests/integration/api/module-08-validation.test.ts
+/tests/integration/api/module-09-validation.test.ts
+/tests/integration/api/module-10-validation.test.ts
+/tests/integration/api/module-11-validation.test.ts
+/tests/e2e/module-04-validation.spec.ts
+/tests/e2e/module-05-validation.spec.ts
+/tests/e2e/module-06-validation.spec.ts
