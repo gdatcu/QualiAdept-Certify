@@ -112,6 +112,8 @@
     "privateDesc": "This engineer's portfolio is currently set to private.",
     "viewCode": "View Verified Source Code",
     "clickToggle": "Click to toggle",
+    "codeLockedTitle": "Source code hidden during the course",
+    "codeLockedDesc": "Visible to the author, the trainer and learners who have passed this session. It becomes public on {date}, after Demo Day.",
     "autoValidated": "Auto-Validated by Platform",
     "passedOn": "Passed on {date}",
     "validation": "{type} Validation",

@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/routing';
 import { prisma } from '@/lib/prisma';
+import { getAuthSession } from '@/lib/auth';
+import { canViewAllPortfolioCode, canViewPortfolioCode, getPortfolioCodePublicFrom } from '@/lib/portfolio-visibility';
 import PortfolioCodeViewer from '@/components/PortfolioCodeViewer';
 import { getLocalizedAssignment } from '@/lib/curriculum-i18n';
 
@@ -164,6 +166,28 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
   });
 
   const highestScore = milestones.length > 0 ? Math.max(...milestones.map((m) => m.score)) : 0;
+
+  // Source code visibility (see src/lib/portfolio-visibility.ts): during the course only the author,
+  // trainers and learners who passed the same session see it; after Demo Day it is public again.
+  const session = await getAuthSession();
+  const viewer = session?.user
+    ? { id: session.user.id, role: session.user.role, isAdmin: session.user.isAdmin }
+    : null;
+  const codePublicFrom = getPortfolioCodePublicFrom();
+  const viewerPassedModules = new Set<number>();
+  if (viewer?.id && !canViewAllPortfolioCode({ ownerId: user.id, viewer, publicFrom: codePublicFrom })) {
+    const viewerPasses = await prisma.submission.findMany({
+      where: { userId: viewer.id, status: 'PASS' },
+      select: { assignment: { select: { module: true } } },
+    });
+    for (const pass of viewerPasses) viewerPassedModules.add(pass.assignment.module);
+  }
+  const codePublicDate = codePublicFrom.toLocaleDateString(locale === 'en' ? 'en-GB' : 'ro-RO', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Europe/Bucharest',
+  });
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 font-sans selection:bg-emerald-500 selection:text-zinc-950 flex flex-col">
@@ -393,6 +417,7 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
                         </p>
 
                         {/* Collapsible View Source Code Section */}
+                        {canViewPortfolioCode({ module: item.assignment.module, ownerId: user.id, viewer, viewerPassedModules, publicFrom: codePublicFrom }) ? (
                         <details className="mt-4 group border border-zinc-800 rounded-xl bg-zinc-950/70 overflow-hidden max-w-full w-full">
                           <summary className="px-3.5 sm:px-4 py-2.5 bg-zinc-950 hover:bg-zinc-900 text-xs font-mono text-zinc-300 font-semibold cursor-pointer flex items-center justify-between transition-colors select-none">
                             <div className="flex items-center gap-2">
@@ -407,11 +432,24 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
                           </summary>
                           <div className="p-3 sm:p-4 border-t border-zinc-800 bg-zinc-950 overflow-x-auto max-w-full w-full">
                             <PortfolioCodeViewer
-                              codePayload={item.codePayload}
+                              codePayload={item.codePayload as string}
                               validationType={item.assignment.validationType}
                             />
                           </div>
                         </details>
+                        ) : (
+                          <div className="mt-4 border border-zinc-800 rounded-xl bg-zinc-950/70 px-3.5 sm:px-4 py-3 max-w-full w-full">
+                            <div className="flex items-center gap-2 text-xs font-mono text-zinc-300 font-semibold">
+                              <svg className="w-4 h-4 text-zinc-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                              </svg>
+                              <span>{t('codeLockedTitle')}</span>
+                            </div>
+                            <p className="text-[11px] text-zinc-500 mt-1.5 leading-relaxed">
+                              {t('codeLockedDesc', { date: codePublicDate })}
+                            </p>
+                          </div>
+                        )}
 
                         {/* Verification Footer Bar */}
                         <div className="mt-4 sm:mt-5 pt-3.5 sm:pt-4 border-t border-zinc-800/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">

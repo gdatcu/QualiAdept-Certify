@@ -112,6 +112,8 @@
     "privateDesc": "Portofoliul acestui inginer este setat pe modul privat.",
     "viewCode": "Vezi Codul Sursă Verificat",
     "clickToggle": "Apasă pentru extindere",
+    "codeLockedTitle": "Cod sursă ascuns pe durata cursului",
+    "codeLockedDesc": "Vizibil pentru autor, trainer și cursanții care au promovat această sesiune. Devine public pe {date}, după Demo Day.",
     "autoValidated": "Auto-Validat de Platformă",
     "passedOn": "Promovat pe {date}",
     "validation": "Validare {type}",
