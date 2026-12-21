@@ -147,4 +147,21 @@ describe('Layer 4 — Static Security & Privacy Gates', () => {
     expect(proxyContent).toContain("'/api/validate/static'");
     expect(proxyContent).toContain("token.role !== 'TRAINER'");
   });
+
+  it('never trusts client-supplied role, isAdmin or isEnrolled in the NextAuth jwt callback', () => {
+    const authContent = fs.readFileSync(path.join(SRC_DIR, 'lib', 'auth.ts'), 'utf8');
+
+    expect(authContent).not.toMatch(/token\.(role|isAdmin|isEnrolled)\s*=\s*session\./);
+    expect(authContent).toContain('refreshAccessClaims');
+  });
+
+  it('keeps unauthenticated seed endpoints disabled', () => {
+    for (const route of ['seed/route.ts', 'seed/modules/route.ts', 'seed/trainer/route.ts']) {
+      const file = path.join(SRC_DIR, 'app', 'api', route);
+      if (!fs.existsSync(file)) continue;
+      const content = fs.readFileSync(file, 'utf8');
+      expect(content).not.toMatch(/prisma\./);
+      expect(content).toContain('status: 404');
+    }
+  });
 });

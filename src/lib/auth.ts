@@ -3,6 +3,26 @@ import GithubProvider from 'next-auth/providers/github';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 import { prisma } from '@/lib/prisma';
 import { Adapter } from 'next-auth/adapters';
+import type { JWT } from 'next-auth/jwt';
+
+// How often a signed-in session re-reads its role/admin/enrollment flags from the database.
+const ACCESS_CLAIMS_REFRESH_MS = 5 * 60 * 1000;
+
+export async function refreshAccessClaims(token: JWT): Promise<JWT> {
+  try {
+    const fresh = await prisma.user.findUnique({
+      where: { id: token.id as string },
+      select: { role: true, isAdmin: true, isEnrolled: true },
+    });
+    token.role = fresh?.role || 'STUDENT';
+    token.isAdmin = fresh?.isAdmin ?? false;
+    token.isEnrolled = fresh?.isEnrolled ?? false;
+    token.claimsCheckedAt = Date.now();
+  } catch (dbErr) {
+    console.error('[NextAuth] Failed to refresh access claims from DB:', dbErr);
+  }
+  return token;
+}
 
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma) as Adapter,
@@ -26,7 +46,7 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
-    async jwt({ token, user, trigger, session, account }) {
+    async jwt({ token, user, trigger, account }) {
       if (account) {
         try {
           await prisma.account.updateMany({
@@ -52,10 +72,16 @@ export const authOptions: NextAuthOptions = {
         token.role = user.role || 'STUDENT';
         token.isEnrolled = (user as { isEnrolled?: boolean }).isEnrolled ?? false;
         token.isAdmin = (user as { isAdmin?: boolean }).isAdmin ?? false;
-      } else if (trigger === 'update' && session) {
-        if (session.isEnrolled !== undefined) token.isEnrolled = session.isEnrolled;
-        if (session.role !== undefined) token.role = session.role;
-        if (session.isAdmin !== undefined) token.isAdmin = session.isAdmin;
+        token.claimsCheckedAt = Date.now();
+      } else if (
+        token.id &&
+        (trigger === 'update' ||
+          typeof token.claimsCheckedAt !== 'number' ||
+          Date.now() - (token.claimsCheckedAt as number) > ACCESS_CLAIMS_REFRESH_MS)
+      ) {
+        // SECURITY: role, isAdmin and isEnrolled are always re-read from the database.
+        // The client-side update() payload is never trusted for access claims.
+        await refreshAccessClaims(token);
       }
       return token;
     },
