@@ -484,7 +484,7 @@ const afiseazaTask = (id: number): void => {
         'ro',
         fixedNow
       );
-      expect(msgRo).toContain('Modulul 10');
+      expect(msgRo).toContain('Sesiunea 10');
       expect(msgRo).toContain('se va debloca automat');
       expect(msgRo).toContain('2026');
 
@@ -494,7 +494,7 @@ const afiseazaTask = (id: number): void => {
         'en',
         fixedNow
       );
-      expect(msgEn).toContain('Module 10');
+      expect(msgEn).toContain('Session 10');
       expect(msgEn).toContain('will automatically unlock');
     });
 
@@ -505,7 +505,7 @@ const afiseazaTask = (id: number): void => {
         'ro',
         fixedNow
       );
-      expect(msgRo).toContain('Modulul 10 este accesibil acum');
+      expect(msgRo).toContain('Sesiunea 10 este accesibilă acum');
       expect(msgRo).toContain('acces Trainer');
     });
 
@@ -516,7 +516,7 @@ const afiseazaTask = (id: number): void => {
         'en',
         fixedNow
       );
-      expect(msgEn).toBe('Module 09 is now unlocked on your Dashboard.');
+      expect(msgEn).toBe('Session 9 is now unlocked on your Dashboard.');
     });
 
     it('shows coming soon for students when next module is unpublished', () => {
@@ -526,7 +526,7 @@ const afiseazaTask = (id: number): void => {
         'ro',
         fixedNow
       );
-      expect(msgRo).toContain('va fi disponibil în curând');
+      expect(msgRo).toContain('va fi disponibilă în curând');
     });
 
     it('shows final curriculum completion message when nextModule is null', () => {
