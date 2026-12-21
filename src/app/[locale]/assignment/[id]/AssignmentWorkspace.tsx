@@ -306,6 +306,12 @@ export function getModuleFiles(moduleNum: number, validationType: string): Proje
   if (moduleNum === 12) {
     return [{ name: 'task-tracker-assertions.spec.ts', language: 'typescript', icon: '🎭' }];
   }
+  if (moduleNum === 13) {
+    return [
+      { name: 'TaskTrackerPage.ts', language: 'typescript', icon: '🔷' },
+      { name: 'task-tracker-pom.spec.ts', language: 'typescript', icon: '🎭' },
+    ];
+  }
   if (validationType === 'DYNAMIC') {
     return [{ name: 'e2e.spec.ts', language: 'typescript', icon: '⚡' }];
   }
@@ -1343,6 +1349,109 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
         title_en: '11. Zero Non-Retrying Assertions & Clean Code (no isVisible(), count(), inputValue(), textContent(), expect(await), fragile selectors, hard waits)',
         detail: 'Elimină oriunde din fișier (inclusiv din comentarii) verificările care nu se reîncearcă (isVisible(), isChecked(), isDisabled(), inputValue(), textContent(), getAttribute(), count(), expect(await ...)) și tiparele interzise din M11 (XPath/CSS în locator(), css=, nth(), getByTestId pe formular/listă, page.pause(), waitForTimeout(), { force: true }, URL absolut în goto()).',
         detail_en: 'Remove everywhere in the file (including comments) the non-retrying checks (isVisible(), isChecked(), isDisabled(), inputValue(), textContent(), getAttribute(), count(), expect(await ...)) and the patterns banned since M11 (XPath/CSS in locator(), css=, nth(), getByTestId on the form/list, page.pause(), waitForTimeout(), { force: true }, absolute URL in goto()).',
+      },
+    ],
+  },
+  13: {
+    businessTask:
+      'Refactorizează suita M12 după modelul Page Object: clasa TaskTrackerPage (TaskTrackerPage.ts) ține locatorii semantici și acțiunile paginii (goto, addTask, taskRow, completeTask, deleteTask), iar task-tracker-pom.spec.ts descrie doar scenariile și asertările web-first.',
+    businessTask_en:
+      'Refactor the M12 suite using the Page Object pattern: the TaskTrackerPage class (TaskTrackerPage.ts) holds the semantic locators and the page actions (goto, addTask, taskRow, completeTask, deleteTask), and task-tracker-pom.spec.ts only describes the scenarios and the web-first assertions.',
+    notes:
+      'Lucrezi local în proiectul task-tracker-e2e: pune clasa în pages/TaskTrackerPage.ts (sau lângă test) și testele în tests/task-tracker-pom.spec.ts, apoi rulează npx playwright test tests/task-tracker-pom.spec.ts. În platformă completezi ambele fișiere. Regula de aur: clasa descrie pagina (locatori + acțiuni), testul o verifică (expect). Șterge toate TODO-urile înainte de Submit — politica Zero Raw Locators se aplică și în comentarii.',
+    notes_en:
+      'Work locally in your task-tracker-e2e project: put the class in pages/TaskTrackerPage.ts (or next to the test) and the tests in tests/task-tracker-pom.spec.ts, then run npx playwright test tests/task-tracker-pom.spec.ts. In the platform you fill in both files. Golden rule: the class describes the page (locators + actions), the test checks it (expect). Delete all TODO comments before Submit — the Zero Raw Locators policy also applies to comments.',
+    criteria: [
+      {
+        file: 'TaskTrackerPage.ts',
+        title: '1. Importă tipurile Page și Locator și exportă clasa TaskTrackerPage',
+        title_en: '1. Import the Page and Locator types and export the TaskTrackerPage class',
+        detail: 'Importă tipurile din Playwright (import { type Page, type Locator } from \'@playwright/test\') și exportă clasa: export class TaskTrackerPage { ... }.',
+        detail_en: 'Import the Playwright types (import { type Page, type Locator } from \'@playwright/test\') and export the class: export class TaskTrackerPage { ... }.',
+      },
+      {
+        file: 'TaskTrackerPage.ts',
+        title: '2. constructor(page: Page) și minimum 4 câmpuri readonly de tip Locator',
+        title_en: '2. constructor(page: Page) and at least 4 readonly Locator fields',
+        detail: 'Clasa primește pagina în constructor (constructor(page: Page)) și declară cel puțin 4 câmpuri readonly cu tipul explicit Locator (ex: readonly saveButton: Locator;).',
+        detail_en: 'The class receives the page in its constructor (constructor(page: Page)) and declares at least 4 readonly fields with the explicit Locator type (e.g. readonly saveButton: Locator;).',
+      },
+      {
+        file: 'TaskTrackerPage.ts',
+        title: '3. Locatori semantici creați în constructor: câmpul de text, prioritatea, butonul Salvează și rândurile',
+        title_en: '3. Semantic locators built in the constructor: text field, priority, the Salvează button and the rows',
+        detail: 'În constructor atribuie locatorii semantici din M11: this.x = page.getByPlaceholder(...) (sau getByRole(\'textbox\')), page.getByLabel(\'Prioritate\') (sau getByRole(\'combobox\')), page.getByRole(\'button\', { name: \'Salvează\' }) și page.getByRole(\'listitem\').',
+        detail_en: 'In the constructor, assign the M11 semantic locators: this.x = page.getByPlaceholder(...) (or getByRole(\'textbox\')), page.getByLabel(\'Prioritate\') (or getByRole(\'combobox\')), page.getByRole(\'button\', { name: \'Salvează\' }) and page.getByRole(\'listitem\').',
+      },
+      {
+        file: 'TaskTrackerPage.ts',
+        title: '4. Metoda goto(): addLocatorHandler, goto(\'/\') și așteptarea spinner-ului ascuns',
+        title_en: '4. The goto() method: addLocatorHandler, goto(\'/\') and waiting for the hidden spinner',
+        detail: 'Adaugă async goto() care înregistrează this.page.addLocatorHandler(...) pentru pop-up, navighează cu await this.page.goto(\'/\') și așteaptă spinner-ul: await this.spinner.waitFor({ state: \'hidden\' }).',
+        detail_en: 'Add async goto() that registers this.page.addLocatorHandler(...) for the pop-up, navigates with await this.page.goto(\'/\') and waits for the spinner: await this.spinner.waitFor({ state: \'hidden\' }).',
+      },
+      {
+        file: 'TaskTrackerPage.ts',
+        title: '5. Tipul Priority = \'low\' | \'medium\' | \'high\' și addTask(name: string, priority: Priority)',
+        title_en: '5. The Priority = \'low\' | \'medium\' | \'high\' type and addTask(name: string, priority: Priority)',
+        detail: 'Definește type Priority = \'low\' | \'medium\' | \'high\' și metoda async addTask(name: string, priority: Priority = \'medium\') care, în ordine, completează câmpul (fill), alege prioritatea (selectOption) și apasă Salvează (click).',
+        detail_en: 'Define type Priority = \'low\' | \'medium\' | \'high\' and the method async addTask(name: string, priority: Priority = \'medium\') that, in order, fills the field (fill), picks the priority (selectOption) and clicks Salvează (click).',
+      },
+      {
+        file: 'TaskTrackerPage.ts',
+        title: '6. taskRow(name) cu .filter({ hasText }), apoi completeTask(name) și deleteTask(name) construite pe taskRow',
+        title_en: '6. taskRow(name) with .filter({ hasText }), then completeTask(name) and deleteTask(name) built on taskRow',
+        detail: 'Adaugă taskRow(name: string): Locator { return this.rows.filter({ hasText: name }); }, apoi completeTask(name: string) cu this.taskRow(name).getByRole(\'checkbox\').check() și deleteTask(name: string) cu this.taskRow(name).getByRole(\'button\', { name: \'Șterge\' }).click().',
+        detail_en: 'Add taskRow(name: string): Locator { return this.rows.filter({ hasText: name }); }, then completeTask(name: string) with this.taskRow(name).getByRole(\'checkbox\').check() and deleteTask(name: string) with this.taskRow(name).getByRole(\'button\', { name: \'Șterge\' }).click().',
+      },
+      {
+        file: 'TaskTrackerPage.ts',
+        title: '7. Clasa de pagină fără asertări și fără selectori fragili (inclusiv în comentarii)',
+        title_en: '7. Page class without assertions and without fragile selectors (including comments)',
+        detail: 'Clasa de pagină descrie pagina, nu o verifică: fără expect(...) și fără test(...). Sunt interzise și aici selectorii fragili (XPath, CSS în locator(), nth(), getByTestId pe formular/listă), waitForTimeout(), pause(), { force: true } și URL-ul absolut în goto().',
+        detail_en: 'The page class describes the page, it does not check it: no expect(...) and no test(...). Fragile selectors (XPath, CSS in locator(), nth(), getByTestId on the form/list), waitForTimeout(), pause(), { force: true } and absolute URLs in goto() are also banned here.',
+      },
+      {
+        file: 'task-tracker-pom.spec.ts',
+        title: '8. Importă test și expect din @playwright/test și TaskTrackerPage din fișierul clasei',
+        title_en: '8. Import test and expect from @playwright/test and TaskTrackerPage from the class file',
+        detail: 'Importă import { test, expect } from \'@playwright/test\' și import { TaskTrackerPage } from \'./TaskTrackerPage\' (sau calea relativă din proiectul tău, ex: \'../pages/TaskTrackerPage\').',
+        detail_en: 'Import import { test, expect } from \'@playwright/test\' and import { TaskTrackerPage } from \'./TaskTrackerPage\' (or the relative path in your project, e.g. \'../pages/TaskTrackerPage\').',
+      },
+      {
+        file: 'task-tracker-pom.spec.ts',
+        title: '9. test.describe + test.beforeEach: new TaskTrackerPage(page) și await goto()',
+        title_en: '9. test.describe + test.beforeEach: new TaskTrackerPage(page) and await goto()',
+        detail: 'Grupează testele într-un test.describe și creează pagina o singură dată, în test.beforeEach(async ({ page }) => { tracker = new TaskTrackerPage(page); await tracker.goto(); }).',
+        detail_en: 'Group the tests in a test.describe and create the page once, in test.beforeEach(async ({ page }) => { tracker = new TaskTrackerPage(page); await tracker.goto(); }).',
+      },
+      {
+        file: 'task-tracker-pom.spec.ts',
+        title: '10. Testele folosesc acțiunile clasei: addTask, taskRow, completeTask și deleteTask',
+        title_en: '10. The tests use the class actions: addTask, taskRow, completeTask and deleteTask',
+        detail: 'Scenariile trebuie să apeleze metodele clasei: tracker.addTask(...), tracker.taskRow(...), tracker.completeTask(...) și tracker.deleteTask(...).',
+        detail_en: 'The scenarios must call the class methods: tracker.addTask(...), tracker.taskRow(...), tracker.completeTask(...) and tracker.deleteTask(...).',
+      },
+      {
+        file: 'task-tracker-pom.spec.ts',
+        title: '11. Asertări web-first pe locatorii clasei: rândul nou, 6 rânduri, clasa completed și rândul șters',
+        title_en: '11. Web-first assertions on the class locators: the new row, 6 rows, the completed class and the deleted row',
+        detail: 'Verifică prin locatorii clasei: await expect(tracker.taskRow(nume)).toBeVisible(), await expect(tracker.rows).toHaveCount(6), clasa completed pe titlu (toContainClass(\'completed\')) și dispariția rândului șters: await expect(tracker.taskRow(nume)).toHaveCount(0).',
+        detail_en: 'Assert through the class locators: await expect(tracker.taskRow(name)).toBeVisible(), await expect(tracker.rows).toHaveCount(6), the completed class on the title (toContainClass(\'completed\')) and the deleted row being gone: await expect(tracker.taskRow(name)).toHaveCount(0).',
+      },
+      {
+        file: 'task-tracker-pom.spec.ts',
+        title: '12. Minimum 4 teste izolate cu titluri descriptive',
+        title_en: '12. At least 4 isolated tests with descriptive titles',
+        detail: 'Suita trebuie să conțină cel puțin 4 teste test(\'...\', async () => { ... }) cu titluri descriptive de minimum 8 caractere (nu \'test\').',
+        detail_en: 'The suite must contain at least 4 tests test(\'...\', async () => { ... }) with descriptive titles of at least 8 characters (not \'test\').',
+      },
+      {
+        file: 'task-tracker-pom.spec.ts',
+        title: '13. Zero Raw Locators în teste (fără page.getBy..., page.goto, locator(), nth(), getByTestId, verificări „fotografie”, hard wait – inclusiv în comentarii)',
+        title_en: '13. Zero Raw Locators in tests (no page.getBy..., page.goto, locator(), nth(), getByTestId, snapshot checks, hard waits – including comments)',
+        detail: 'Testele vorbesc cu pagina doar prin TaskTrackerPage. Elimină oriunde din fișier (inclusiv din comentarii) page.getBy...(), page.goto(), locator(), nth(), getByTestId(), verificările care nu se reîncearcă (isVisible(), count(), inputValue(), expect(await ...)), waitForTimeout(), pause() și { force: true }.',
+        detail_en: 'The tests talk to the page only through TaskTrackerPage. Remove everywhere in the file (including comments) page.getBy...(), page.goto(), locator(), nth(), getByTestId(), non-retrying checks (isVisible(), count(), inputValue(), expect(await ...)), waitForTimeout(), pause() and { force: true }.',
       },
     ],
   },
@@ -2388,6 +2497,70 @@ test.describe('Task Tracker – Locatori semantici și filtrare (M11)', () => {
   // TODO 11: nicio verificare care nu se reîncearcă (vezi politica din 1.3)
 });`;
 
+const STARTER_POM_PAGE_S13 = `// Modulul 13 – Page Object Model: clasa paginii Task Tracker
+// Completează TODO-urile 1–7. Șterge toate TODO-urile înainte de Submit!
+
+// TODO 1: importă tipurile Page și Locator din Playwright și exportă clasa.
+// TODO 5: definește tipul Priority cu valorile 'low', 'medium' și 'high'.
+
+class TaskTrackerPage {
+  // TODO 2: câmpurile readonly cu tipul Locator (câmpul de text, prioritatea,
+  //         butonul Salvează, mesajul de eroare, rândurile, spinner-ul, pop-up-ul).
+
+  // TODO 2: constructorul primește pagina și o păstrează în this.page.
+  // TODO 3: tot aici creezi locatorii semantici din M11 (placeholder, etichetă, rol).
+
+  // TODO 4: goto() – tratează pop-up-ul, navighează relativ și așteaptă
+  //         ca spinner-ul să dispară (waitFor cu starea hidden).
+
+  // TODO 5: addTask(name, priority) – completează, alege prioritatea, salvează.
+
+  // TODO 6: taskRow(name) – rândul care conține textul (filter cu hasText),
+  //         completeTask(name) și deleteTask(name) construite pe taskRow.
+
+  // TODO 7: clasa doar descrie pagina – asertările rămân în fișierul de teste.
+}`;
+
+const STARTER_POM_SPEC_S13 = `// Modulul 13 – Page Object Model: suita M12 refactorizată
+// Completează TODO-urile 8–13. Șterge toate TODO-urile înainte de Submit!
+import { test, expect } from '@playwright/test';
+// TODO 8: importă clasa TaskTrackerPage din fișierul ei.
+
+test.describe('Task Tracker – suita din M12', () => {
+  test.beforeEach(async ({ page }) => {
+    // TODO 9: creează clasa de pagină și apelează goto() din ea.
+    const promo = page.getByRole('button', { name: 'Nu, mulțumesc' });
+    await page.addLocatorHandler(promo, async (buton) => {
+      await buton.click();
+    });
+    await page.goto('/');
+    await expect(page.getByText('Se încarcă datele de la server...')).toBeHidden();
+    await expect(page.getByRole('listitem')).toHaveCount(5);
+  });
+
+  test('creează un task urgent', async ({ page }) => {
+    const nume = 'Refactorizare în Page Object';
+    await page.getByPlaceholder('ex: Testare validare login...').fill(nume);
+    await page.getByLabel('Prioritate', { exact: true }).selectOption('high');
+    await page.getByRole('button', { name: 'Salvează', exact: true }).click();
+
+    const rand = page.getByRole('listitem').filter({ hasText: nume });
+    await expect(rand).toBeVisible();
+    await expect(page.getByRole('listitem')).toHaveCount(6);
+  });
+
+  test('finalizează un task existent', async ({ page }) => {
+    const rand = page.getByRole('listitem').filter({ hasText: 'delectus aut autem' });
+    await rand.getByRole('checkbox').check();
+    await expect(rand.getByRole('checkbox')).toBeChecked();
+  });
+
+  // TODO 10: scenariile folosesc acțiunile clasei (addTask, taskRow, completeTask, deleteTask).
+  // TODO 11: asertări pe locatorii clasei: rândul nou, 6 rânduri, clasa completed, rândul șters.
+  // TODO 12: minimum 4 teste cu titluri descriptive.
+  // TODO 13: niciun locator sau acțiune direct pe pagină în teste.
+});`;
+
 const STARTER_PLAYWRIGHT = `import { test, expect } from '@playwright/test';
 
 test('QualiAdept Task Tracker E2E Test', async ({ page }) => {
@@ -2451,6 +2624,10 @@ export function parseInitialFiles(
       initial['task-tracker-locators.spec.ts'] = STARTER_PW_SPEC_S11;
     } else if (f.name === 'task-tracker-assertions.spec.ts') {
       initial['task-tracker-assertions.spec.ts'] = STARTER_PW_SPEC_S12;
+    } else if (f.name === 'TaskTrackerPage.ts') {
+      initial['TaskTrackerPage.ts'] = STARTER_POM_PAGE_S13;
+    } else if (f.name === 'task-tracker-pom.spec.ts') {
+      initial['task-tracker-pom.spec.ts'] = STARTER_POM_SPEC_S13;
     } else if (f.name === 'e2e.spec.ts') {
       initial['e2e.spec.ts'] = STARTER_PLAYWRIGHT;
     }
@@ -4160,6 +4337,10 @@ export default function AssignmentWorkspace({
                       fileKey = 'task-tracker-locators.spec.ts';
                     } else if (item.check.includes('[task-tracker-assertions.spec.ts]')) {
                       fileKey = 'task-tracker-assertions.spec.ts';
+                    } else if (item.check.includes('[TaskTrackerPage.ts]')) {
+                      fileKey = 'TaskTrackerPage.ts';
+                    } else if (item.check.includes('[task-tracker-pom.spec.ts]')) {
+                      fileKey = 'task-tracker-pom.spec.ts';
                     } else {
                       fileKey = 'index.html';
                     }
@@ -4313,6 +4494,10 @@ export default function AssignmentWorkspace({
                       fileKey = 'task-tracker-locators.spec.ts';
                     } else if (item.check.includes('[task-tracker-assertions.spec.ts]')) {
                       fileKey = 'task-tracker-assertions.spec.ts';
+                    } else if (item.check.includes('[TaskTrackerPage.ts]')) {
+                      fileKey = 'TaskTrackerPage.ts';
+                    } else if (item.check.includes('[task-tracker-pom.spec.ts]')) {
+                      fileKey = 'task-tracker-pom.spec.ts';
                     } else {
                       fileKey = 'index.html';
                     }
