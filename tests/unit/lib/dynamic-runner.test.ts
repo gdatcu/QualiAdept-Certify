@@ -189,10 +189,11 @@ describe('dynamic-runner unit tests', () => {
       });
     });
 
-    it('resolves primary spec file name for Modules 10, 11 and generic modules', () => {
+    it('resolves primary spec file name for Modules 10, 11, 12 and generic modules', () => {
       expect(resolvePrimarySpecFileName(10, {})).toBe('task-tracker-e2e.spec.ts');
       expect(resolvePrimarySpecFileName(11, {})).toBe('task-tracker-locators.spec.ts');
-      expect(resolvePrimarySpecFileName(12, { 'custom.spec.ts': '' })).toBe('custom.spec.ts');
+      expect(resolvePrimarySpecFileName(12, {})).toBe('task-tracker-assertions.spec.ts');
+      expect(resolvePrimarySpecFileName(13, { 'custom.spec.ts': '' })).toBe('custom.spec.ts');
       expect(resolvePrimarySpecFileName(14, {})).toBe('module-14.spec.ts');
     });
   });
