@@ -303,6 +303,9 @@ export function getModuleFiles(moduleNum: number, validationType: string): Proje
   if (moduleNum === 11) {
     return [{ name: 'task-tracker-locators.spec.ts', language: 'typescript', icon: '🎭' }];
   }
+  if (moduleNum === 12) {
+    return [{ name: 'task-tracker-assertions.spec.ts', language: 'typescript', icon: '🎭' }];
+  }
   if (validationType === 'DYNAMIC') {
     return [{ name: 'e2e.spec.ts', language: 'typescript', icon: '⚡' }];
   }
@@ -1251,6 +1254,95 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
         title_en: '10. Zero Fragile Selectors & Clean Code Policy (no XPath, CSS .locator, .nth(), waitForTimeout, pause, force, absolute URL, expect(await))',
         detail: 'Regulă strictă QA (inclusiv în comentarii!): sunt interzise selectoarele XPath/CSS în .locator(), .nth(), waitForTimeout(), page.pause(), { force: true }, URL-urile absolute în goto() și expect(await ...).',
         detail_en: 'Strict QA rule (including inside comments!): XPath/CSS .locator() selectors, .nth(), waitForTimeout(), page.pause(), { force: true }, absolute URLs in goto(), and expect(await ...) are forbidden.',
+      },
+    ],
+  },
+  12: {
+    businessTask:
+      'Transformă verificările de tip „fotografie” din task-tracker-assertions.spec.ts (isVisible(), count(), inputValue(), expect(await ...)) în asertări web-first care se reîncearcă: starea formularului, conținut și valori, clasa completed, asertări soft cu mesaj, alerta nativă la salvarea offline, ghidul din iframe și raportul deschis într-un tab nou.',
+    businessTask_en:
+      'Turn the snapshot checks in task-tracker-assertions.spec.ts (isVisible(), count(), inputValue(), expect(await ...)) into retrying web-first assertions: form state, content and values, the completed class, soft assertions with a message, the native alert on an offline save, the guide in the iframe and the report opened in a new tab.',
+    notes:
+      'Lucrezi local în proiectul task-tracker-e2e (config-ul rămâne neschimbat) și rulezi cu npx playwright test tests/task-tracker-assertions.spec.ts. Pornește de la starter: păstrează locatorii semantici din M11 și înlocuiește fiecare „fotografie” cu asertarea web-first potrivită. Șterge toate TODO-urile înainte de Submit — politica Zero Non-Retrying Assertions se aplică și în comentarii.',
+    notes_en:
+      'Work locally in your task-tracker-e2e project (your config stays unchanged) and run npx playwright test tests/task-tracker-assertions.spec.ts. Start from the starter: keep the semantic locators from M11 and replace every snapshot check with the matching web-first assertion. Delete all TODO comments before Submit — the Zero Non-Retrying Assertions policy also applies to comments.',
+    criteria: [
+      {
+        file: 'task-tracker-assertions.spec.ts',
+        title: '1. Importă test și expect din @playwright/test',
+        title_en: '1. Import test and expect from @playwright/test',
+        detail: 'Importă test și expect din @playwright/test.',
+        detail_en: 'Import test and expect from @playwright/test.',
+      },
+      {
+        file: 'task-tracker-assertions.spec.ts',
+        title: '2. test.describe + test.beforeEach: pop-up, goto(\'/\'), spinner ascuns și 5 rânduri',
+        title_en: '2. test.describe + test.beforeEach: pop-up, goto(\'/\'), hidden spinner and 5 rows',
+        detail: 'Grupează testele într-un test.describe și adaugă test.beforeEach cu addLocatorHandler, await page.goto(\'/\'), spinner-ul „Se încarcă datele…” ascuns (toBeHidden) și cele 5 rânduri (getByRole(\'listitem\') + toHaveCount(5)).',
+        detail_en: 'Group the tests in test.describe and add a test.beforeEach with addLocatorHandler, await page.goto(\'/\'), the hidden spinner (toBeHidden) and the 5 rows (getByRole(\'listitem\') + toHaveCount(5)).',
+      },
+      {
+        file: 'task-tracker-assertions.spec.ts',
+        title: '3. Starea formularului: toBeDisabled / toBeEnabled și mesajul de eroare vizibil, cu text exact',
+        title_en: '3. Form state: toBeDisabled / toBeEnabled and the visible error message with its exact text',
+        detail: 'Verifică butonul Salvează (getByRole(\'button\', { name: \'Salvează\' })) cu toBeDisabled() și toBeEnabled(), apoi mesajul de eroare cu toBeVisible() și toHaveText(\'Numele task-ului nu poate fi gol!\').',
+        detail_en: 'Check the Salvează button (getByRole(\'button\', { name: \'Salvează\' })) with toBeDisabled() and toBeEnabled(), then the error message with toBeVisible() and toHaveText(\'Numele task-ului nu poate fi gol!\').',
+      },
+      {
+        file: 'task-tracker-assertions.spec.ts',
+        title: '4. Task urgent nou: eticheta „Ridicată”, formularul resetat (\'\' / \'medium\') și 6 rânduri',
+        title_en: '4. New urgent task: the „Ridicată” badge, the form reset (\'\' / \'medium\') and 6 rows',
+        detail: 'Creează un task cu prioritatea high, verifică eticheta „Ridicată”, câmpul gol (toHaveValue(\'\') sau toBeEmpty()), prioritatea resetată (toHaveValue(\'medium\')) și 6 rânduri (toHaveCount(6)).',
+        detail_en: 'Create a task with priority high, check the „Ridicată” badge, the empty field (toHaveValue(\'\') or toBeEmpty()), the reset priority (toHaveValue(\'medium\')) and 6 rows (toHaveCount(6)).',
+      },
+      {
+        file: 'task-tracker-assertions.spec.ts',
+        title: '5. Finalizare: toBeChecked + toContainClass(\'completed\'), apoi invers',
+        title_en: '5. Completion: toBeChecked + toContainClass(\'completed\'), then the reverse',
+        detail: 'Bifează task-ul cu getByRole(\'checkbox\') + check(), verifică toBeChecked() și clasa completed pe titlu (toContainClass(\'completed\')), apoi uncheck() + not.toBeChecked() + not.toContainClass(\'completed\').',
+        detail_en: 'Check the task with getByRole(\'checkbox\') + check(), assert toBeChecked() and the completed class on the title (toContainClass(\'completed\')), then uncheck() + not.toBeChecked() + not.toContainClass(\'completed\').',
+      },
+      {
+        file: 'task-tracker-assertions.spec.ts',
+        title: '6. Minimum două expect.soft și cel puțin o asertare cu mesaj personalizat',
+        title_en: '6. At least two expect.soft and at least one assertion with a custom message',
+        detail: 'Folosește cel puțin două asertări expect.soft(...) și cel puțin o asertare cu mesaj personalizat: expect(locator, \'mesaj\').toBe...().',
+        detail_en: 'Use at least two expect.soft(...) assertions and at least one assertion with a custom message: expect(locator, \'message\').toBe...().',
+      },
+      {
+        file: 'task-tracker-assertions.spec.ts',
+        title: '7. Alerta nativă la salvarea offline: setOffline(true), dialog, message() și accept()',
+        title_en: '7. Native alert on an offline save: setOffline(true), dialog, message() and accept()',
+        detail: 'Oprește rețeaua cu context.setOffline(true), prinde alerta cu page.waitForEvent(\'dialog\') (sau page.once(\'dialog\')), verifică dialog.message() = \'Eroare la salvarea pe rețea!\' și închide-o cu dialog.accept().',
+        detail_en: 'Turn the network off with context.setOffline(true), catch the alert with page.waitForEvent(\'dialog\') (or page.once(\'dialog\')), check dialog.message() = \'Eroare la salvarea pe rețea!\' and close it with dialog.accept().',
+      },
+      {
+        file: 'task-tracker-assertions.spec.ts',
+        title: '8. Ghidul din iframe: contentFrame() / frameLocator(), „Am înțeles” și „Ghid citit ✓”',
+        title_en: '8. The guide in the iframe: contentFrame() / frameLocator(), „Am înțeles” and „Ghid citit ✓”',
+        detail: 'Intră în iframe-ul „Ghid rapid” cu page.getByTitle(\'Ghid rapid\').contentFrame() (sau frameLocator), apasă „Am înțeles” și verifică mesajul „Ghid citit ✓” (toHaveText / toBeVisible).',
+        detail_en: 'Enter the „Ghid rapid” iframe with page.getByTitle(\'Ghid rapid\').contentFrame() (or frameLocator), click „Am înțeles” and check the „Ghid citit ✓” message (toHaveText / toBeVisible).',
+      },
+      {
+        file: 'task-tracker-assertions.spec.ts',
+        title: '9. Tab nou: waitForEvent(\'popup\') înainte de click pe Raport, toHaveURL și „Total: 5”',
+        title_en: '9. New tab: waitForEvent(\'popup\') before clicking Raport, toHaveURL and „Total: 5”',
+        detail: 'Pornește așteptarea cu const popupPromise = page.waitForEvent(\'popup\') ÎNAINTE de click pe linkul Raport (getByRole(\'link\', { name: \'Raport\' })), apoi verifică noul tab cu toHaveURL(...) și textul „Total: 5”.',
+        detail_en: 'Start waiting with const popupPromise = page.waitForEvent(\'popup\') BEFORE clicking the Raport link (getByRole(\'link\', { name: \'Raport\' })), then check the new tab with toHaveURL(...) and the text „Total: 5”.',
+      },
+      {
+        file: 'task-tracker-assertions.spec.ts',
+        title: '10. Minimum 5 teste izolate cu titluri descriptive și fixture-ul { page }',
+        title_en: '10. At least 5 isolated tests with descriptive titles and the { page } fixture',
+        detail: 'Suita trebuie să conțină cel puțin 5 teste test(\'...\', async ({ page }) => { ... }) cu titluri descriptive de minimum 8 caractere (nu \'test\').',
+        detail_en: 'The suite must contain at least 5 tests test(\'...\', async ({ page }) => { ... }) with descriptive titles of at least 8 characters (not \'test\').',
+      },
+      {
+        file: 'task-tracker-assertions.spec.ts',
+        title: '11. Zero Non-Retrying Assertions & Clean Code (fără isVisible(), count(), inputValue(), textContent(), expect(await), selectori fragili, hard wait)',
+        title_en: '11. Zero Non-Retrying Assertions & Clean Code (no isVisible(), count(), inputValue(), textContent(), expect(await), fragile selectors, hard waits)',
+        detail: 'Elimină oriunde din fișier (inclusiv din comentarii) verificările care nu se reîncearcă (isVisible(), isChecked(), isDisabled(), inputValue(), textContent(), getAttribute(), count(), expect(await ...)) și tiparele interzise din M11 (XPath/CSS în locator(), css=, nth(), getByTestId pe formular/listă, page.pause(), waitForTimeout(), { force: true }, URL absolut în goto()).',
+        detail_en: 'Remove everywhere in the file (including comments) the non-retrying checks (isVisible(), isChecked(), isDisabled(), inputValue(), textContent(), getAttribute(), count(), expect(await ...)) and the patterns banned since M11 (XPath/CSS in locator(), css=, nth(), getByTestId on the form/list, page.pause(), waitForTimeout(), { force: true }, absolute URL in goto()).',
       },
     ],
   },
@@ -2238,6 +2330,64 @@ test('test', async ({ page }) => {
 //         .getByRole('button', { name: 'Șterge' }).click().
 // TODO 9: minimum 3 teste izolate, cu titluri descriptive (minimum 8 caractere).`;
 
+const STARTER_PW_SPEC_S12 = `// Modulul 12 – Web-First Assertions: din „fotografii” în asertări
+// Completează TODO-urile 2–11. Șterge toate TODO-urile înainte de Submit!
+import { test, expect } from '@playwright/test';
+
+test.describe('Task Tracker – Locatori semantici și filtrare (M11)', () => {
+  test.beforeEach(async ({ page }) => {
+    const promo = page.getByRole('button', { name: 'Nu, mulțumesc' });
+    await page.addLocatorHandler(promo, async (buton) => {
+      await buton.click();
+    });
+    await page.goto('/');
+    // TODO 2: spinner ascuns și 5 rânduri, cu asertări care se reîncearcă
+    expect(await page.getByRole('listitem').count()).toBe(5);
+  });
+
+  test('creează un task urgent cu locatori semantici', async ({ page }) => {
+    const input = page.getByPlaceholder('ex: Testare validare login...');
+    const prioritate = page.getByLabel('Prioritate', { exact: true });
+    const salveaza = page.getByRole('button', {
+      name: 'Salvează',
+      exact: true,
+    });
+
+    // TODO 3: starea butonului și mesajul de eroare (text exact)
+    expect(await salveaza.isDisabled()).toBe(true);
+    await input.fill('Audit locatori semantici');
+    await prioritate.selectOption('high');
+    await salveaza.click();
+
+    // TODO 4: rândul nou, eticheta Ridicată, formularul resetat, 6 rânduri
+    const randNou = page
+      .getByRole('listitem')
+      .filter({ hasText: 'Audit locatori semantici' });
+    expect(await randNou.isVisible()).toBe(true);
+    expect(await input.inputValue()).toBe('');
+  });
+
+  test('bifează și debifează un task prin checkbox', async ({ page }) => {
+    const rand = page
+      .getByRole('listitem')
+      .filter({ hasText: 'delectus aut autem' });
+    const bifa = rand.getByRole('checkbox');
+
+    // TODO 5: checkbox-ul și clasa completed pe titlu, în ambele sensuri
+    await bifa.check();
+    expect(await bifa.isChecked()).toBe(true);
+    await bifa.uncheck();
+    expect(await bifa.isChecked()).toBe(false);
+  });
+
+  // TODO 6: un test cu cel puțin două asertări soft și un mesaj personalizat
+  // TODO 7: salvare fără rețea (context.setOffline) și alerta nativă
+  // TODO 8: ghidul din iframe (Ghid rapid): Am înțeles și mesajul de stare
+  // TODO 9: linkul Raport deschide un tab nou: adresa, titlul, Total: 5
+  // TODO 10: minimum 5 teste cu titluri descriptive
+  // TODO 11: nicio verificare care nu se reîncearcă (vezi politica din 1.3)
+});`;
+
 const STARTER_PLAYWRIGHT = `import { test, expect } from '@playwright/test';
 
 test('QualiAdept Task Tracker E2E Test', async ({ page }) => {
@@ -2299,6 +2449,8 @@ export function parseInitialFiles(
       initial['task-tracker-e2e.spec.ts'] = STARTER_PW_SPEC_S10;
     } else if (f.name === 'task-tracker-locators.spec.ts') {
       initial['task-tracker-locators.spec.ts'] = STARTER_PW_SPEC_S11;
+    } else if (f.name === 'task-tracker-assertions.spec.ts') {
+      initial['task-tracker-assertions.spec.ts'] = STARTER_PW_SPEC_S12;
     } else if (f.name === 'e2e.spec.ts') {
       initial['e2e.spec.ts'] = STARTER_PLAYWRIGHT;
     }
@@ -4006,6 +4158,8 @@ export default function AssignmentWorkspace({
                       fileKey = 'task-tracker-e2e.spec.ts';
                     } else if (item.check.includes('[task-tracker-locators.spec.ts]')) {
                       fileKey = 'task-tracker-locators.spec.ts';
+                    } else if (item.check.includes('[task-tracker-assertions.spec.ts]')) {
+                      fileKey = 'task-tracker-assertions.spec.ts';
                     } else {
                       fileKey = 'index.html';
                     }
@@ -4157,6 +4311,8 @@ export default function AssignmentWorkspace({
                       fileKey = 'task-tracker-e2e.spec.ts';
                     } else if (item.check.includes('[task-tracker-locators.spec.ts]')) {
                       fileKey = 'task-tracker-locators.spec.ts';
+                    } else if (item.check.includes('[task-tracker-assertions.spec.ts]')) {
+                      fileKey = 'task-tracker-assertions.spec.ts';
                     } else {
                       fileKey = 'index.html';
                     }

@@ -13,6 +13,7 @@
     "tests/integration/api/module-11-validation.test.ts",
     "tests/e2e/module-04-validation.spec.ts",
     "tests/e2e/module-05-validation.spec.ts",
-    "tests/e2e/module-06-validation.spec.ts"
+    "tests/e2e/module-06-validation.spec.ts",
+    "tests/integration/api/module-12-validation.test.ts"
   ]
 }
