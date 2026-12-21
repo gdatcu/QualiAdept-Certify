@@ -259,12 +259,12 @@ export function getNextModuleBannerMessage(
       : 'Return to your Dashboard to continue your learning path.';
   }
 
-  const nextLabel = nextModule.module < 10 ? `0${nextModule.module}` : `${nextModule.module}`;
+  const nextLabel = `${nextModule.module}`;
 
   if (!isTrainer && !nextModule.isPublished) {
     return isRo
-      ? `Modulul ${nextLabel} este în pregătire și va fi disponibil în curând.`
-      : `Module ${nextLabel} is being prepared and will be available soon.`;
+      ? `Sesiunea ${nextLabel} este în pregătire și va fi disponibilă în curând.`
+      : `Session ${nextLabel} is being prepared and will be available soon.`;
   }
 
   const hasFutureUnlock = Boolean(nextModule.unlockDate && new Date(nextModule.unlockDate) > now);
@@ -276,17 +276,17 @@ export function getNextModuleBannerMessage(
     });
     if (isTrainer) {
       return isRo
-        ? `Modulul ${nextLabel} este accesibil acum în Dashboard (acces Trainer; pentru cursanți se deblochează pe ${formattedDate}).`
-        : `Module ${nextLabel} is accessible now on your Dashboard (Trainer access; unlocks for students on ${formattedDate}).`;
+        ? `Sesiunea ${nextLabel} este accesibilă acum în Dashboard (acces Trainer; pentru cursanți se deblochează pe ${formattedDate}).`
+        : `Session ${nextLabel} is accessible now on your Dashboard (Trainer access; unlocks for students on ${formattedDate}).`;
     }
     return isRo
-      ? `Modulul ${nextLabel} se va debloca automat pe ${formattedDate}.`
-      : `Module ${nextLabel} will automatically unlock on ${formattedDate}.`;
+      ? `Sesiunea ${nextLabel} se va debloca automat pe ${formattedDate}.`
+      : `Session ${nextLabel} will automatically unlock on ${formattedDate}.`;
   }
 
   return isRo
-    ? `Modulul ${nextLabel} este acum deblocat în Dashboard.`
-    : `Module ${nextLabel} is now unlocked on your Dashboard.`;
+    ? `Sesiunea ${nextLabel} este acum deblocată în Dashboard.`
+    : `Session ${nextLabel} is now unlocked on your Dashboard.`;
 }
 
 export interface ProjectFile {
@@ -1326,14 +1326,14 @@ export const getWorkspaceTranslations = (locale: string) => {
   return {
     backToDashboard: isRo ? '← Dashboard' : '← Dashboard',
     leaderboard: isRo ? 'Clasament' : 'Leaderboard',
-    godMode: isRo ? 'Panou God Mode' : 'God Mode Dashboard',
+    godMode: isRo ? 'Panou trainer' : 'Trainer dashboard',
     signOut: isRo ? 'Deconectare' : 'Sign Out',
     signIn: isRo ? 'Autentificare' : 'Sign In',
     signInWithGithub: isRo ? 'Autentificare cu GitHub' : 'Sign In with GitHub',
     signInToSubmit: isRo ? 'Autentifică-te cu GitHub pentru a trimite' : 'Sign In with GitHub to Submit',
-    moduleBadge: (mod: number) => (isRo ? `Modulul ${mod < 10 ? `0${mod}` : mod}` : `Module ${mod < 10 ? `0${mod}` : mod}`),
-    staticValidation: isRo ? 'Validare Statică' : 'STATIC Validation',
-    dynamicValidation: isRo ? 'Validare Dinamică' : 'DYNAMIC Validation',
+    moduleBadge: (mod: number) => (isRo ? `Sesiunea ${mod}` : `Session ${mod}`),
+    staticValidation: isRo ? 'Verificare structură cod' : 'Code structure check',
+    dynamicValidation: isRo ? 'Rulare în browser real' : 'Run in a real browser',
     moduleCompleted: isRo ? 'Modul Finalizat' : 'Module Completed',
     submissions: isRo ? 'Trimiteri' : 'Submissions',
     attemptsCount: (count: number) =>
@@ -1382,7 +1382,7 @@ export const getWorkspaceTranslations = (locale: string) => {
     noSubmissions: isRo ? 'Nicio trimitere înregistrată încă pentru acest modul.' : 'No submissions recorded yet for this module.',
     activeCode: isRo ? 'Cod Activ' : 'Active Code',
     loadCode: isRo ? 'Încarcă Cod' : 'Load Code',
-    greenWallTitle: isRo ? 'Panou Evaluare & Criterii' : 'Green Wall Feedback',
+    greenWallTitle: isRo ? 'Panou Evaluare & Criterii' : 'Feedback & criteria',
     responseOk: isRo ? 'Răspuns 200 OK' : 'Response 200 OK',
     domAssertions: isRo ? 'Aserțiuni automate DOM & JS' : 'Automated DOM Assertions',
     tsOopEngine: isRo ? 'Analiză statică TypeScript / OOP' : 'TypeScript / OOP Static Analysis',
@@ -3244,16 +3244,16 @@ export default function AssignmentWorkspace({
               <div className="flex items-center gap-3">
                 <Link
                   href="/leaderboard"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-amber-800/60 text-xs font-mono font-bold transition-all shadow-[0_0_12px_rgba(245,158,11,0.15)]"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-amber-800/60 text-xs font-mono font-bold transition-all"
                 >
-                  <span>🏆 {wt.leaderboard}</span>
+                  <span>{wt.leaderboard}</span>
                 </Link>
                 {isTrainer && (
                   <Link
                     href="/trainer"
-                    className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-950 hover:bg-purple-900 text-purple-200 border border-purple-700 text-xs font-mono font-bold transition-all shadow-[0_0_15px_rgba(147,51,234,0.3)]"
+                    className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-950 hover:bg-purple-900 text-purple-200 border border-purple-700 text-xs font-mono font-bold transition-all"
                   >
-                    <span>⚡ {wt.godMode}</span>
+                    <span>{wt.godMode}</span>
                   </Link>
                 )}
                 <div className="flex items-center gap-2.5 bg-zinc-900/80 px-3 py-1.5 rounded-full border border-zinc-800">

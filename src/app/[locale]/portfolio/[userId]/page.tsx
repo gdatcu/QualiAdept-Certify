@@ -22,7 +22,7 @@ export async function generateMetadata(
   const { userId } = await params;
   if (!userId) {
     return {
-      title: { absolute: 'QualiAdept Certify | Certified portfolio' },
+      title: { absolute: 'QualiAdept Certify | Learner portfolio' },
     };
   }
 
@@ -32,8 +32,8 @@ export async function generateMetadata(
   });
 
   const userName = user?.name || user?.email?.split('@')[0] || 'QA Student';
-  const fullTitle = `QualiAdept Certify | Certified portfolio | ${userName}`;
-  const description = `View the verified QA Automation scripts and E2E testing portfolio of ${userName}.`;
+  const fullTitle = `QualiAdept Certify | Learner portfolio | ${userName}`;
+  const description = `QA Automation code and Playwright E2E work by ${userName}, graded automatically by QualiAdept Certify.`;
 
   return {
     title: { absolute: fullTitle },
@@ -144,6 +144,20 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
     (a, b) => a.assignment.module - b.assignment.module
   );
 
+  // Only show the credential title once every active session is passed.
+  // Until then the profile shows progress, so visitors never read it as a certification.
+  const activeAssignments = await prisma.assignment.findMany({
+    where: { isActive: true },
+    select: { module: true },
+  });
+  const requiredModules = new Set(activeAssignments.map((a) => a.module));
+  const passedModules = new Set(
+    milestones.filter((m) => m.assignment.isActive).map((m) => m.assignment.module)
+  );
+  const totalRequired = requiredModules.size;
+  const passedRequired = [...requiredModules].filter((mod) => passedModules.has(mod)).length;
+  const isCurriculumCompleted = totalRequired > 0 && passedRequired === totalRequired;
+
   const memberSince = new Date(user.createdAt).toLocaleDateString(undefined, {
     month: 'short',
     year: 'numeric',
@@ -200,9 +214,11 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
                     {(user.name || 'S').charAt(0).toUpperCase()}
                   </div>
                 )}
-                <div className="absolute -bottom-1 -right-1 h-5 w-5 sm:h-6 sm:w-6 rounded-full bg-emerald-500 border-2 border-zinc-950 flex items-center justify-center text-zinc-950 font-black text-[10px] sm:text-xs shadow-md">
-                  ✓
-                </div>
+                {isCurriculumCompleted && (
+                  <div className="absolute -bottom-1 -right-1 h-5 w-5 sm:h-6 sm:w-6 rounded-full bg-emerald-500 border-2 border-zinc-950 flex items-center justify-center text-zinc-950 font-black text-[10px] sm:text-xs shadow-md">
+                    ✓
+                  </div>
+                )}
               </div>
 
               <div className="w-full min-w-0">
@@ -210,9 +226,15 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
                   <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-zinc-50 tracking-tight break-words">
                     {user.name || 'QA Student'}
                   </h1>
-                  <span className="text-[10px] sm:text-xs font-mono px-2.5 py-0.5 sm:py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold shadow-[0_0_15px_rgba(16,185,129,0.2)] shrink-0">
-                    {t('verifiedRole')}
-                  </span>
+                  {isCurriculumCompleted ? (
+                    <span className="text-[10px] sm:text-xs font-mono px-2.5 py-0.5 sm:py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold shrink-0">
+                      {t('verifiedRole')}
+                    </span>
+                  ) : (
+                    <span className="text-[10px] sm:text-xs px-2.5 py-0.5 sm:py-1 rounded-full bg-zinc-900 text-zinc-300 border border-zinc-700 font-medium shrink-0">
+                      {t('inProgressRole', { passed: passedRequired, total: totalRequired })}
+                    </span>
+                  )}
                 </div>
 
                 <p className="text-[11px] sm:text-xs text-zinc-400 font-mono mb-2 break-all">
@@ -351,7 +373,7 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 border-b border-zinc-800/80 pb-3 mb-4">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-xs font-mono px-2.5 py-1 rounded-md bg-zinc-950 text-cyan-400 border border-zinc-800 font-semibold shrink-0">
-                              {t('moduleBadge', { module: localizedAssignment.module < 10 ? `0${localizedAssignment.module}` : localizedAssignment.module })}
+                              {t('moduleBadge', { module: localizedAssignment.module })}
                             </span>
                             <span className="text-xs font-mono px-2.5 py-1 rounded-md bg-purple-950/60 text-purple-300 border border-purple-800/60 uppercase tracking-wider shrink-0">
                               {t('validation', { type: localizedAssignment.validationType })}

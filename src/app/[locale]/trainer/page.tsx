@@ -7,7 +7,7 @@ import { getLocalizedAssignment } from '@/lib/curriculum-i18n';
 import TrainerSignatureButton from '@/components/TrainerSignatureButton';
 
 export const metadata: Metadata = {
-  title: 'QualiAdept Certify | Trainer God Mode',
+  title: 'QualiAdept Certify | Trainer dashboard',
   description: 'Trainer Control Center for assignment management and submission auditing.',
 };
 

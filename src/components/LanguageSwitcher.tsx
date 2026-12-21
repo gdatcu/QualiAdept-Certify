@@ -18,31 +18,33 @@ export default function LanguageSwitcher() {
   };
 
   return (
-    <div className="inline-flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-lg p-0.5 font-mono text-xs shadow-sm">
+    <div role="group" aria-label="Language" className="inline-flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-lg p-0.5 font-mono text-xs">
       <button
         type="button"
         disabled={isPending}
         onClick={() => handleLanguageChange('en')}
+        aria-pressed={locale === 'en'}
         className={`min-h-[44px] min-w-[44px] px-2.5 py-2 rounded-md transition-all text-xs font-semibold cursor-pointer inline-flex items-center justify-center ${
           locale === 'en'
-            ? 'bg-emerald-500 text-zinc-950 shadow-[0_0_10px_rgba(16,185,129,0.3)]'
+            ? 'bg-zinc-100 text-zinc-950'
             : 'text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800'
         }`}
       >
-        🇬🇧 EN
+        EN
       </button>
 
       <button
         type="button"
         disabled={isPending}
         onClick={() => handleLanguageChange('ro')}
+        aria-pressed={locale === 'ro'}
         className={`min-h-[44px] min-w-[44px] px-2.5 py-2 rounded-md transition-all text-xs font-semibold cursor-pointer inline-flex items-center justify-center ${
           locale === 'ro'
-            ? 'bg-emerald-500 text-zinc-950 shadow-[0_0_10px_rgba(16,185,129,0.3)]'
+            ? 'bg-zinc-100 text-zinc-950'
             : 'text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800'
         }`}
       >
-        🇷🇴 RO
+        RO
       </button>
     </div>
   );

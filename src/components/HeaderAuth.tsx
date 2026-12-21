@@ -35,24 +35,24 @@ export default function HeaderAuth() {
             <div className="hidden md:flex items-center gap-3">
               <Link
                 href="/leaderboard"
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-amber-800/60 text-xs font-mono font-bold transition-all shadow-[0_0_12px_rgba(245,158,11,0.15)]"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-amber-800/60 text-xs font-mono font-bold transition-all"
               >
-                <span>🏆 {t('leaderboard')}</span>
+                <span>{t('leaderboard')}</span>
               </Link>
               {isAdmin && (
                 <Link
                   href="/admin"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-800 text-xs font-mono font-bold transition-all shadow-[0_0_15px_rgba(244,63,94,0.3)]"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-800 text-xs font-mono font-bold transition-all"
                 >
-                  <span>🛡️ {t('adminPanel')}</span>
+                  <span>{t('adminPanel')}</span>
                 </Link>
               )}
               {isTrainer && (
                 <Link
                   href="/trainer"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-950 hover:bg-purple-900 text-purple-200 border border-purple-700 text-xs font-mono font-bold transition-all shadow-[0_0_15px_rgba(147,51,234,0.3)]"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-950 hover:bg-purple-900 text-purple-200 border border-purple-700 text-xs font-mono font-bold transition-all"
                 >
-                  <span>⚡ {t('godMode')}</span>
+                  <span>{t('godMode')}</span>
                 </Link>
               )}
               <div className="flex items-center gap-2.5 bg-zinc-900/80 px-3 py-1.5 rounded-full border border-zinc-800">
@@ -163,7 +163,7 @@ export default function HeaderAuth() {
             onClick={() => setMobileMenuOpen(false)}
             className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-amber-800/60 text-xs font-mono font-bold transition-all"
           >
-            <span>🏆 {t('leaderboard')}</span>
+            <span>{t('leaderboard')}</span>
           </Link>
 
           {isAdmin && (
@@ -172,7 +172,7 @@ export default function HeaderAuth() {
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-800 text-xs font-mono font-bold transition-all"
             >
-              <span>🛡️ {t('adminPanel')}</span>
+              <span>{t('adminPanel')}</span>
             </Link>
           )}
 
@@ -182,7 +182,7 @@ export default function HeaderAuth() {
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-purple-950 hover:bg-purple-900 text-purple-200 border border-purple-700 text-xs font-mono font-bold transition-all"
             >
-              <span>⚡ {t('godMode')}</span>
+              <span>{t('godMode')}</span>
             </Link>
           )}
 

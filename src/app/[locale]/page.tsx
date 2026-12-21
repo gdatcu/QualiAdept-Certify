@@ -326,7 +326,7 @@ export default async function StudentDashboard({ params, searchParams }: PagePro
                     {/* Top Row: Module Badge & Status Badge */}
                     <div className="flex items-center justify-between gap-2 mb-4">
                       <span className="text-xs font-mono px-2.5 py-1 rounded-md bg-zinc-950 text-zinc-300 border border-zinc-800 font-semibold">
-                        {tDash('moduleBadge', { module: assignment.module < 10 ? `0${assignment.module}` : assignment.module })}
+                        {tDash('moduleBadge', { module: assignment.module })}
                       </span>
 
                       {/* Visual Status Badge */}
@@ -358,12 +358,12 @@ export default async function StudentDashboard({ params, searchParams }: PagePro
 
                     {/* Validation Engine Type Tag */}
                     <div className="mb-2 flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-950/50 text-purple-300 border border-purple-800/50 uppercase tracking-wider">
-                        {assignment.validationType} {tDash('inspection')}
+                      <span className="text-[11px] px-2 py-0.5 rounded bg-zinc-900 text-zinc-300 border border-zinc-800">
+                        {assignment.validationType === 'DYNAMIC' ? tDash('gradeDynamic') : tDash('gradeStatic')}
                       </span>
                       {assignment.isTrainerBypass && (
                         <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-700/50">
-                          ⚡ Trainer{assignment.lockReason === 'FUTURE_UNLOCK' && assignment.unlockDate
+                          {tDash('trainerPreview')}{assignment.lockReason === 'FUTURE_UNLOCK' && assignment.unlockDate
                             ? ` • ${new Date(assignment.unlockDate).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' })}`
                             : assignment.lockReason === 'NOT_PUBLISHED'
                               ? ' • Draft'
