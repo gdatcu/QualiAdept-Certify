@@ -1686,9 +1686,9 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
     businessTask_en:
       'Test the UI isolated from the backend: with page.route you intercept the API requests before they leave the browser. You answer with mocked data, simulate a 500 error, modify the real response on the fly, check what the app sends on POST and make the delete fail to check the alert. The tests run in real Chromium.',
     notes:
-      'Lista vine din https://jsonplaceholder.typicode.com/todos?_limit=5; POST merge la /todos, DELETE la /todos/<id>. Pune rutele ÎNAINTE de page.goto, altfel lista se încarcă de pe serverul real. Pop-up-ul promo se închide în test.beforeEach cu addLocatorHandler (fără goto acolo). Alertele native se prind cu page.waitForEvent(\'dialog\') înainte de click. route.fulfill({ status: 500 }) înseamnă un server care răspunde cu eroare; route.abort() înseamnă o rețea căzută. Șterge toate TODO-urile înainte de Submit.',
+      'Lista vine din https://jsonplaceholder.typicode.com/todos?_limit=5; POST merge la /todos, DELETE la /todos/<id>. Pune rutele ÎNAINTE de page.goto, altfel lista se încarcă de pe serverul real. Fiecare cerință se rezolvă în testul ei: ruta, răspunsul simulat și verificările stau în același test (adresele pot fi în constante, iar context.route merge la fel ca page.route). Pop-up-ul promo se închide în test.beforeEach cu addLocatorHandler (fără goto acolo). Alertele native se prind cu page.waitForEvent(\'dialog\') înainte de click. route.fulfill({ status: 500 }) înseamnă un server care răspunde cu eroare; route.abort() înseamnă o rețea căzută. Șterge toate TODO-urile înainte de Submit.',
     notes_en:
-      'The list comes from https://jsonplaceholder.typicode.com/todos?_limit=5; POST goes to /todos, DELETE to /todos/<id>. Set the routes BEFORE page.goto, otherwise the list loads from the real server. Close the promo pop-up in test.beforeEach with addLocatorHandler (no goto there). Catch native alerts with page.waitForEvent(\'dialog\') before the click. route.fulfill({ status: 500 }) means a server answering with an error; route.abort() means a dead network. Delete all TODO comments before Submit.',
+      'The list comes from https://jsonplaceholder.typicode.com/todos?_limit=5; POST goes to /todos, DELETE to /todos/<id>. Set the routes BEFORE page.goto, otherwise the list loads from the real server. Each requirement is solved in its own test: the route, the mocked response and the checks sit in the same test (URLs may be constants, and context.route works like page.route). Close the promo pop-up in test.beforeEach with addLocatorHandler (no goto there). Catch native alerts with page.waitForEvent(\'dialog\') before the click. route.fulfill({ status: 500 }) means a server answering with an error; route.abort() means a dead network. Delete all TODO comments before Submit.',
     criteria: [
       {
         file: 'task-tracker-mocking.spec.ts',
@@ -1706,43 +1706,43 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
       },
       {
         file: 'task-tracker-mocking.spec.ts',
-        title: '3. Date simulate: page.route pe cererea listei + route.fulfill({ json: [...] }) și numărul de rânduri verificat',
-        title_en: '3. Mocked data: page.route on the list request + route.fulfill({ json: [...] }) and the number of rows checked',
+        title: '3. Date simulate în același test: ruta listei + route.fulfill({ json: [...] }) + numărul de rânduri',
+        title_en: '3. Mocked data in the same test: the list route + route.fulfill({ json: [...] }) + the number of rows',
         detail: 'Răspunde tu la cererea listei, înainte de goto: await page.route(\'**/todos?_limit=5\', async (route) => { await route.fulfill({ json: TASKURI_SIMULATE }); }); apoi verifică exact rândurile simulate: await expect(page.getByRole(\'listitem\')).toHaveCount(3);',
         detail_en: 'Answer the list request yourself, before goto: await page.route(\'**/todos?_limit=5\', async (route) => { await route.fulfill({ json: TASKURI_SIMULATE }); }); then check exactly the mocked rows: await expect(page.getByRole(\'listitem\')).toHaveCount(3);',
       },
       {
         file: 'task-tracker-mocking.spec.ts',
-        title: '4. Eroare de server: cererea listei primește route.fulfill({ status: 500 })',
-        title_en: '4. Server error: the list request gets route.fulfill({ status: 500 })',
+        title: '4. Eroare de server: ruta listei răspunde cu route.fulfill({ status: 500 })',
+        title_en: '4. Server error: the list route answers with route.fulfill({ status: 500 })',
         detail: 'Simulează căderea serverului pentru listă: await page.route(\'**/todos?_limit=5\', async (route) => { await route.fulfill({ status: 500, body: \'Internal Server Error\' }); });',
         detail_en: 'Simulate a server failure for the list: await page.route(\'**/todos?_limit=5\', async (route) => { await route.fulfill({ status: 500, body: \'Internal Server Error\' }); });',
       },
       {
         file: 'task-tracker-mocking.spec.ts',
-        title: '5. Interfața arată eroarea: „Eroare la aducerea datelor!” și lista goală (toHaveCount(0))',
-        title_en: '5. The UI shows the error: “Eroare la aducerea datelor!” and an empty list (toHaveCount(0))',
+        title: '5. În testul cu eroare: mesajul „Eroare la aducerea datelor!” și lista goală (toHaveCount(0))',
+        title_en: '5. In the error test: the “Eroare la aducerea datelor!” message and an empty list (toHaveCount(0))',
         detail: 'Verifică ce vede utilizatorul: await expect(page.getByTestId(\'loading-spinner\')).toHaveText(\'Eroare la aducerea datelor!\'); și await expect(page.getByRole(\'listitem\')).toHaveCount(0);',
         detail_en: 'Check what the user sees: await expect(page.getByTestId(\'loading-spinner\')).toHaveText(\'Eroare la aducerea datelor!\'); and await expect(page.getByRole(\'listitem\')).toHaveCount(0);',
       },
       {
         file: 'task-tracker-mocking.spec.ts',
-        title: '6. Răspuns real modificat: const response = await route.fetch() + route.fulfill({ response, json })',
-        title_en: '6. Real response modified: const response = await route.fetch() + route.fulfill({ response, json })',
-        detail: 'Modifică răspunsul real: const response = await route.fetch(); const taskuri = await response.json(); taskuri[0].title = \'Titlu modificat de test\'; await route.fulfill({ response, json: taskuri });',
-        detail_en: 'Modify the real response: const response = await route.fetch(); const taskuri = await response.json(); taskuri[0].title = \'Titlu modificat de test\'; await route.fulfill({ response, json: taskuri });',
+        title: '6. Răspuns real modificat și verificat: route.fetch(), o modificare, route.fulfill({ response, json }) și textul nou în pagină',
+        title_en: '6. Real response modified and checked: route.fetch(), a change, route.fulfill({ response, json }) and the new text on the page',
+        detail: 'Modifică răspunsul real și verifică modificarea, în același test: const response = await route.fetch(); const taskuri = await response.json(); taskuri[0].title = \'Titlu modificat de test\'; await route.fulfill({ response, json: taskuri }); apoi await expect(page.getByText(\'Titlu modificat de test\')).toBeVisible();',
+        detail_en: 'Modify the real response and check the change, in the same test: const response = await route.fetch(); const taskuri = await response.json(); taskuri[0].title = \'Titlu modificat de test\'; await route.fulfill({ response, json: taskuri }); then await expect(page.getByText(\'Titlu modificat de test\')).toBeVisible();',
       },
       {
         file: 'task-tracker-mocking.spec.ts',
-        title: '7. POST interceptat: corpul cererii citit cu postDataJSON() și răspuns simulat 201 Created',
-        title_en: '7. POST intercepted: the request body read with postDataJSON() and a mocked 201 Created response',
+        title: '7. POST interceptat și verificat: postDataJSON(), răspuns 201 Created, datele trimise (expect) și rândul nou vizibil',
+        title_en: '7. POST intercepted and checked: postDataJSON(), a 201 Created response, the sent data (expect) and the new row visible',
         detail: 'În testul de adăugare interceptează POST-ul: let cerere = {}; await page.route(\'**/todos\', async (route) => { cerere = route.request().postDataJSON(); await route.fulfill({ status: 201, json: { ...cerere, id: 201 } }); }); apoi verifică rândul nou și expect(cerere).toMatchObject({ priority: \'high\' });',
         detail_en: 'In the add test intercept the POST: let cerere = {}; await page.route(\'**/todos\', async (route) => { cerere = route.request().postDataJSON(); await route.fulfill({ status: 201, json: { ...cerere, id: 201 } }); }); then check the new row and expect(cerere).toMatchObject({ priority: \'high\' });',
       },
       {
         file: 'task-tracker-mocking.spec.ts',
-        title: '8. Ștergere eșuată: DELETE simulat cu eroare, alerta prinsă (dialog), mesajul verificat și alerta închisă',
-        title_en: '8. Failed delete: DELETE mocked with an error, the alert caught (dialog), its message checked and the alert closed',
+        title: '8. Ștergere eșuată: DELETE simulat cu eroare și, în același test, alerta prinsă (dialog), mesajul verificat și alerta închisă',
+        title_en: '8. Failed delete: DELETE mocked with an error and, in the same test, the alert caught (dialog), its message checked and the alert closed',
         detail: 'Fă ștergerea să eșueze și prinde alerta: await page.route(\'**/todos/*\', (route) => route.fulfill({ status: 500 })); const alerta = page.waitForEvent(\'dialog\'); click pe „Șterge”, apoi const dialog = await alerta; expect(dialog.message()).toBe(\'Eroare de rețea la ștergere!\'); await dialog.accept();',
         detail_en: 'Make the delete fail and catch the alert: await page.route(\'**/todos/*\', (route) => route.fulfill({ status: 500 })); const alerta = page.waitForEvent(\'dialog\'); click “Șterge”, then const dialog = await alerta; expect(dialog.message()).toBe(\'Eroare de rețea la ștergere!\'); await dialog.accept();',
       },
@@ -2965,15 +2965,15 @@ test.describe('Task Tracker – API Mocking (M16)', () => {
     // TODO 6: ia răspunsul real (route.fetch), schimbă titlul primului task și trimite-l mai departe
   });
 
+  test('POST interceptat: cererea trimisă și răspunsul simulat', async ({ page }) => {
+    // TODO 7: citește corpul cererii POST (postDataJSON) și răspunde cu 201 Created;
+    //         adaugă un task cu prioritatea high și verifică rândul nou și datele trimise
+  });
+
   test('ștergerea eșuată: alerta apare și rândul rămâne', async ({ page }) => {
     // TODO 8: lista simulată + ștergerea eșuată (500 pe cererile spre todos/<id>); prinde alerta nativă,
     //         verifică mesajul și închide-o
     // TODO 9: verifică că rândul a rămas în listă
-  });
-
-  test('POST interceptat: cererea trimisă și răspunsul simulat', async ({ page }) => {
-    // TODO 7: citește corpul cererii POST (postDataJSON) și răspunde cu 201 Created;
-    //         adaugă un task cu prioritatea high și verifică rândul nou și datele trimise
   });
 });
 
