@@ -194,7 +194,8 @@ describe('dynamic-runner unit tests', () => {
       expect(resolvePrimarySpecFileName(11, {})).toBe('task-tracker-locators.spec.ts');
       expect(resolvePrimarySpecFileName(12, {})).toBe('task-tracker-assertions.spec.ts');
       expect(resolvePrimarySpecFileName(14, {})).toBe('task-tracker-data.spec.ts');
-      expect(resolvePrimarySpecFileName(15, { 'custom.spec.ts': '' })).toBe('custom.spec.ts');
+      expect(resolvePrimarySpecFileName(15, {})).toBe('task-tracker-auth.spec.ts');
+      expect(resolvePrimarySpecFileName(16, { 'custom.spec.ts': '' })).toBe('custom.spec.ts');
       expect(resolvePrimarySpecFileName(16, {})).toBe('module-16.spec.ts');
     });
   });
