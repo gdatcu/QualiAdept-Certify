@@ -322,6 +322,12 @@ export function getModuleFiles(moduleNum: number, validationType: string): Proje
       { name: 'task-tracker-data.spec.ts', language: 'typescript', icon: '🎭' },
     ];
   }
+  if (moduleNum === 17) {
+    return [
+      { name: 'playwright.config.ts', language: 'typescript', icon: '⚙️' },
+      { name: 'task-tracker-debug.spec.ts', language: 'typescript', icon: '🎭' },
+    ];
+  }
   if (moduleNum === 16) {
     return [{ name: 'task-tracker-mocking.spec.ts', language: 'typescript', icon: '🎭' }];
   }
@@ -1776,6 +1782,116 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
       },
     ],
   },
+  17: {
+    businessTask:
+      'Fă testele ușor de depanat: în playwright.config.ts configurezi retry-urile doar pe CI, trace-ul la prima reîncercare, capturile și video-ul doar la eșec și raportul HTML; în task-tracker-debug.spec.ts împarți un test în pași numiți, dai mesaje verificărilor, atașezi o captură la raport și construiești intenționat un test instabil, care pică la prima încercare și trece la reîncercare. Testele rulează în Chromium real.',
+    businessTask_en:
+      'Make your tests easy to debug: in playwright.config.ts you set retries only on CI, the trace on the first retry, screenshots and video only on failure, and the HTML report; in task-tracker-debug.spec.ts you split a test into named steps, give the checks messages, attach a screenshot to the report and build a flaky test on purpose, which fails on the first attempt and passes on retry. The tests run in real Chromium.',
+    notes:
+      'playwright.config.ts este verificat doar prin reguli: în platformă testele rulează cu configurația platformei (fără retry-uri, trace sau video). De aceea reîncercările testului instabil se dau din spec, cu test.describe.configure({ retries: 2 }). În raportul platformei testul instabil apare trecut; local, cu npx playwright test --retries=2 și npx playwright show-report, îl vezi marcat „flaky”, iar trace-ul îl deschizi cu npx playwright show-trace. testInfo e al doilea parametru al testului: async ({ page }, testInfo) => { ... }. test.skip / test.fixme nu sunt acceptate în platformă: un test care nu rulează contează ca eșuat. Șterge toate TODO-urile înainte de Submit.',
+    notes_en:
+      'playwright.config.ts is checked by the rules only: in the platform the tests run with the platform\'s configuration (no retries, trace or video). That is why the flaky test\'s retries come from the spec, with test.describe.configure({ retries: 2 }). In the platform report the flaky test shows as passed; locally, with npx playwright test --retries=2 and npx playwright show-report, you see it marked “flaky”, and you open the trace with npx playwright show-trace. testInfo is the test\'s second parameter: async ({ page }, testInfo) => { ... }. test.skip / test.fixme are not accepted in the platform: a test that does not run counts as failed. Delete all TODO comments before Submit.',
+    criteria: [
+      {
+        file: 'playwright.config.ts',
+        title: '1. defineConfig importat și exportat, cu baseURL https://tasktracker.qualiadept.eu',
+        title_en: '1. defineConfig imported and exported, with baseURL https://tasktracker.qualiadept.eu',
+        detail: 'Importă import { defineConfig, devices } from \'@playwright/test\'; și exportă configurația: export default defineConfig({ ... }), cu use: { baseURL: \'https://tasktracker.qualiadept.eu\' }.',
+        detail_en: 'Import import { defineConfig, devices } from \'@playwright/test\'; and export the configuration: export default defineConfig({ ... }), with use: { baseURL: \'https://tasktracker.qualiadept.eu\' }.',
+      },
+      {
+        file: 'playwright.config.ts',
+        title: '2. Retry-uri doar pe CI: retries: process.env.CI ? 2 : 0',
+        title_en: '2. Retries only on CI: retries: process.env.CI ? 2 : 0',
+        detail: 'Pe CI un test care pică primește încă una–trei încercări, local niciuna: retries: process.env.CI ? 2 : 0,',
+        detail_en: 'On CI a failing test gets one to three more attempts, locally none: retries: process.env.CI ? 2 : 0,',
+      },
+      {
+        file: 'playwright.config.ts',
+        title: '3. Trace Viewer doar când e nevoie: use: { trace: \'on-first-retry\' }',
+        title_en: '3. Trace Viewer only when needed: use: { trace: \'on-first-retry\' }',
+        detail: 'În use: { ... } înregistrează trace-ul doar la prima reîncercare: trace: \'on-first-retry\', (sau \'retain-on-failure\'). Îl deschizi cu npx playwright show-trace.',
+        detail_en: 'In use: { ... } record the trace only on the first retry: trace: \'on-first-retry\', (or \'retain-on-failure\'). You open it with npx playwright show-trace.',
+      },
+      {
+        file: 'playwright.config.ts',
+        title: '4. Dovezi la eșec: screenshot: \'only-on-failure\' și video: \'retain-on-failure\'',
+        title_en: '4. Evidence on failure: screenshot: \'only-on-failure\' and video: \'retain-on-failure\'',
+        detail: 'În use: { ... } păstrează dovezi doar pentru testele care pică: screenshot: \'only-on-failure\', video: \'retain-on-failure\',',
+        detail_en: 'In use: { ... } keep evidence only for failing tests: screenshot: \'only-on-failure\', video: \'retain-on-failure\',',
+      },
+      {
+        file: 'playwright.config.ts',
+        title: '5. Rapoarte: reporter: [[\'list\'], [\'html\', { open: \'never\' }]]',
+        title_en: '5. Reports: reporter: [[\'list\'], [\'html\', { open: \'never\' }]]',
+        detail: 'Folosește doi reporteri: unul pentru consolă și raportul HTML, care pe CI nu se deschide singur: reporter: [[\'list\'], [\'html\', { open: \'never\' }]],',
+        detail_en: 'Use two reporters: one for the console and the HTML report, which must not open by itself on CI: reporter: [[\'list\'], [\'html\', { open: \'never\' }]],',
+      },
+      {
+        file: 'task-tracker-debug.spec.ts',
+        title: '6. Importă test și expect din @playwright/test',
+        title_en: '6. Import test and expect from @playwright/test',
+        detail: 'Importă import { test, expect } from \'@playwright/test\';',
+        detail_en: 'Import import { test, expect } from \'@playwright/test\';',
+      },
+      {
+        file: 'task-tracker-debug.spec.ts',
+        title: '7. Pop-up-ul promo închis automat în test.beforeEach (addLocatorHandler), fără goto în beforeEach',
+        title_en: '7. The promo pop-up closed automatically in test.beforeEach (addLocatorHandler), no goto in beforeEach',
+        detail: 'În test.beforeEach închide automat pop-up-ul: await page.addLocatorHandler(page.getByRole(\'button\', { name: \'Nu, mulțumesc\' }), async (buton) => { await buton.click(); }); – fără page.goto aici: testul instabil își pune ruta înainte să deschidă pagina.',
+        detail_en: 'In test.beforeEach close the pop-up automatically: await page.addLocatorHandler(page.getByRole(\'button\', { name: \'Nu, mulțumesc\' }), async (buton) => { await buton.click(); }); – no page.goto here: the flaky test sets up its route before opening the page.',
+      },
+      {
+        file: 'task-tracker-debug.spec.ts',
+        title: '8. Pași numiți în raport: cel puțin 3 await test.step(\'...\') în testul de adăugare',
+        title_en: '8. Named steps in the report: at least 3 await test.step(\'...\') in the add test',
+        detail: 'Împarte testul de adăugare în cel puțin 3 pași numiți, în același test: await test.step(\'Deschide aplicația\', async () => { ... }); – adaugă, verifică. Pașii apar în raportul HTML și în Trace Viewer.',
+        detail_en: 'Split the add test into at least 3 named steps, in the same test: await test.step(\'Deschide aplicația\', async () => { ... }); – add, check. The steps show in the HTML report and in Trace Viewer.',
+      },
+      {
+        file: 'task-tracker-debug.spec.ts',
+        title: '9. Verificări care se explică: cel puțin 2 expect(..., \'mesaj\')',
+        title_en: '9. Self-explaining checks: at least 2 expect(..., \'message\')',
+        detail: 'Dă un mesaj cel puțin la 2 verificări, ca al doilea argument: await expect(rand, \'task-ul nou apare în listă\').toBeVisible(); – în raport vezi direct ce a picat.',
+        detail_en: 'Give at least 2 checks a message, as the second argument: await expect(rand, \'task-ul nou apare în listă\').toBeVisible(); – in the report you see straight away what failed.',
+      },
+      {
+        file: 'task-tracker-debug.spec.ts',
+        title: '10. Captură atașată la raport: await testInfo.attach(\'...\', { body: await page.screenshot(), contentType: \'image/png\' })',
+        title_en: '10. Screenshot attached to the report: await testInfo.attach(\'...\', { body: await page.screenshot(), contentType: \'image/png\' })',
+        detail: 'În testul de adăugare atașează o captură la raport: await testInfo.attach(\'lista după adăugare\', { body: await page.screenshot(), contentType: \'image/png\' }); – testInfo e al doilea parametru: async ({ page }, testInfo) => { ... }',
+        detail_en: 'In the add test attach a screenshot to the report: await testInfo.attach(\'lista după adăugare\', { body: await page.screenshot(), contentType: \'image/png\' }); – testInfo is the second parameter: async ({ page }, testInfo) => { ... }',
+      },
+      {
+        file: 'task-tracker-debug.spec.ts',
+        title: '11. Retry-uri doar pentru grupul instabil: test.describe.configure({ retries: 2 }) în test.describe',
+        title_en: '11. Retries only for the flaky group: test.describe.configure({ retries: 2 }) inside test.describe',
+        detail: 'Dă reîncercări doar testelor din grupul instabil: în test.describe(\'Lista – eroare temporară de server ...\', () => { ... }) scrie primul test.describe.configure({ retries: 2 });',
+        detail_en: 'Give retries only to the tests in the flaky group: inside test.describe(\'Lista – eroare temporară de server ...\', () => { ... }) write first test.describe.configure({ retries: 2 });',
+      },
+      {
+        file: 'task-tracker-debug.spec.ts',
+        title: '12. Testul instabil marcat: tag: \'@flaky\' și annotation: { type: \'issue\', description: \'...\' }',
+        title_en: '12. The flaky test marked: tag: \'@flaky\' and annotation: { type: \'issue\', description: \'...\' }',
+        detail: 'Marchează testul instabil, ca să-l găsești în raport: test(\'...\', { tag: \'@flaky\', annotation: { type: \'issue\', description: \'Serverul răspunde uneori cu 500\' } }, async ({ page }, testInfo) => { ... }); – îl rulezi separat cu npx playwright test --grep @flaky',
+        detail_en: 'Mark the flaky test so you find it in the report: test(\'...\', { tag: \'@flaky\', annotation: { type: \'issue\', description: \'Serverul răspunde uneori cu 500\' } }, async ({ page }, testInfo) => { ... }); – you run it on its own with npx playwright test --grep @flaky',
+      },
+      {
+        file: 'task-tracker-debug.spec.ts',
+        title: '13. Test instabil construit: 500 la prima încercare (testInfo.retry), date simulate la reîncercare, lista verificată',
+        title_en: '13. Flaky test built on purpose: 500 on the first attempt (testInfo.retry), mocked data on retry, list checked',
+        detail: 'În testul instabil, ruta listei răspunde cu 500 doar la prima încercare: await page.route(\'**/todos?_limit=5\', async (route) => { if (testInfo.retry === 0) { await route.fulfill({ status: 500 }); } else { await route.fulfill({ json: TASKURI_SIMULATE }); } }); apoi await page.goto(\'/\'); și await expect(page.getByRole(\'listitem\'), \'...\').toHaveCount(3);',
+        detail_en: 'In the flaky test the list route answers 500 only on the first attempt: await page.route(\'**/todos?_limit=5\', async (route) => { if (testInfo.retry === 0) { await route.fulfill({ status: 500 }); } else { await route.fulfill({ json: TASKURI_SIMULATE }); } }); then await page.goto(\'/\'); and await expect(page.getByRole(\'listitem\'), \'...\').toHaveCount(3);',
+      },
+      {
+        file: 'task-tracker-debug.spec.ts',
+        title: '14. Fără pauze fixe, pause(), .only, teste sărite (skip/fixme/fail) sau verificări „fotografie”',
+        title_en: '14. No hard waits, pause(), .only, skipped tests (skip/fixme/fail) or snapshot checks',
+        detail: 'Elimină waitForTimeout(), pause(), { force: true }, .only, test.skip / test.fixme / test.fail, verificările care nu se reîncearcă și retry-urile peste 3.',
+        detail_en: 'Remove waitForTimeout(), pause(), { force: true }, .only, test.skip / test.fixme / test.fail, the non-retrying checks and retries above 3.',
+      },
+    ],
+  },
 };
 
 export function getAssignmentCurriculumTask(
@@ -2933,6 +3049,60 @@ test.describe('Task Tracker – un singur task, scris de mână', () => {
   // TODO 12: testele primesc { tracker } din fixture – fără setup sau date scrise de mână.
 });`;
 
+const STARTER_PW_CONFIG_S17 = `// Sesiunea 17 – Raportare & Debugging: configurația proiectului tău (playwright.config.ts).
+// Platforma verifică acest fișier doar static; testele rulează cu configurația platformei.
+// Completează TODO-urile 1–5. Șterge toate TODO-urile înainte de Submit!
+
+// TODO 1: importă defineConfig și devices din '@playwright/test' și exportă configurația cu defineConfig({ ... })
+export default {
+  testDir: './tests',
+  // TODO 2: retry-uri doar pe CI (2), local 0 – folosește variabila de mediu CI
+  retries: 0,
+  // TODO 5: un reporter pentru consolă + raportul HTML, care nu se deschide singur
+  reporter: 'html',
+  use: {
+    baseURL: 'https://tasktracker.qualiadept.eu',
+    testIdAttribute: 'data-testid',
+    // TODO 3: trace înregistrat doar la prima reîncercare
+    // TODO 4: captură de ecran doar la eșec, video păstrat doar la eșec
+  },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+};`;
+
+const STARTER_DEBUG_SPEC_S17 = `// Sesiunea 17 – Raportare & Debugging: teste care se explică singure în raport și în Trace Viewer.
+// Completează TODO-urile 6–14. Șterge toate TODO-urile înainte de Submit!
+
+// TODO 6: importă test și expect din '@playwright/test'
+
+// Datele trimise în locul serverului la reîncercare (aceeași formă ca la jsonplaceholder)
+const TASKURI_SIMULATE = [
+  { userId: 1, id: 1, title: 'Task simulat: verificare login', completed: false },
+  { userId: 1, id: 2, title: 'Task simulat: raport de bug', completed: false },
+  { userId: 1, id: 3, title: 'Task simulat: test de regresie', completed: false },
+];
+
+// TODO 7: în test.beforeEach închide automat pop-up-ul promo (addLocatorHandler, butonul „Nu, mulțumesc”).
+//         Fără goto aici: testul instabil își pune ruta înainte să deschidă pagina.
+
+test('adăugarea unui task, pas cu pas', async ({ page }, testInfo) => {
+  // TODO 8: împarte testul în 3 pași cu await test.step('...', async () => { ... }):
+  //         deschide aplicația, adaugă un task cu prioritatea high, verifică task-ul nou
+  // TODO 9: dă un mesaj verificărilor: expect(rand, 'task-ul nou apare în listă').toBeVisible()
+  // TODO 10: atașează o captură de ecran la raport (testInfo.attach, contentType 'image/png')
+});
+
+test.describe('Lista – eroare temporară de server (flaky intenționat)', () => {
+  // TODO 11: dă testelor din acest grup 2 reîncercări (test.describe.configure)
+
+  // TODO 12: marchează testul cu tag-ul '@flaky' și o adnotare { type: 'issue', description: '...' }
+  test('lista se încarcă după o eroare temporară', async ({ page }, testInfo) => {
+    // TODO 13: la prima încercare (testInfo.retry === 0) lista primește 500, la reîncercare TASKURI_SIMULATE;
+    //          deschide pagina și verifică cele 3 rânduri simulate
+  });
+});
+
+// TODO 14: fără pauze fixe, pause(), .only, test.skip / test.fixme sau verificări „fotografie”`;
+
 const STARTER_MOCKING_SPEC_S16 = `// Sesiunea 16 – API Mocking: testezi interfața izolată de backend.
 // page.route() interceptează cererile spre https://jsonplaceholder.typicode.com/todos înainte să plece
 // din browser: le poți răspunde tu, le poți modifica sau poți simula o eroare de server.
@@ -3082,7 +3252,7 @@ export function parseInitialFiles(
     } else if (f.name === 'pom.ts') {
       initial['pom.ts'] = STARTER_TS_S8;
     } else if (f.name === 'playwright.config.ts') {
-      initial['playwright.config.ts'] = STARTER_PW_CONFIG_S9;
+      initial['playwright.config.ts'] = moduleNum === 17 ? STARTER_PW_CONFIG_S17 : STARTER_PW_CONFIG_S9;
     } else if (f.name === 'task-tracker.spec.ts') {
       initial['task-tracker.spec.ts'] = STARTER_PW_SPEC_S9;
     } else if (f.name === 'task-tracker-e2e.spec.ts') {
@@ -3101,6 +3271,8 @@ export function parseInitialFiles(
       initial['task-tracker-data.spec.ts'] = STARTER_DATA_SPEC_S14;
     } else if (f.name === 'task-tracker-pom.spec.ts') {
       initial['task-tracker-pom.spec.ts'] = STARTER_POM_SPEC_S13;
+    } else if (f.name === 'task-tracker-debug.spec.ts') {
+      initial['task-tracker-debug.spec.ts'] = STARTER_DEBUG_SPEC_S17;
     } else if (f.name === 'task-tracker-mocking.spec.ts') {
       initial['task-tracker-mocking.spec.ts'] = STARTER_MOCKING_SPEC_S16;
     } else if (f.name === 'auth.setup.ts') {

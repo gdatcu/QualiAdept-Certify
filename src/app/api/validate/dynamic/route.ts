@@ -11,6 +11,7 @@ import {
 } from '@/lib/static-evaluator';
 import {
   checkUnsafeRunnerPatterns,
+  runnerSafetyCheckCode,
   dispatchGitHubActionsEval,
   getDynamicRunnerConfig,
   resolvePrimarySpecFileName,
@@ -219,9 +220,10 @@ export async function POST(req: NextRequest) {
     }
 
     // Zero-Trust Security Gate: block Node OS/FS/process escape attempts before runner execution
-    // Every file the runner receives is checked, not only the spec (M14 sends helper files too)
+    // Every file the runner executes is checked, not only the spec (M14 sends helper files too);
+    // playwright.config.ts never reaches the runner (M17 grades it statically), so it is skipped
     const unsafePatterns = checkUnsafeRunnerPatterns(
-      [primaryCode, ...Object.entries(parsedFiles.files).filter(([name]) => name !== primaryFileName).map(([, code]) => code)].join('\n')
+      runnerSafetyCheckCode(parsedFiles.files, primaryFileName, primaryCode)
     );
     if (unsafePatterns.length > 0) {
       checks.push({
