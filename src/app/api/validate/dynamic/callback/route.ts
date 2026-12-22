@@ -9,6 +9,7 @@ import {
   verifyRunnerSignature,
   type RunnerTestOutcome,
 } from '@/lib/dynamic-runner';
+import { buildMinimumTestsFeedback } from '@/lib/test-integrity';
 
 interface RunnerCallbackBody {
   submissionId: string;
@@ -122,7 +123,13 @@ export async function POST(req: NextRequest) {
       runnerError: payload.runnerError,
     });
 
-    const combinedFeedback: FeedbackItem[] = [...stage1Feedback, ...stage2Feedback];
+    // Each module asks for a number of scenarios; fewer passing tests means required code never ran
+    const minimumFeedback = buildMinimumTestsFeedback(submission.assignment.module, payload.tests || [], {
+      locale,
+      fileName: primaryFileName,
+    });
+
+    const combinedFeedback: FeedbackItem[] = [...stage1Feedback, ...stage2Feedback, ...minimumFeedback];
     const passedCount = combinedFeedback.filter((c) => c.passed).length;
     const totalCount = combinedFeedback.length;
     const score = totalCount > 0 ? Math.round((passedCount / totalCount) * 100) : 0;

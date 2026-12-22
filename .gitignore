@@ -78,3 +78,4 @@ next-env.d.ts
 /tests/integration/api/module-15-validation.test.ts
 /tests/integration/api/module-16-validation.test.ts
 /tests/integration/api/module-17-validation.test.ts
+/tests/integration/api/test-integrity-references.test.ts

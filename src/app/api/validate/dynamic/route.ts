@@ -16,6 +16,7 @@ import {
   getDynamicRunnerConfig,
   resolvePrimarySpecFileName,
 } from '@/lib/dynamic-runner';
+import { buildInertCodeChecks } from '@/lib/test-integrity';
 
 export type { FeedbackItem, ValidationResponse };
 
@@ -237,6 +238,10 @@ export async function POST(req: NextRequest) {
         file: primaryFileName,
       });
     }
+
+    // Test integrity (M10+): code that can never run (uncalled function, bare return, if (false))
+    // must not satisfy the Stage 1 rules while a trivial test passes in Chromium
+    checks.push(...buildInertCodeChecks(parsedFiles.files, { locale, targetFileFilter }));
 
     const passedCount = checks.filter((c) => c.passed).length;
     const totalChecks = checks.length;
