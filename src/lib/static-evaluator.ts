@@ -118,13 +118,18 @@ export function parseSubmissionFiles(body: Record<string, unknown>): ParsedSubmi
   return { rawPayload, files, htmlCode, cssCode, jsCode, tsCode };
 }
 
+// Strings ('...', "...", `...`) are matched first and kept, so a URL glob such as '**/todos/*' in a
+// Playwright route is not mistaken for the start of a block comment (M16).
+const JS_COMMENT_OR_STRING =
+  /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\[\s\S]|[^`\\])*`|\/\*[\s\S]*?\*\/|(?<![:\\])\/\/[^\r\n]*/g;
+
 export function stripCodeComments(code: string, fileName?: string): string {
   if (!code) return '';
   if (fileName?.endsWith('.css')) {
     return code.replace(/\/\*[\s\S]*?\*\//g, '');
   }
   if (fileName?.endsWith('.js') || fileName?.endsWith('.ts')) {
-    return code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\r\n]*/g, '$1');
+    return code.replace(JS_COMMENT_OR_STRING, (match) => (match.startsWith('/*') || match.startsWith('//') ? '' : match));
   }
   if (fileName?.endsWith('.html')) {
     return code.replace(/<!--[\s\S]*?-->/g, '');

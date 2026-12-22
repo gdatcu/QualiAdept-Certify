@@ -311,6 +311,9 @@ export function resolvePrimarySpecFileName(
   if (moduleNum === 14 || 'task-tracker-data.spec.ts' in files) {
     return 'task-tracker-data.spec.ts';
   }
+  if (moduleNum === 16 || 'task-tracker-mocking.spec.ts' in files) {
+    return 'task-tracker-mocking.spec.ts';
+  }
   if (moduleNum === 15 || 'task-tracker-auth.spec.ts' in files) {
     return 'task-tracker-auth.spec.ts';
   }
