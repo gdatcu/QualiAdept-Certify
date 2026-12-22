@@ -322,6 +322,12 @@ export function getModuleFiles(moduleNum: number, validationType: string): Proje
       { name: 'task-tracker-data.spec.ts', language: 'typescript', icon: '🎭' },
     ];
   }
+  if (moduleNum === 15) {
+    return [
+      { name: 'auth.setup.ts', language: 'typescript', icon: '🔐' },
+      { name: 'task-tracker-auth.spec.ts', language: 'typescript', icon: '🎭' },
+    ];
+  }
   if (validationType === 'DYNAMIC') {
     return [{ name: 'e2e.spec.ts', language: 'typescript', icon: '⚡' }];
   }
@@ -1561,6 +1567,116 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
       },
     ],
   },
+  15: {
+    businessTask:
+      'Autentifică-te o singură dată și refolosește sesiunea: auth.setup.ts se loghează pe login.html cu contul demo și salvează sesiunea (storageState) în playwright/.auth/user.json, iar testele din task-tracker-auth.spec.ts pornesc deja autentificate – deschid direct pagina protejată cont.html. Un grup separat verifică că, fără sesiune, pagina trimite la login. Testele rulează în Chromium real; setup-ul rulează primul, ca proiect separat.',
+    businessTask_en:
+      'Log in once and reuse the session: auth.setup.ts logs in on login.html with the demo account and saves the session (storageState) to playwright/.auth/user.json, and the tests in task-tracker-auth.spec.ts start already signed in – they open the protected cont.html page directly. A separate group checks that, without a session, the page redirects to login. The tests run in real Chromium; the setup runs first, as a separate project.',
+    notes:
+      'Contul demo este afișat pe pagina de login: qa@qualiadept.eu / Playwright2026!. În platformă configurația are deja proiectul setup (rulează fișierele *.setup.ts înaintea testelor), iar cele 2 fișiere stau în același folder. Local adaugi în playwright.config.ts proiectul { name: \'setup\', testMatch: /.*\\.setup\\.ts/ } și dependencies: [\'setup\'] la proiectul chromium, iar playwright/.auth/ în .gitignore. Platforma nu permite process.env, deci aici contul demo se scrie direct în auth.setup.ts; într-un proiect real vine din variabile de mediu (process.env). Șterge toate TODO-urile înainte de Submit.',
+    notes_en:
+      'The demo account is shown on the login page: qa@qualiadept.eu / Playwright2026!. In the platform the configuration already has the setup project (it runs the *.setup.ts files before the tests), and the 2 files sit in the same folder. Locally you add the project { name: \'setup\', testMatch: /.*\\.setup\\.ts/ } to playwright.config.ts, dependencies: [\'setup\'] to the chromium project, and playwright/.auth/ to .gitignore. The platform does not allow process.env, so here the demo account is written straight into auth.setup.ts; in a real project it comes from environment variables (process.env). Delete all TODO comments before Submit.',
+    criteria: [
+      {
+        file: 'auth.setup.ts',
+        title: '1. Importă test (cu aliasul setup) și expect din @playwright/test și scrie pasul setup(\'...\', ...)',
+        title_en: '1. Import test (aliased as setup) and expect from @playwright/test and write the setup(\'...\', ...) step',
+        detail: 'Importă import { test as setup, expect } from \'@playwright/test\' și scrie pasul cu setup(\'...\', async ({ page }) => { ... }), ca să fie clar că e pregătire, nu un test.',
+        detail_en: 'Import import { test as setup, expect } from \'@playwright/test\' and write the step as setup(\'...\', async ({ page }) => { ... }), so it is clearly preparation, not a test.',
+      },
+      {
+        file: 'auth.setup.ts',
+        title: '2. Calea sesiunii într-o constantă: const authFile = \'playwright/.auth/user.json\'',
+        title_en: '2. The session path in a constant: const authFile = \'playwright/.auth/user.json\'',
+        detail: 'Declară calea fișierului de sesiune: const authFile = \'playwright/.auth/user.json\'; (din el își iau testele sesiunea; folderul .auth nu se urcă pe GitHub).',
+        detail_en: 'Declare the session file path: const authFile = \'playwright/.auth/user.json\'; (the tests load the session from it; the .auth folder is never pushed to GitHub).',
+      },
+      {
+        file: 'auth.setup.ts',
+        title: '3. Deschide pagina de login cu adresă relativă: page.goto(\'/login.html\')',
+        title_en: '3. Open the login page with a relative address: page.goto(\'/login.html\')',
+        detail: 'Deschide pagina de login cu adresă relativă: await page.goto(\'/login.html\');',
+        detail_en: 'Open the login page with a relative address: await page.goto(\'/login.html\');',
+      },
+      {
+        file: 'auth.setup.ts',
+        title: '4. Completează contul demo după etichete: getByLabel(\'Email\') și getByLabel(\'Parolă\')',
+        title_en: '4. Fill in the demo account by label: getByLabel(\'Email\') and getByLabel(\'Parolă\')',
+        detail: 'Completează contul demo: await page.getByLabel(\'Email\').fill(\'qa@qualiadept.eu\'); și await page.getByLabel(\'Parolă\').fill(\'Playwright2026!\');',
+        detail_en: 'Fill in the demo account: await page.getByLabel(\'Email\').fill(\'qa@qualiadept.eu\'); and await page.getByLabel(\'Parolă\').fill(\'Playwright2026!\');',
+      },
+      {
+        file: 'auth.setup.ts',
+        title: '5. Trimite formularul: getByRole(\'button\', { name: \'Autentificare\' }).click()',
+        title_en: '5. Submit the form: getByRole(\'button\', { name: \'Autentificare\' }).click()',
+        detail: 'Trimite formularul: await page.getByRole(\'button\', { name: \'Autentificare\' }).click(); (sau Enter pe câmpul Parolă).',
+        detail_en: 'Submit the form: await page.getByRole(\'button\', { name: \'Autentificare\' }).click(); (or Enter in the Parolă field).',
+      },
+      {
+        file: 'auth.setup.ts',
+        title: '6. Așteaptă să se termine login-ul ÎNAINTE de a salva sesiunea (ex: toHaveURL(/cont\\.html/))',
+        title_en: '6. Wait for the login to finish BEFORE saving the session (e.g. toHaveURL(/cont\\.html/))',
+        detail: 'Login-ul durează ~1,2 s. Înainte de storageState(...) așteaptă să ajungi în cont: await expect(page).toHaveURL(/cont\\.html/); – altfel salvezi o sesiune goală și testele ajung la login.',
+        detail_en: 'The login takes ~1.2 s. Before storageState(...) wait until you reach the account: await expect(page).toHaveURL(/cont\\.html/); – otherwise you save an empty session and the tests end up on the login page.',
+      },
+      {
+        file: 'auth.setup.ts',
+        title: '7. Salvează sesiunea: await page.context().storageState({ path: authFile })',
+        title_en: '7. Save the session: await page.context().storageState({ path: authFile })',
+        detail: 'Salvează sesiunea (cookie + localStorage) în fișier: await page.context().storageState({ path: authFile });',
+        detail_en: 'Save the session (cookie + localStorage) to the file: await page.context().storageState({ path: authFile });',
+      },
+      {
+        file: 'auth.setup.ts',
+        title: '8. Fără pauze fixe, pause(), { force: true }, .only sau verificări „fotografie”',
+        title_en: '8. No hard waits, pause(), { force: true }, .only or snapshot checks',
+        detail: 'Elimină din setup waitForTimeout(), pause(), { force: true }, .only și verificările care nu se reîncearcă (expect(await ...), isVisible(), textContent() ...).',
+        detail_en: 'Remove from the setup waitForTimeout(), pause(), { force: true }, .only and the non-retrying checks (expect(await ...), isVisible(), textContent() ...).',
+      },
+      {
+        file: 'task-tracker-auth.spec.ts',
+        title: '9. Importă test și expect din @playwright/test (nu din auth.setup.ts)',
+        title_en: '9. Import test and expect from @playwright/test (not from auth.setup.ts)',
+        detail: 'Importă import { test, expect } from \'@playwright/test\'; – spec-ul nu importă nimic din auth.setup.ts.',
+        detail_en: 'Import import { test, expect } from \'@playwright/test\'; – the spec imports nothing from auth.setup.ts.',
+      },
+      {
+        file: 'task-tracker-auth.spec.ts',
+        title: '10. Încarcă sesiunea salvată: test.use({ storageState: \'playwright/.auth/user.json\' })',
+        title_en: '10. Load the saved session: test.use({ storageState: \'playwright/.auth/user.json\' })',
+        detail: 'Încarcă sesiunea salvată pentru testele autentificate: test.use({ storageState: \'playwright/.auth/user.json\' }); (în grupul test.describe al acestor teste).',
+        detail_en: 'Load the saved session for the signed-in tests: test.use({ storageState: \'playwright/.auth/user.json\' }); (in the test.describe group of these tests).',
+      },
+      {
+        file: 'task-tracker-auth.spec.ts',
+        title: '11. Contul se deschide direct: goto(\'/cont.html\'), titlul „Contul meu” și emailul contului demo',
+        title_en: '11. The account opens directly: goto(\'/cont.html\'), the “Contul meu” heading and the demo account email',
+        detail: 'Într-un test autentificat deschide await page.goto(\'/cont.html\'); apoi verifică await expect(page.getByRole(\'heading\', { name: \'Contul meu\' })).toBeVisible(); și await expect(page.getByTestId(\'account-email\')).toHaveText(\'qa@qualiadept.eu\');',
+        detail_en: 'In a signed-in test open await page.goto(\'/cont.html\'); then check await expect(page.getByRole(\'heading\', { name: \'Contul meu\' })).toBeVisible(); and await expect(page.getByTestId(\'account-email\')).toHaveText(\'qa@qualiadept.eu\');',
+      },
+      {
+        file: 'task-tracker-auth.spec.ts',
+        title: '12. Deconectarea: click pe „Deconectare” și toHaveURL(/login\\.html/)',
+        title_en: '12. Logging out: click “Deconectare” and toHaveURL(/login\\.html/)',
+        detail: 'Scrie un test care apasă await page.getByRole(\'button\', { name: \'Deconectare\' }).click(); și verifică await expect(page).toHaveURL(/login\\.html/); – fiecare test primește o copie nouă a sesiunii, deci deconectarea nu le afectează pe celelalte.',
+        detail_en: 'Write a test that clicks await page.getByRole(\'button\', { name: \'Deconectare\' }).click(); and checks await expect(page).toHaveURL(/login\\.html/); – every test gets a fresh copy of the session, so logging out does not affect the others.',
+      },
+      {
+        file: 'task-tracker-auth.spec.ts',
+        title: '13. Fără sesiune: test.describe separat cu storageState gol, cont.html trimite la login',
+        title_en: '13. Without a session: a separate test.describe with an empty storageState, cont.html redirects to login',
+        detail: 'Într-un test.describe separat pornește fără sesiune – test.use({ storageState: { cookies: [], origins: [] } }); – deschide await page.goto(\'/cont.html\'); și verifică await expect(page).toHaveURL(/login\\.html/);',
+        detail_en: 'In a separate test.describe start without a session – test.use({ storageState: { cookies: [], origins: [] } }); – open await page.goto(\'/cont.html\'); and check await expect(page).toHaveURL(/login\\.html/);',
+      },
+      {
+        file: 'task-tracker-auth.spec.ts',
+        title: '14. Fără login în spec și fără pauze fixe sau verificări „fotografie” (inclusiv în comentarii)',
+        title_en: '14. No login in the spec and no hard waits or snapshot checks (including comments)',
+        detail: 'Login-ul se face o singură dată, în auth.setup.ts. Elimină oriunde din spec (inclusiv din comentarii) fill(), parola, butonul Autentificare, goto(\'/login.html\'), waitForTimeout(), pause(), { force: true }, .only și verificările care nu se reîncearcă.',
+        detail_en: 'The login happens once, in auth.setup.ts. Remove everywhere in the spec (including comments) fill(), the password, the Autentificare button, goto(\'/login.html\'), waitForTimeout(), pause(), { force: true }, .only and the non-retrying checks.',
+      },
+    ],
+  },
 };
 
 export function getAssignmentCurriculumTask(
@@ -2718,6 +2834,53 @@ test.describe('Task Tracker – un singur task, scris de mână', () => {
   // TODO 12: testele primesc { tracker } din fixture – fără setup sau date scrise de mână.
 });`;
 
+const STARTER_AUTH_SETUP_S15 = `// Sesiunea 15 – Global Setup: te autentifici O SINGURĂ DATĂ și salvezi sesiunea.
+// Fișierul rulează înaintea testelor (proiectul „setup” din configurație).
+// Completează TODO-urile 1–8. Șterge toate TODO-urile înainte de Submit!
+
+// TODO 1: importă test (cu aliasul setup) și expect din '@playwright/test'
+
+// TODO 2: calea fișierului de sesiune – exact playwright/.auth/user.json
+const authFile = '';
+
+setup('autentificare o singură dată și salvarea sesiunii', async ({ page }) => {
+  // TODO 3: deschide pagina de login (adresă relativă)
+  // TODO 4: completează contul demo afișat pe pagină (etichetele Email și Parolă)
+  // TODO 5: trimite formularul (butonul Autentificare)
+  // TODO 6: așteaptă să ajungi pe cont.html ÎNAINTE să salvezi sesiunea
+  // TODO 7: salvează sesiunea în authFile
+});
+
+// TODO 8: fără pauze fixe, pause() sau verificări „fotografie”`;
+
+const STARTER_AUTH_SPEC_S15 = `// Sesiunea 15 – testele pornesc deja autentificate, din sesiunea salvată de auth.setup.ts.
+// Aici nu te mai autentifici: auth.setup.ts rulează o singură dată, înaintea testelor.
+// Completează TODO-urile 9–14. Șterge toate TODO-urile înainte de Submit!
+
+// TODO 9: importă test și expect din '@playwright/test' (nu din auth.setup.ts)
+
+test.describe('Contul meu – sesiune salvată (M15)', () => {
+  // TODO 10: încarcă sesiunea salvată (storageState) pentru testele din acest grup
+
+  test('contul se deschide direct, fără login', async ({ page }) => {
+    // TODO 11: deschide /cont.html și verifică titlul „Contul meu” și emailul contului demo
+  });
+
+  test('deconectarea afectează doar testul curent', async ({ page }) => {
+    // TODO 12: apasă „Deconectare” și verifică că ajungi pe pagina de login
+  });
+});
+
+test.describe('Contul meu – fără sesiune (M15)', () => {
+  // TODO 13: pornește FĂRĂ sesiune (storageState gol)
+
+  test('pagina protejată cere autentificare', async ({ page }) => {
+    // TODO 13: deschide /cont.html și verifică trimiterea la pagina de login
+  });
+});
+
+// TODO 14: în acest fișier nu există login, pauze fixe sau verificări „fotografie”`;
+
 const STARTER_PLAYWRIGHT = `import { test, expect } from '@playwright/test';
 
 test('QualiAdept Task Tracker E2E Test', async ({ page }) => {
@@ -2791,6 +2954,10 @@ export function parseInitialFiles(
       initial['task-tracker-data.spec.ts'] = STARTER_DATA_SPEC_S14;
     } else if (f.name === 'task-tracker-pom.spec.ts') {
       initial['task-tracker-pom.spec.ts'] = STARTER_POM_SPEC_S13;
+    } else if (f.name === 'auth.setup.ts') {
+      initial['auth.setup.ts'] = STARTER_AUTH_SETUP_S15;
+    } else if (f.name === 'task-tracker-auth.spec.ts') {
+      initial['task-tracker-auth.spec.ts'] = STARTER_AUTH_SPEC_S15;
     } else if (f.name === 'e2e.spec.ts') {
       initial['e2e.spec.ts'] = STARTER_PLAYWRIGHT;
     }

@@ -311,6 +311,9 @@ export function resolvePrimarySpecFileName(
   if (moduleNum === 14 || 'task-tracker-data.spec.ts' in files) {
     return 'task-tracker-data.spec.ts';
   }
+  if (moduleNum === 15 || 'task-tracker-auth.spec.ts' in files) {
+    return 'task-tracker-auth.spec.ts';
+  }
   const specKey = Object.keys(files).find((name) => name.endsWith('.spec.ts'));
   if (specKey) return specKey;
   return `module-${moduleNum}.spec.ts`;
