@@ -134,6 +134,30 @@ export function checkUnsafeRunnerPatterns(code: string): string[] {
 }
 
 /**
+ * Files the cloud runner never executes: it keeps its own playwright.config.ts and refuses
+ * config helpers (qualiadept-eval-runner selectEvalFiles). M17 grades the learner's
+ * playwright.config.ts statically only, so it may use process.env.CI like a real project.
+ */
+export const RUNNER_IGNORED_FILES: ReadonlySet<string> = new Set(['playwright.config.ts']);
+
+/**
+ * The code the safety gate checks: the primary spec (always, whatever its name) plus every
+ * helper file the runner will write. Files in RUNNER_IGNORED_FILES are skipped.
+ */
+export function runnerSafetyCheckCode(
+  files: Record<string, string>,
+  primaryFileName: string,
+  primaryCode: string
+): string {
+  return [
+    primaryCode,
+    ...Object.entries(files)
+      .filter(([name]) => name !== primaryFileName && !RUNNER_IGNORED_FILES.has(name))
+      .map(([, code]) => code),
+  ].join('\n');
+}
+
+/**
  * Strips ANSI escape sequences and trims oversized execution logs before
  * storing them in PostgreSQL (`Submission.feedbackJSON`).
  */
@@ -310,6 +334,9 @@ export function resolvePrimarySpecFileName(
   }
   if (moduleNum === 14 || 'task-tracker-data.spec.ts' in files) {
     return 'task-tracker-data.spec.ts';
+  }
+  if (moduleNum === 17 || 'task-tracker-debug.spec.ts' in files) {
+    return 'task-tracker-debug.spec.ts';
   }
   if (moduleNum === 16 || 'task-tracker-mocking.spec.ts' in files) {
     return 'task-tracker-mocking.spec.ts';
