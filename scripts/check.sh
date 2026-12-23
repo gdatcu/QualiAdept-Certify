@@ -5,7 +5,7 @@
 # scripts/agent-setup.sh.
 #
 #   bash scripts/check.sh         quick: TypeScript, then the unit, data integrity, component, integration and security tests (Vitest)
-#   bash scripts/check.sh full    also the production npm audit and the Next.js production build
+#   bash scripts/check.sh full    also the production dependency audit and the Next.js production build
 #
 # Never touches a real database or site: every connection setting is replaced with a local
 # placeholder, and nothing here needs CURRICULUM_KEY.
@@ -40,6 +40,12 @@ step() {
   else RESULTS+=("FAIL  $name ($((SECONDS - start))s)"); FAILED=1; fi
 }
 
+# Same as the CI audit step: scripts/audit-prod.mjs allows only documented, dated exceptions
+audit_prod() {
+  if [ -f scripts/audit-prod.mjs ]; then node scripts/audit-prod.mjs
+  else npm audit --omit=dev --audit-level=high; fi
+}
+
 # The grading rules (prisma/seed.ts) and the reference-solution tests are encrypted in
 # protected/content.enc and only CI decrypts them. Without them, skip the one public test
 # that reads prisma/seed.ts; the encrypted tests are simply not on disk.
@@ -52,7 +58,7 @@ fi
 step "TypeScript (tsc --noEmit)" npx tsc --noEmit
 step "Vitest: unit, data integrity, component, integration, security" npx vitest run ${VITEST_ARGS[@]+"${VITEST_ARGS[@]}"}
 if [ "$MODE" = full ]; then
-  step "Production dependency audit (npm audit --omit=dev, high)" npm audit --omit=dev --audit-level=high
+  step "Production dependency audit (high/critical, documented exceptions)" audit_prod
   step "Next.js production build (prisma generate + next build)" npm run build
 fi
 
