@@ -147,6 +147,44 @@ export interface StaticEvaluationResult {
 }
 
 /**
+ * Limits on what a submission's HTML may look like before the rules run.
+ *
+ * cheerio 1.2.0 (the latest release) still uses domutils <= 4.0.2, which is slow or overflows the
+ * call stack on very deeply nested or very wide documents (GHSA-42h4-gpjh-8xhf and related, Dec
+ * 2026). Real homework is a few levels deep and a few kilobytes long, so anything past these limits
+ * fails with one clear check instead of reaching the rules. Remove the audit exception in
+ * scripts/audit-prod.mjs once cheerio ships the patched parser packages; keep these limits.
+ */
+export const MAX_HTML_DEPTH = 256;
+/** Largest submission /api/validate/static accepts, in characters (the dynamic route allows 24,000). */
+export const MAX_STATIC_PAYLOAD_CHARS = 100_000;
+
+interface NodeWithChildren {
+  children?: unknown;
+}
+
+/**
+ * Deepest element nesting in a parsed document (the document itself is level 0, <html> level 1).
+ * Iterative, so it never overflows the stack, and it stops as soon as `limit` is passed.
+ */
+export function htmlNestingDepth(root: unknown, limit: number = MAX_HTML_DEPTH): number {
+  let max = 0;
+  const stack: Array<[unknown, number]> = [[root, 0]];
+  while (stack.length > 0) {
+    const [node, depth] = stack.pop() as [unknown, number];
+    if (depth > max) {
+      max = depth;
+      if (max > limit) return max;
+    }
+    const children = (node as NodeWithChildren | null)?.children;
+    if (Array.isArray(children)) {
+      for (const child of children) stack.push([child, depth + 1]);
+    }
+  }
+  return max;
+}
+
+/**
  * Evaluates an assignment's JSON validation rules (Cheerio DOM checks, regex,
  * regexInverted with optional `includeComments`, and contextual diagnostics).
  *
@@ -168,6 +206,18 @@ export function evaluateStaticRules({
   const { files, htmlCode, cssCode, jsCode, tsCode } = parsedFiles;
   const $ = cheerio.load(htmlCode);
   const checks: FeedbackItem[] = [];
+
+  // Too deep to be real homework: stop before any selector or text extraction runs (see MAX_HTML_DEPTH).
+  if (htmlNestingDepth($.root()[0]) > MAX_HTML_DEPTH) {
+    checks.push({
+      check: isEn ? '[Integrity] HTML nesting depth' : '[Integritate] Adâncimea HTML-ului',
+      passed: false,
+      message: isEn
+        ? `The HTML has elements nested more than ${MAX_HTML_DEPTH} levels deep. A real page needs far fewer; simplify the structure.`
+        : `HTML-ul are elemente puse unul în altul pe mai mult de ${MAX_HTML_DEPTH} niveluri. O pagină reală are nevoie de mult mai puține; simplifică structura.`,
+    });
+    return { checks, score: 0, isPass: false, status: 'fail', dbStatus: 'FAIL', isPartial: Boolean(targetFileFilter) };
+  }
 
   if (validationRulesJson) {
     try {

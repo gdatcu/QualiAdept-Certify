@@ -4,6 +4,7 @@ import { getAuthSession } from '@/lib/auth';
 import { sendDiscordTriumphNotification } from '@/lib/webhook';
 import {
   evaluateStaticRules,
+  MAX_STATIC_PAYLOAD_CHARS,
   parseSubmissionFiles,
   stripCodeComments,
   type FeedbackItem,
@@ -34,6 +35,18 @@ export async function POST(req: NextRequest) {
     if (!rawPayload && !htmlCode && Object.keys(files).length === 0) {
       return NextResponse.json(
         { error: isEn ? 'Missing or invalid required field: htmlCode or codePayload' : 'Câmp obligatoriu lipsă: htmlCode sau codePayload' },
+        { status: 400 }
+      );
+    }
+
+    // Bounds parsing time and the stored payload; real homework is a few kilobytes (see MAX_HTML_DEPTH).
+    if (Math.max(rawPayload.length, htmlCode.length) > MAX_STATIC_PAYLOAD_CHARS) {
+      return NextResponse.json(
+        {
+          error: isEn
+            ? `Payload too large: at most ${MAX_STATIC_PAYLOAD_CHARS.toLocaleString('en-US')} characters.`
+            : `Cod prea mare: maximum ${MAX_STATIC_PAYLOAD_CHARS.toLocaleString('en-US')} de caractere.`,
+        },
         { status: 400 }
       );
     }
