@@ -281,7 +281,7 @@
     "m17_title": "Sesiunea 17: Raportare & Debugging avansat",
     "m17_description": "Retry-uri doar pe CI, trace, capturi și video la eșec, pași numiți în raport și un test instabil construit intenționat.",
     "m18_title": "Sesiunea 18: Git & GitHub Actions (YAML)",
-    "m18_description": "Scrierea pipeline-ului CI/CD. Sintaxa YAML și declanșatori (on: push).",
+    "m18_description": "Un workflow GitHub Actions în YAML care rulează testele Playwright la push și pull request pe main, cu secrete și raportul HTML, plus un .gitignore care păstrează doar fișierele potrivite.",
     "m19_title": "Sesiunea 19: CI/CD Pipeline Execution",
     "m19_description": "Rulează containere Ubuntu headless și validează integrarea continuă.",
     "m20_title": "Sesiunea 20: Final Demo Day & Review",

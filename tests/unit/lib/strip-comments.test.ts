@@ -22,3 +22,24 @@ describe('stripCodeComments — string-aware for .ts/.js', () => {
     expect(stripCodeComments(code, 'a.js')).toBe('\nconst ok = true; ');
   });
 });
+
+describe('stripCodeComments — YAML and .gitignore (M18)', () => {
+  it("removes '#' comments in .yml files but keeps '#' inside quoted strings and values", () => {
+    const code = 'name: CI # the name\n# full line\n      run: echo "a # b" # gone\n      name: George\'s run # gone\nkey: a#b';
+    expect(stripCodeComments(code, 'playwright.yml')).toBe('name: CI\n\n      run: echo "a # b"\n      name: George\'s run\nkey: a#b');
+  });
+
+  it("keeps '/*' and '*/' globs in YAML (paths: '**/*.spec.ts')", () => {
+    const code = "paths:\n  - '**/*.spec.ts'\n  - tests/**/*\n";
+    expect(stripCodeComments(code, 'ci.yaml')).toBe(code);
+  });
+
+  it('keeps Windows line endings in YAML', () => {
+    expect(stripCodeComments('a: 1 # c\r\nb: 2\r\n', 'x.yml')).toBe('a: 1\r\nb: 2\r\n');
+  });
+
+  it("in .gitignore only removes lines that start with '#', and keeps globs", () => {
+    const code = '# comment\nnode_modules/\n**/*.log\n/test-results/**/\n  # not a comment\nfile#1';
+    expect(stripCodeComments(code, '.gitignore')).toBe('\nnode_modules/\n**/*.log\n/test-results/**/\n  # not a comment\nfile#1');
+  });
+});

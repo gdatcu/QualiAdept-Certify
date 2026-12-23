@@ -5,6 +5,7 @@ import markup from 'react-syntax-highlighter/dist/esm/languages/prism/markup';
 import typescript from 'react-syntax-highlighter/dist/esm/languages/prism/typescript';
 import javascript from 'react-syntax-highlighter/dist/esm/languages/prism/javascript';
 import css from 'react-syntax-highlighter/dist/esm/languages/prism/css';
+import yaml from 'react-syntax-highlighter/dist/esm/languages/prism/yaml';
 import vscDarkPlus from 'react-syntax-highlighter/dist/esm/styles/prism/vsc-dark-plus';
 
 SyntaxHighlighter.registerLanguage('markup', markup);
@@ -14,6 +15,8 @@ SyntaxHighlighter.registerLanguage('ts', typescript);
 SyntaxHighlighter.registerLanguage('javascript', javascript);
 SyntaxHighlighter.registerLanguage('js', javascript);
 SyntaxHighlighter.registerLanguage('css', css);
+SyntaxHighlighter.registerLanguage('yaml', yaml);
+SyntaxHighlighter.registerLanguage('yml', yaml);
 
 interface CodeBlockProps {
   code: string;

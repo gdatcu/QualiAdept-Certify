@@ -37,6 +37,7 @@
     "@vercel/speed-insights": "^2.0.0",
     "cheerio": "^1.2.0",
     "isomorphic-dompurify": "^3.19.0",
+    "js-yaml": "^4.3.3",
     "next": "^16.5.0",
     "next-auth": "^4.24.15",
     "next-intl": "^4.13.6",

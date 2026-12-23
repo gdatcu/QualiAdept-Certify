@@ -281,7 +281,7 @@
     "m17_title": "Session 17: Reporting & Advanced Debugging",
     "m17_description": "Retries only on CI, trace, screenshots and video on failure, named steps in the report and a flaky test built on purpose.",
     "m18_title": "Session 18: Git & GitHub Actions (YAML)",
-    "m18_description": "Write automated CI/CD pipelines. YAML workflow syntax and triggers (on: push).",
+    "m18_description": "A GitHub Actions workflow in YAML that runs your Playwright tests on push and pull requests to main, with secrets and the HTML report, plus a .gitignore that keeps only the right files.",
     "m19_title": "Session 19: CI/CD Pipeline Execution",
     "m19_description": "Run automated headless test suites in Ubuntu containers and validate continuous integration.",
     "m20_title": "Session 20: Final Demo Day & Certification Review",
