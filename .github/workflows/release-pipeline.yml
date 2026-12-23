@@ -41,7 +41,8 @@ jobs:
         run: npm run test:security
 
       - name: Run Layer 4 — Production Dependency Vulnerability Audit
-        run: npm audit --omit=dev --audit-level=high
+        # npm audit --omit=dev, fails on high/critical; documented, dated exceptions in the script
+        run: node scripts/audit-prod.mjs
 
       - name: Build Next.js production bundle
         env:
