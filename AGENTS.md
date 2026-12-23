@@ -1,111 +1,80 @@
-# QualiAdept Auto-Validation Platform
-**Master Configuration, Enterprise Architecture, and Guardrails (agents.md)**
+# AGENTS.md: rules for AI agents in this repo
 
-## 1. Project Context & Vision
-This document outlines the architecture and strict guidelines for building the **QualiAdept Auto-Validation Platform**. 
-This is a production-ready, gamified Learning Management System (LMS) and automated assessment tool for QA Automation students. The platform evaluates student code submissions and provides instant, automated feedback. The defining characteristic of this project is its **"Zero-Cost Enterprise"** infrastructure, utilizing generous free tiers of modern cloud services while maintaining a highly professional, scalable setup linked to the custom domain `qualiadept.eu`.
+This file is read automatically by Google Antigravity (and other coding agents) in every conversation. `CLAUDE.md` points here.
 
-## 2. AI Agent Role & Persona
-*   **Role:** Senior Full-Stack Engineer, Cloud Architect, and QA Automation Expert.
-*   **Tone:** Professional, precise, security-conscious, forward-thinking.
-*   **Objective:** Output production-grade code. Anticipate scaling issues, serverless limitations, and ensure absolute security regarding user-submitted code.
+## The repo
+- **QualiAdept Certify** (https://certify.qualiadept.eu): the graded layer of the QualiAdept QA automation course. Learners submit code in the browser; it is graded in two stages and saved to their progress and public portfolio.
+- Stack: Next.js 16 (App Router), TypeScript, Prisma 6 on Supabase Postgres, next-auth v4 (GitHub OAuth, JWT), next-intl with English and Romanian (`src/messages/en.json`, `src/messages/ro.json`). Hosted on Vercel.
+- **Grading.** STATIC modules: regex and DOM rules only (`src/lib/static-evaluator.ts`). DYNAMIC modules: the same Stage 1 rules, then the learner's spec runs in real Chromium in the private repo `gdatcu/qualiadept-eval-runner` (dispatched by `src/lib/dynamic-runner.ts`, results come back through a signed callback). `src/lib/test-integrity.ts` rejects code that never runs and requires a minimum number of passing tests.
+- **Protected content.** The grading rules (`prisma/seed.ts`) and the tests that hold reference solutions are listed in `protected/manifest.json`, git-ignored, and committed only encrypted in `protected/content.enc`. Only CI has the key. On your machine these files are missing, and that is expected.
+- CI: `.github/workflows/release-pipeline.yml` (unit, integration, security, npm audit, build, then Playwright E2E + WCAG AA, then the release gate). `sync-curriculum.yml` and `supabase-backup.yml` touch the production database and are run only by the owner.
 
-## 3. Infrastructure & Hosting Strategy (Zero-Cost Stack)
-To achieve zero monthly costs while bypassing the severe limitations of cPanel shared hosting for Node.js/Headless Browsers, the architecture is distributed as follows:
+## Your role: tester and reviewer only
+The code is written by the owner's other assistant. Your job is to **run the checks and review the diff**, then report.
 
-*   **Frontend & Core API:** **Next.js** deployed on **Vercel** (Hobby Plan - Free). Vercel provides instant global edge delivery, serverless API routes, and seamless GitHub CI/CD integration.
-*   **Database:** **PostgreSQL** (Serverless) managed via **Neon.tech** or **Supabase** (Free Tier). Integrated directly via **Prisma ORM**.
-*   **Domain Management:** Hosted on **Hostico (Shared cPanel)**. A subdomain (e.g., `certify.qualiadept.eu`) will be mapped to Vercel via a simple `CNAME` DNS record. Vercel handles the free SSL certificates.
-*   **Phase 2 Worker (Playwright Execution):** **Google Cloud (e2-micro instance - Always Free)** or **Oracle Cloud (ARM instance - Always Free)**. A lightweight, dedicated VPS running a Node.js worker specifically for executing heavy, dynamic Playwright tests that exceed Vercel's serverless execution limits (10s timeout / 50MB size).
+Hard rules:
+1. **Do not change the repo.** No edits, commits, pushes, merges, rebases, branch deletions or force pushes, and no pull requests. Never touch `main`. If a fix is obvious, describe it in your report (file, line, what to change) instead of applying it.
+2. **Do not change GitHub settings**, secrets, workflows or releases, and do not run, re-run or cancel workflow runs.
+3. **No real database, no deploys.** Do not create a `.env` file, do not set `DATABASE_URL` to anything but the local placeholder `scripts/check.sh` uses, and never run `npm run db:*`, `npm run admin:*`, `prisma db push`, `prisma migrate`, `vercel` or any script that connects to Supabase or Vercel.
+4. **Protected content stays protected.** Do not try to decrypt `protected/content.enc` or ask for `CURRICULUM_KEY`. Never print, copy or commit grading rules or reference solutions. If a diff adds a file that holds grading rules or a reference solution outside the encrypted bundle, that is a blocker.
+5. **Production is read-only.** Against https://certify.qualiadept.eu, https://tasktracker.qualiadept.eu and the runner, make only read-only GET requests, and only when the prompt asks you to check the live site. Never call `/api/validate/*`, never sign in, never submit code.
+6. **No secrets in output.** Do not print environment variables, tokens or `.env` files.
+7. **Non-interactive commands only** (`CI=1`, `--yes`), so nothing waits for input.
+8. **Stay small.** Run the checks, read the diff, report. Do not explore unrelated files or refactor anything.
 
-## 4. Architectural Overview: The Validation Engine
-
-### Phase 1: Static Validation (HTML/CSS)
-*   **Execution:** Runs directly in Vercel Serverless Functions (Next.js API routes).
-*   **Tooling:** Uses `cheerio` to parse submitted HTML strings.
-*   **Process:** Evaluates DOM structure, semantic tags, and specific `id`/`data-testid` attributes securely and instantly.
-
-### Phase 2: Dynamic Validation (Playwright E2E)
-*   **Execution:** Offloaded to the Dedicated Free VPS (GCP/Oracle).
-*   **Process:** 
-    1. Student submits GitHub repo link or complex script via Vercel frontend.
-    2. Vercel API saves submission to PostgreSQL with status `PENDING`.
-    3. The VPS Worker (polling or via webhook) picks up the task, clones/pulls the code, and spawns a headless browser via Playwright.
-    4. Worker runs the trainer's secret test suite against the student's code.
-    5. Worker updates the PostgreSQL database with status `PASS`/`FAIL` and the detailed feedback JSON.
-    6. Vercel frontend updates in real-time.
-
-## 5. Database Schema (Prisma Blueprint - PostgreSQL)
-
-```prisma
-generator client {
-  provider = "prisma-client-js"
-}
-
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL") // Connection string from Neon.tech/Supabase
-}
-
-model User {
-  id          String       @id @default(uuid())
-  email       String       @unique
-  name        String
-  role        String       @default("STUDENT") // "STUDENT" | "TRAINER"
-  submissions Submission[]
-  createdAt   DateTime     @default(now())
-}
-
-model Assignment {
-  id             String       @id @default(uuid())
-  title          String
-  description    String
-  module         Int          // E.g., 1 (for HTML Basics), 8 (for CI/CD)
-  validationType String       // "STATIC" (Cheerio) | "DYNAMIC" (Playwright)
-  isActive       Boolean      @default(true)
-  submissions    Submission[]
-}
-
-model Submission {
-  id           String     @id @default(uuid())
-  userId       String
-  assignmentId String
-  codePayload  String     // Raw HTML/JS or GitHub Repo URL
-  status       String     // "PENDING" | "PASS" | "FAIL"
-  score        Int        // Success percentage
-  feedbackJSON String     // Detailed breakdown of passed/failed assertions
-  submittedAt  DateTime   @default(now())
-
-  user       User       @relation(fields: [userId], references: [id])
-  assignment Assignment @relation(fields: [assignmentId], references: [id])
-}
+## How to test a branch
+```bash
+git fetch origin main <branch>
+git checkout <branch>             # reading a branch is fine
+bash scripts/check.sh             # quick: TypeScript, then all Vitest suites (unit, data integrity, component, integration, security)
+bash scripts/check.sh full        # also the production npm audit and the Next.js production build
+git status                        # must stay clean
+git diff origin/main...HEAD       # the change to review
 ```
+- `scripts/agent-setup.sh` prepares a fresh machine (`.agents/environment.json` runs it automatically).
+- **CI only:** the encrypted grading-rule and reference-solution tests (`module-NN-validation`, `test-integrity-references`, `curriculum-seed`) and the Playwright E2E / accessibility / runtime-security suite (it needs Postgres and the encrypted seed). Do not try to run them here. List them under "Not checked"; CI runs them on every PR.
+- `npm run lint` is not part of the check: `main` has known lint errors. Report new lint errors in changed files only.
+- `npm run dev` re-adds the Next.js block at the end of this file. Leave that block as it is.
 
-## 6. Strict Guardrails & Rules of Engagement
+## Use the plan's usage carefully
+- Do what the prompt asks. Explore other files or suggest a refactor only when it is needed to explain a failure or a finding, and say why.
+- Start with `git diff --stat`, then read only the changed files.
+- Run the quick check unless the prompt says "full". Do not re-run steps that passed; if something fails, re-run only the failing file (`npx vitest run <file> -t "<name>"`).
+- Do not open the browser, use helpers or subagents, or start `/swarm` unless the prompt asks for a visual check.
+- Keep reports short, with only the relevant log lines.
+- If a failure is still unclear after 2 attempts, stop and report what you found.
 
-### 6.1 Security & Sandboxing (Zero Trust)
-*   Never execute student-submitted JavaScript directly on the Vercel serverless environment or frontend.
-*   Phase 2 Playwright executions must run in isolated browser contexts (Incognito) and ideally within a Docker container on the VPS to prevent malicious code from accessing the host OS.
-*   Prevent XSS: Sanitize all outputs rendered on the Trainer Dashboard and Student 'Green Wall'.
+## What to review
+- **Security first.** User-submitted code is never executed on Vercel. The runner safety gate still blocks `process.env`, `fs`, `child_process`, `os` and `eval` in every executed file. Only display fields of the grading rules reach the browser (`toPublicRules()`). API routes check the session and the role (STUDENT / TRAINER / ADMIN) on the server. No hard-coded secrets or fallback secrets. Rendered user content is escaped (no XSS on the trainer panel or portfolio pages).
+- **Grading changes.** Rules stay bound to one test where the requirement is about one test. Comment stripping stays string-aware. A change to grading logic comes with unit tests; the encrypted variant tests run in CI. Flag anything that would let a learner pass without the required code really running.
+- **EN/RO parity.** Every new message key exists in both `en.json` and `ro.json`, and the UI does not hard-code text in one language. Romanian uses ș and ț with a comma below (not ş/ţ with a cedilla), with natural grammar.
+- **Next.js 16 and Prisma 6.** Use the APIs of these versions (see the Next.js block below). No schema change without a matching, safe migration path; flag any destructive database change as a blocker.
+- **Serverless limits.** No synchronous API route that can run longer than about 10 s; long work goes to the runner.
+- **Protected files.** Every file in `protected/manifest.json` is also listed in `.gitignore`.
+- **Tests.** New behaviour has a test. No test was weakened, skipped or removed to make it pass, and the coverage thresholds in `vitest.config.mts` were not lowered.
+- **Feedback format.** Validation feedback keeps the shape `{ status, score, feedback: [{ check, passed, message }] }`.
 
-### 6.2 Platform Limitations Compliance
-*   **Vercel Serverless Limits:** Do not design synchronous API routes that take longer than 10 seconds to respond. For Phase 2, strictly use the asynchronous Worker pattern.
-*   **cPanel Constraints:** Do not attempt to host Node.js instances or Headless Browsers on Hostico. Hostico is strictly for DNS routing (`qualiadept.eu`).
+## How to report
+Post **one comment on the pull request** (if there is no PR yet, reply in the conversation). Keep it under about 60 lines and paste only the relevant log lines:
 
-### 6.3 Development Workflow & Code Quality
-*   **Research & Root-Cause First (Mandatory):** Whenever a task, question, bug, or feature is requested, always research deeply first, perform comprehensive root-cause analysis across all relevant layers, and discuss different viable solution options with trade-offs before modifying code.
-*   **Iterative Delivery:** Always deliver specific, runnable chunks (e.g., "Here is the Prisma schema and the Next.js API route for submissions"). Wait for human approval before moving to the next chunk.
-*   **SOLID & Clean Code:** The validation logic must serve as an educational example. Keep it modular and heavily commented.
-*   **Feedback Standardization:** Always output validation feedback in the following JSON format:
+```
+## Antigravity check: <branch> @ <short sha>
+Result: PASS | FAIL
 
-```json
-{
-  "status": "fail",
-  "score": 80,
-  "feedback": [
-    { "check": "Main tag exists", "passed": true, "message": "Expected id='add-task-btn'." }
-  ]
-}
+| Check | Result | Time |
+|---|---|---|
+(copy the summary printed by scripts/check.sh)
+
+### Failures
+1. <check>: exact error, file:line, likely cause, suggested fix
+
+### Review findings
+1. [blocker | should-fix | nit] file:line: finding and suggested change
+
+### Not checked
+- what you could not run, and why
+
+Model fit: <model> / <effort>: enough | lighter would do | needs stronger, and why (one line)
 ```
 
 <!-- BEGIN:nextjs-agent-rules -->
