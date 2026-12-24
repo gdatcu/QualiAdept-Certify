@@ -50,6 +50,8 @@ export function getWorkspaceFileIcon(fileName: string): string {
   if (fileName.endsWith('.spec.ts')) return '🎭';
   if (fileName === 'fixtures.ts') return '🧩';
   if (fileName.endsWith('.json')) return '🗂️';
+  if (fileName.endsWith('.yml') || fileName.endsWith('.yaml')) return '🔁';
+  if (fileName === '.gitignore') return '🙈';
   if (fileName.endsWith('.css')) return '🎨';
   if (fileName.endsWith('.ts') || fileName.endsWith('.tsx')) return '🔷';
   if (fileName.endsWith('.js') || fileName.endsWith('.jsx')) return '📜';
@@ -320,6 +322,12 @@ export function getModuleFiles(moduleNum: number, validationType: string): Proje
       { name: 'fixtures.ts', language: 'typescript', icon: '🧩' },
       { name: 'tasks.json', language: 'json', icon: '🗂️' },
       { name: 'task-tracker-data.spec.ts', language: 'typescript', icon: '🎭' },
+    ];
+  }
+  if (moduleNum === 18) {
+    return [
+      { name: 'playwright.yml', language: 'yaml', icon: '🔁' },
+      { name: '.gitignore', language: 'plaintext', icon: '🙈' },
     ];
   }
   if (moduleNum === 17) {
@@ -1892,6 +1900,123 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
       },
     ],
   },
+  18: {
+    businessTask:
+      'Pune suita ta Playwright pe pilot automat. În playwright.yml (în repo: .github/workflows/playwright.yml) scrii pipeline-ul GitHub Actions care rulează testele la fiecare push și pull request pe main și la cerere: drepturi minime, Linux cu limită de timp, Node.js cu cache, instalare exactă (npm ci), Chromium, parola din GitHub Secrets și raportul HTML salvat ca artefact. În .gitignore alegi ce nu intră în Git (dependențe, rezultate, sesiunea de login, .env) fără să ascunzi ce are nevoie pipeline-ul. Evaluare statică: 15 reguli, iar prima citește YAML-ul la fel ca GitHub.',
+    businessTask_en:
+      'Put your Playwright suite on autopilot. In playwright.yml (in the repo: .github/workflows/playwright.yml) you write the GitHub Actions pipeline that runs the tests on every push and pull request to main and on demand: least privilege, Linux with a time limit, Node.js with a cache, an exact install (npm ci), Chromium, the password from GitHub Secrets and the HTML report saved as an artifact. In .gitignore you choose what stays out of Git (dependencies, results, the login session, .env) without hiding what the pipeline needs. Static grading: 15 rules, and the first one reads the YAML the way GitHub does.',
+    notes:
+      'Platforma nu rulează workflow-ul: îl citește ca YAML (regula 1 îți arată linia și coloana unei greșeli de indentare) și verifică regulile. Indentarea se face doar cu spații, 2 pe nivel, iar fiecare pas începe cu „- ”. Comentariile (#) nu contează la evaluare. În proiectul tău: pune fișierul în .github/workflows/playwright.yml, creează secretul TT_PASSWORD (Settings → Secrets and variables → Actions → New repository secret), urmărește rularea în tab-ul Actions și descarcă raportul din Artifacts. Șterge toate TODO-urile înainte de Submit.',
+    notes_en:
+      'The platform does not run the workflow: it reads it as YAML (rule 1 shows you the line and column of an indentation mistake) and checks the rules. Indent with spaces only, 2 per level, and start every step with "- ". Comments (#) do not count in grading. In your project: put the file in .github/workflows/playwright.yml, create the TT_PASSWORD secret (Settings → Secrets and variables → Actions → New repository secret), follow the run in the Actions tab and download the report from Artifacts. Delete all TODO comments before Submit.',
+    criteria: [
+      {
+        file: 'playwright.yml',
+        title: '1. YAML valid: name, on și jobs la primul nivel, job-uri cu runs-on și o listă de pași',
+        title_en: '1. Valid YAML: name, on and jobs at the top level, jobs with runs-on and a list of steps',
+        detail: 'Fișierul trebuie să fie YAML valid, cu name:, on: și jobs: la primul nivel; fiecare job are runs-on: și steps: (o listă, fiecare pas începe cu „- ”).',
+        detail_en: 'The file must be valid YAML with name:, on: and jobs: at the top level; every job has runs-on: and steps: (a list, every step starts with "- ").',
+      },
+      {
+        file: 'playwright.yml',
+        title: '2. Declanșatori: push și pull_request, doar pe branch-ul main',
+        title_en: '2. Triggers: push and pull_request, on the main branch only',
+        detail: 'Sub on: scrie push: și pull_request:, fiecare cu branches: [main] (indentat sub el).',
+        detail_en: 'Under on: write push: and pull_request:, each with branches: [main] (indented under it).',
+      },
+      {
+        file: 'playwright.yml',
+        title: '3. Pornire manuală: workflow_dispatch sub on:',
+        title_en: '3. Manual start: workflow_dispatch under on:',
+        detail: 'Adaugă sub on: declanșatorul workflow_dispatch: – îți dă butonul „Run workflow” în tab-ul Actions.',
+        detail_en: 'Add the workflow_dispatch: trigger under on: – it gives you the "Run workflow" button in the Actions tab.',
+      },
+      {
+        file: 'playwright.yml',
+        title: '4. Drepturi minime: permissions: contents: read',
+        title_en: '4. Least privilege: permissions: contents: read',
+        detail: 'Dă token-ului workflow-ului doar drept de citire: permissions: (la primul nivel sau în job), cu contents: read indentat sub el.',
+        detail_en: 'Give the workflow token read access only: permissions: (at the top level or in the job), with contents: read indented under it.',
+      },
+      {
+        file: 'playwright.yml',
+        title: '5. Job pe ubuntu-latest, cu timeout-minutes de cel mult 60',
+        title_en: '5. A job on ubuntu-latest, with timeout-minutes of at most 60',
+        detail: 'În job scrie runs-on: ubuntu-latest și o limită de timp: timeout-minutes: 30 (cel mult 60).',
+        detail_en: 'In the job write runs-on: ubuntu-latest and a time limit: timeout-minutes: 30 (at most 60).',
+      },
+      {
+        file: 'playwright.yml',
+        title: '6. Codul descărcat cu actions/checkout, versiune fixă (v4 sau mai nouă)',
+        title_en: '6. The code checked out with actions/checkout, a fixed version (v4 or newer)',
+        detail: 'Primul pas descarcă codul repo-ului: - uses: actions/checkout@v7 (fără el, runner-ul pornește gol).',
+        detail_en: 'The first step checks out the repo: - uses: actions/checkout@v7 (without it the runner starts empty).',
+      },
+      {
+        file: 'playwright.yml',
+        title: '7. Node.js 22+ cu cache npm: actions/setup-node, node-version și cache: npm',
+        title_en: '7. Node.js 22+ with the npm cache: actions/setup-node, node-version and cache: npm',
+        detail: 'Instalează Node.js: - uses: actions/setup-node@v7, cu with: node-version: 22 și cache: npm.',
+        detail_en: 'Install Node.js: - uses: actions/setup-node@v7, with with: node-version: 22 and cache: npm.',
+      },
+      {
+        file: 'playwright.yml',
+        title: '8. Instalare reproductibilă: npm ci și npx playwright install --with-deps',
+        title_en: '8. Reproducible install: npm ci and npx playwright install --with-deps',
+        detail: 'Instalează dependențele exacte cu run: npm ci, apoi browserul cu bibliotecile de sistem: run: npx playwright install --with-deps chromium.',
+        detail_en: 'Install the exact dependencies with run: npm ci, then the browser with its system libraries: run: npx playwright install --with-deps chromium.',
+      },
+      {
+        file: 'playwright.yml',
+        title: '9. Testele rulează: npx playwright test',
+        title_en: '9. The tests run: npx playwright test',
+        detail: 'Adaugă pasul care rulează testele: - name: Rulează testele, cu run: npx playwright test.',
+        detail_en: 'Add the step that runs the tests: - name: Rulează testele, with run: npx playwright test.',
+      },
+      {
+        file: 'playwright.yml',
+        title: '10. Parola din GitHub Secrets, dată testelor prin env:',
+        title_en: '10. The password from GitHub Secrets, passed to the tests through env:',
+        detail: 'Dă testelor parola contului de test dintr-un secret, prin env: (la pasul de teste sau la job): TT_PASSWORD: ${{ secrets.TT_PASSWORD }}. În auth.setup.ts o citești cu process.env.TT_PASSWORD.',
+        detail_en: 'Pass the test account password to the tests from a secret, through env: (on the test step or the job): TT_PASSWORD: ${{ secrets.TT_PASSWORD }}. In auth.setup.ts you read it with process.env.TT_PASSWORD.',
+      },
+      {
+        file: 'playwright.yml',
+        title: '11. Raportul HTML salvat: upload-artifact, if: ${{ !cancelled() }}, path: playwright-report/ și retention-days',
+        title_en: '11. The HTML report saved: upload-artifact, if: ${{ !cancelled() }}, path: playwright-report/ and retention-days',
+        detail: 'Ultimul pas salvează raportul: - uses: actions/upload-artifact@v7, cu if: ${{ !cancelled() }} și with: name: playwright-report, path: playwright-report/, retention-days: 14.',
+        detail_en: 'The last step saves the report: - uses: actions/upload-artifact@v7, with if: ${{ !cancelled() }} and with: name: playwright-report, path: playwright-report/, retention-days: 14.',
+      },
+      {
+        file: 'playwright.yml',
+        title: '12. Fără parole în fișier, erori ascunse, pași dezactivați sau drepturi în plus',
+        title_en: '12. No passwords in the file, hidden failures, disabled steps or extra permissions',
+        detail: 'Elimină parolele scrise în fișier, continue-on-error / || true, pașii cu if: false, drepturile de scriere, acțiunile @main și rularea --headed / --ui / --debug.',
+        detail_en: 'Remove passwords written in the file, continue-on-error / || true, steps with if: false, write permissions, @main actions and --headed / --ui / --debug runs.',
+      },
+      {
+        file: '.gitignore',
+        title: '13. Ignoră node_modules/, test-results/ și playwright-report/',
+        title_en: '13. Ignore node_modules/, test-results/ and playwright-report/',
+        detail: 'Scrie câte o linie pentru ce se refă la fiecare instalare sau rulare: node_modules/, /test-results/ și /playwright-report/.',
+        detail_en: 'Write one line for each thing that is rebuilt on every install or run: node_modules/, /test-results/ and /playwright-report/.',
+      },
+      {
+        file: '.gitignore',
+        title: '14. Ignoră sesiunea salvată (playwright/.auth/) și fișierul .env',
+        title_en: '14. Ignore the saved session (playwright/.auth/) and the .env file',
+        detail: 'Ignoră sesiunea salvată de auth.setup.ts în Sesiunea 15 (/playwright/.auth/) și fișierul cu variabile locale (.env).',
+        detail_en: 'Ignore the session auth.setup.ts saved in Session 15 (/playwright/.auth/) and the local variables file (.env).',
+      },
+      {
+        file: '.gitignore',
+        title: '15. Nu ignoră ce are nevoie CI-ul: package-lock.json, testele, configurația și .github/',
+        title_en: '15. Do not ignore what CI needs: package-lock.json, the tests, the config and .github/',
+        detail: 'Șterge liniile care ignoră package-lock.json / package.json, testele, playwright.config.ts, .github/ sau totul (*).',
+        detail_en: 'Delete the lines that ignore package-lock.json / package.json, the tests, playwright.config.ts, .github/ or everything (*).',
+      },
+    ],
+  },
 };
 
 export function getAssignmentCurriculumTask(
@@ -3049,6 +3174,45 @@ test.describe('Task Tracker – un singur task, scris de mână', () => {
   // TODO 12: testele primesc { tracker } din fixture – fără setup sau date scrise de mână.
 });`;
 
+const STARTER_WORKFLOW_S18 = `# Sesiunea 18 – Git & GitHub Actions: pipeline-ul CI al proiectului tău Playwright.
+# În repo, fișierul stă în .github/workflows/playwright.yml – GitHub îl găsește singur acolo.
+# YAML: indentarea se face DOAR cu spații (2 pe nivel), niciodată cu Tab. După „:” urmează un spațiu.
+# Completează TODO-urile 1–12. Șterge toate TODO-urile înainte de Submit!
+
+# TODO 1: dă un nume workflow-ului (apare în tab-ul Actions): name: ...
+
+on: push
+# TODO 2: forma lungă – push și pull_request, fiecare doar pe branch-ul main (branches: [main])
+# TODO 3: permite și pornirea manuală, din tab-ul Actions
+
+# TODO 4: GITHUB_TOKEN primește doar drept de citire (permissions)
+
+jobs:
+  test:
+    runs-on: windows-latest
+    # TODO 5: mașina Linux ubuntu-latest și o limită de timp de cel mult 60 de minute
+    steps:
+      # TODO 6: descarcă codul repo-ului (actions/checkout, cu versiune fixă)
+      # TODO 7: Node.js 22 cu cache pentru npm (actions/setup-node)
+      - name: Instalează dependențele
+        run: npm install
+      # TODO 8: dependențele exacte din package-lock.json, apoi Chromium cu bibliotecile de sistem
+      # TODO 9: rulează testele Playwright
+      # TODO 10: parola contului de test vine dintr-un secret, prin env: (TT_PASSWORD)
+      # TODO 11: salvează raportul HTML ca artefact, și atunci când testele pică
+      # TODO 12: fără parole în fișier, erori ascunse (continue-on-error, || true) sau drepturi în plus`;
+
+const STARTER_GITIGNORE_S18 = `# Sesiunea 18 – ce NU intră în Git (.gitignore, în rădăcina proiectului).
+# Un șablon pe linie: folder/ = tot folderul, /x = doar din rădăcină, # = comentariu.
+# Completează TODO-urile 13–15. Șterge toate TODO-urile înainte de Submit!
+
+# TODO 13: dependențele instalate și cele două foldere cu rezultatele rulărilor
+
+# TODO 14: sesiunea salvată în Sesiunea 15 și fișierul cu variabile locale
+
+# TODO 15: NU ignora package-lock.json, testele, configurația sau .github/ – pipeline-ul are nevoie de ele
+package-lock.json`;
+
 const STARTER_PW_CONFIG_S17 = `// Sesiunea 17 – Raportare & Debugging: configurația proiectului tău (playwright.config.ts).
 // Platforma verifică acest fișier doar static; testele rulează cu configurația platformei.
 // Completează TODO-urile 1–5. Șterge toate TODO-urile înainte de Submit!
@@ -3271,6 +3435,10 @@ export function parseInitialFiles(
       initial['task-tracker-data.spec.ts'] = STARTER_DATA_SPEC_S14;
     } else if (f.name === 'task-tracker-pom.spec.ts') {
       initial['task-tracker-pom.spec.ts'] = STARTER_POM_SPEC_S13;
+    } else if (f.name === 'playwright.yml') {
+      initial['playwright.yml'] = STARTER_WORKFLOW_S18;
+    } else if (f.name === '.gitignore') {
+      initial['.gitignore'] = STARTER_GITIGNORE_S18;
     } else if (f.name === 'task-tracker-debug.spec.ts') {
       initial['task-tracker-debug.spec.ts'] = STARTER_DEBUG_SPEC_S17;
     } else if (f.name === 'task-tracker-mocking.spec.ts') {

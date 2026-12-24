@@ -1,4 +1,5 @@
 import * as cheerio from 'cheerio';
+import { load as loadYaml } from 'js-yaml';
 
 export interface FeedbackItem {
   check: string;
@@ -62,6 +63,8 @@ export interface ValidationRule {
   successMessage?: string;
   successMessage_en?: string;
   diagnostics?: RuleDiagnostic[];
+  /** `yamlWorkflow` rules: top-level keys the document must have (e.g. ['name', 'on', 'jobs']). */
+  requiredKeys?: string[];
 }
 
 export function parseSubmissionFiles(body: Record<string, unknown>): ParsedSubmissionFiles {
@@ -123,8 +126,51 @@ export function parseSubmissionFiles(body: Record<string, unknown>): ParsedSubmi
 const JS_COMMENT_OR_STRING =
   /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\[\s\S]|[^`\\])*`|\/\*[\s\S]*?\*\/|(?<![:\\])\/\/[^\r\n]*/g;
 
+/**
+ * Removes YAML comments: a '#' at the start of a line or after a space or tab, outside quoted
+ * strings. Lines keep their place (a full-line comment becomes an empty line), so line-based rules
+ * and indentation still work (M18).
+ */
+export function stripYamlComments(code: string): string {
+  return code
+    .split('\n')
+    .map((line) => {
+      let quote: string | null = null;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (quote) {
+          if (quote === '"' && ch === '\\') {
+            i++;
+            continue;
+          }
+          if (ch === quote) {
+            if (quote === "'" && line[i + 1] === "'") {
+              i++;
+              continue;
+            }
+            quote = null;
+          }
+          continue;
+        }
+        if (ch === '#' && (i === 0 || line[i - 1] === ' ' || line[i - 1] === '\t')) {
+          return line.slice(0, i).replace(/[ \t]+$/, '') + (line.endsWith('\r') ? '\r' : '');
+        }
+        if ((ch === '"' || ch === "'") && (i === 0 || /[\s:[{,-]/.test(line[i - 1]))) quote = ch;
+      }
+      return line;
+    })
+    .join('\n');
+}
+
 export function stripCodeComments(code: string, fileName?: string): string {
   if (!code) return '';
+  if (fileName?.endsWith('.yml') || fileName?.endsWith('.yaml')) {
+    return stripYamlComments(code);
+  }
+  if (fileName === '.gitignore' || fileName?.endsWith('/.gitignore')) {
+    // In .gitignore only a '#' in the first column starts a comment
+    return code.replace(/^#[^\n]*/gm, '');
+  }
   if (fileName?.endsWith('.css')) {
     return code.replace(/\/\*[\s\S]*?\*\//g, '');
   }
@@ -135,6 +181,117 @@ export function stripCodeComments(code: string, fileName?: string): string {
     return code.replace(/<!--[\s\S]*?-->/g, '');
   }
   return code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '');
+}
+
+export interface WorkflowYamlCheck {
+  ok: boolean;
+  message?: string;
+  message_en?: string;
+}
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/**
+ * `yamlWorkflow` rules (M18): the file must parse as YAML (js-yaml, YAML 1.2 core schema, so `on`
+ * stays a string key), have the required top-level keys, and every job must have runs-on and a
+ * non-empty list of steps, each with uses: or run:. Regex rules cannot see indentation mistakes;
+ * this check does. Only the top level, the jobs and their steps are read, so YAML aliases are never
+ * expanded.
+ */
+export function checkWorkflowYaml(code: string, requiredKeys: string[] = []): WorkflowYamlCheck {
+  const fail = (message: string, message_en: string): WorkflowYamlCheck => ({ ok: false, message, message_en });
+  if (!code || !code.trim()) {
+    return fail('Fișierul este gol – scrie aici workflow-ul.', 'The file is empty – write your workflow here.');
+  }
+  const lines = code.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    if (/^[ ]*\t/.test(lines[i])) {
+      return fail(
+        `Linia ${i + 1}: indentare cu Tab. În YAML indentarea se face doar cu spații (2 pe nivel).`,
+        `Line ${i + 1}: indented with a Tab. YAML indentation uses spaces only (2 per level).`
+      );
+    }
+  }
+  let doc: unknown;
+  try {
+    doc = loadYaml(code);
+  } catch (e) {
+    const err = e as { reason?: string; mark?: { line?: number; column?: number } };
+    const line = typeof err?.mark?.line === 'number' ? err.mark.line + 1 : null;
+    const col = typeof err?.mark?.column === 'number' ? err.mark.column + 1 : null;
+    const reason = err?.reason || 'invalid YAML';
+    if (/unknown tag/.test(reason)) {
+      const at = line ? `Linia ${line}` : 'Fișierul';
+      const atEn = line ? `Line ${line}` : 'The file';
+      return fail(
+        `${at}: în YAML, „!” la începutul unei valori este un tag. Scrie expresia în \${{ }}: if: \${{ !cancelled() }}.`,
+        `${atEn}: in YAML, "!" at the start of a value is a tag. Wrap the expression in \${{ }}: if: \${{ !cancelled() }}.`
+      );
+    }
+    const where = line ? `Linia ${line}, coloana ${col}` : 'Fișierul';
+    const whereEn = line ? `Line ${line}, column ${col}` : 'The file';
+    return fail(
+      `${where}: YAML-ul nu se poate citi (${reason}). Verifică indentarea (spații, aliniate pe niveluri) și „cheie: valoare” cu spațiu după două puncte.`,
+      `${whereEn}: the YAML cannot be read (${reason}). Check the indentation (spaces, aligned by level) and "key: value" with a space after the colon.`
+    );
+  }
+  if (!isPlainObject(doc)) {
+    return fail(
+      'Fișierul nu este un workflow: la primul nivel trebuie chei (name:, on:, jobs:).',
+      'The file is not a workflow: the top level must hold keys (name:, on:, jobs:).'
+    );
+  }
+  const missing = requiredKeys.filter((key) => !(key in doc));
+  if (missing.length > 0) {
+    const list = missing.map((key) => `${key}:`).join(', ');
+    return fail(`Lipsește la primul nivel (fără spații în față): ${list}.`, `Missing at the top level (no leading spaces): ${list}.`);
+  }
+  if (requiredKeys.includes('name') && (typeof doc.name !== 'string' || !doc.name.trim())) {
+    return fail(
+      'name: nu are valoare – scrie numele workflow-ului, de ex. name: Playwright Tests.',
+      'name: has no value – write the workflow name, e.g. name: Playwright Tests.'
+    );
+  }
+  if ('jobs' in doc) {
+    const jobs = doc.jobs;
+    if (!isPlainObject(jobs) || Object.keys(jobs).length === 0) {
+      return fail(
+        'jobs: trebuie să conțină cel puțin un job, indentat sub el (ex: „  test:”).',
+        'jobs: must contain at least one job, indented under it (e.g. "  test:").'
+      );
+    }
+    for (const [name, job] of Object.entries(jobs)) {
+      if (!isPlainObject(job)) {
+        return fail(
+          `Job-ul „${name}” e gol: cheile lui (runs-on:, steps:) trebuie indentate sub el.`,
+          `The "${name}" job is empty: its keys (runs-on:, steps:) must be indented under it.`
+        );
+      }
+      // A job that calls a reusable workflow has no runs-on or steps of its own
+      if (typeof job.uses === 'string') continue;
+      if (!('runs-on' in job)) {
+        return fail(`Job-ul „${name}” nu are runs-on: (mașina pe care rulează).`, `The "${name}" job has no runs-on: (the machine it runs on).`);
+      }
+      const steps = job.steps;
+      if (!Array.isArray(steps) || steps.length === 0) {
+        return fail(
+          `În job-ul „${name}”, steps: trebuie să fie o listă: fiecare pas începe cu „- ” (liniuță și spațiu).`,
+          `In the "${name}" job, steps: must be a list: every step starts with "- " (dash and space).`
+        );
+      }
+      for (let i = 0; i < steps.length; i++) {
+        const step = steps[i];
+        if (!isPlainObject(step) || (typeof step.uses !== 'string' && typeof step.run !== 'string')) {
+          return fail(
+            `Job-ul „${name}”, pasul ${i + 1}: fiecare pas are uses: (o acțiune) sau run: (o comandă), indentate sub aceeași liniuță.`,
+            `Job "${name}", step ${i + 1}: every step has uses: (an action) or run: (a command), indented under the same dash.`
+          );
+        }
+      }
+    }
+  }
+  return { ok: true };
 }
 
 export interface StaticEvaluationResult {
@@ -263,7 +420,16 @@ export function evaluateStaticRules({
                     : '')
             : htmlCode;
 
-          if (checkType === 'regex' || r.type === 'regex') {
+          if (checkType === 'yamlWorkflow') {
+            const yamlCheck = checkWorkflowYaml(targetCode, Array.isArray(r.requiredKeys) ? r.requiredKeys : []);
+            passed = yamlCheck.ok;
+            checkName = checkName || (isEn ? 'Valid YAML workflow' : 'Workflow YAML valid');
+            msg = passed
+              ? passMsg
+              : (isEn ? yamlCheck.message_en : yamlCheck.message) ||
+                failMsg ||
+                (isEn ? 'The YAML file is not valid.' : 'Fișierul YAML nu este valid.');
+          } else if (checkType === 'regex' || r.type === 'regex') {
             const pattern = r.pattern || r.value || '';
             const regex = new RegExp(pattern, 'i');
 
