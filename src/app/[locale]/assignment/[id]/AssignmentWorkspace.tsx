@@ -1876,7 +1876,7 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
         title: '9. Verificări care se explică: cel puțin 2 expect(..., \'mesaj\')',
         title_en: '9. Self-explaining checks: at least 2 expect(..., \'message\')',
         detail: 'Dă un mesaj cel puțin la 2 verificări, ca al doilea argument: await expect(rand, \'task-ul nou apare în listă\').toBeVisible(); – în raport vezi direct ce a picat.',
-        detail_en: 'Give at least 2 checks a message, as the second argument: await expect(rand, \'task-ul nou apare în listă\').toBeVisible(); – in the report you see straight away what failed.',
+        detail_en: 'Give at least 2 checks a message, as the second argument: await expect(row, \'the new task appears in the list\').toBeVisible(); – in the report you see straight away what failed.',
       },
       {
         file: 'task-tracker-debug.spec.ts',
@@ -1972,7 +1972,7 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
         title: '7. Node.js 22+ cu cache npm: actions/setup-node, node-version și cache: npm',
         title_en: '7. Node.js 22+ with the npm cache: actions/setup-node, node-version and cache: npm',
         detail: 'Instalează Node.js: - uses: actions/setup-node@v7, cu with: node-version: 22 și cache: npm.',
-        detail_en: 'Install Node.js: - uses: actions/setup-node@v7, with with: node-version: 22 and cache: npm.',
+        detail_en: 'Install Node.js: - uses: actions/setup-node@v7, with the with: key containing node-version: 22 and cache: npm.',
       },
       {
         file: 'playwright.yml',
@@ -2117,7 +2117,7 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
         title: '11. Etapa de raport: merge-reports așteaptă test (needs, if: !cancelled()) și descarcă toate blob-report-*',
         title_en: '11. The report stage: merge-reports waits for test (needs, if: !cancelled()) and downloads every blob-report-*',
         detail: 'Adaugă job-ul merge-reports: cu needs: test, if: ${{ !cancelled() }} și pasul - uses: actions/download-artifact@v8, cu with: path: all-blob-reports, pattern: blob-report-* și merge-multiple: true.',
-        detail_en: 'Add the merge-reports: job with needs: test, if: ${{ !cancelled() }} and the step - uses: actions/download-artifact@v8, with with: path: all-blob-reports, pattern: blob-report-* and merge-multiple: true.',
+        detail_en: 'Add the merge-reports: job with needs: test, if: ${{ !cancelled() }} and the step - uses: actions/download-artifact@v8, with the with: key containing path: all-blob-reports, pattern: blob-report-* and merge-multiple: true.',
       },
       {
         file: 'playwright.yml',
@@ -2276,7 +2276,7 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
         title: '14. Verificări care se explică singure: cel puțin 2 expect(..., \'mesaj\')',
         title_en: '14. Self-explaining checks: at least 2 expect(..., \'message\')',
         detail: 'Dă un mesaj cel puțin la 2 verificări, ca al doilea argument: await expect(rand, \'task-ul nou apare în listă\').toBeVisible(); – în raport vezi direct ce a picat.',
-        detail_en: 'Give at least 2 checks a message, as the second argument: await expect(rand, \'task-ul nou apare în listă\').toBeVisible(); – in the report you see straight away what failed.',
+        detail_en: 'Give at least 2 checks a message, as the second argument: await expect(row, \'the new task appears in the list\').toBeVisible(); – in the report you see straight away what failed.',
       },
       {
         file: 'task-tracker-final.spec.ts',
@@ -3538,7 +3538,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # Containerul oficial (TODO 6) are deja browserele instalate: nu mai e nevoie de npx playwright install.
       # TODO 9: fiecare shard rulează partea lui și scrie un raport blob
       - run: npx playwright test
       # TODO 10: salvează raportul blob al fiecărui shard, cu nume unic, și când testele pică
@@ -3621,7 +3621,7 @@ const STARTER_README_S20 = `<!-- Sesiunea 20 – Demo Day: README.md, prima pagi
 Proiectul meu final: teste E2E pentru Task Tracker.
 
 ## Cum rulezi testele
-<!-- TODO 19: comenzile npm ci, npx playwright install și npx playwright test, într-un bloc \`\`\`bash -->
+<!-- TODO 19: comenzile npm ci, npx playwright install --with-deps chromium și npx playwright test, într-un bloc \`\`\`bash -->
 
 ## Structura proiectului
 <!-- TODO 20: unde stau TaskTrackerPage.ts, fixtures.ts, task-tracker-final.spec.ts și .github/workflows/playwright.yml -->`;
