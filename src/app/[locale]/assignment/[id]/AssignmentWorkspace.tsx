@@ -324,6 +324,12 @@ export function getModuleFiles(moduleNum: number, validationType: string): Proje
       { name: 'task-tracker-data.spec.ts', language: 'typescript', icon: '🎭' },
     ];
   }
+  if (moduleNum === 19) {
+    return [
+      { name: 'playwright.yml', language: 'yaml', icon: '🔁' },
+      { name: 'task-tracker-ci.spec.ts', language: 'typescript', icon: '🎭' },
+    ];
+  }
   if (moduleNum === 18) {
     return [
       { name: 'playwright.yml', language: 'yaml', icon: '🔁' },
@@ -2017,6 +2023,144 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
       },
     ],
   },
+  19: {
+    businessTask:
+      'Pune pipeline-ul din Sesiunea 18 la lucru în etape. În playwright.yml: un push nou oprește rularea veche (concurrency), job-ul smoke rulează întâi testele @smoke, apoi job-ul test împarte suita pe shard-uri, în containerul oficial Playwright, iar merge-reports unește rapoartele blob într-un singur raport HTML. În task-tracker-ci.spec.ts scrii testele pe care le rulează pipeline-ul: independente (în paralel), cu pop-up-ul închis automat și etichetate @smoke / @regression. Evaluare în două etape: 18 reguli statice pe cele 2 fișiere, apoi testele rulează în Chromium headless (minimum 3 teste trecute).',
+    businessTask_en:
+      'Put the Session 18 pipeline to work in stages. In playwright.yml: a new push stops the old run (concurrency), the smoke job runs the @smoke tests first, then the test job splits the suite across shards, in the official Playwright container, and merge-reports merges the blob reports into one HTML report. In task-tracker-ci.spec.ts you write the tests the pipeline runs: independent (in parallel), with the pop-up closed automatically and tagged @smoke / @regression. Two-stage grading: 18 static rules on the 2 files, then the tests run in headless Chromium (at least 3 passing tests).',
+    notes:
+      'Platforma nu rulează workflow-ul: îl citește ca YAML și verifică regulile (job-urile au nume fixe: smoke, test, merge-reports). Testele din task-tracker-ci.spec.ts rulează în Chromium cu configurația platformei. În proiectul tău: imaginea containerului are aceeași versiune ca @playwright/test din package-lock.json (ex. v1.66.1-noble), iar după rulare descarci raportul unit din Artifacts (playwright-report). Comentariile (#, //) nu contează la evaluare. Șterge toate TODO-urile înainte de Submit.',
+    notes_en:
+      'The platform does not run the workflow: it reads it as YAML and checks the rules (the jobs have fixed names: smoke, test, merge-reports). The tests in task-tracker-ci.spec.ts run in Chromium with the platform configuration. In your project: the container image has the same version as @playwright/test in package-lock.json (e.g. v1.66.1-noble), and after the run you download the merged report from Artifacts (playwright-report). Comments (#, //) do not count in grading. Delete all TODO comments before Submit.',
+    criteria: [
+      {
+        file: 'playwright.yml',
+        title: '1. YAML valid: name, on și jobs la primul nivel, job-uri cu runs-on și o listă de pași',
+        title_en: '1. Valid YAML: name, on and jobs at the top level, jobs with runs-on and a list of steps',
+        detail: 'Fișierul trebuie să fie YAML valid, cu name:, on: și jobs: la primul nivel; fiecare job are runs-on: și steps: (o listă, fiecare pas începe cu „- ”).',
+        detail_en: 'The file must be valid YAML with name:, on: and jobs: at the top level; every job has runs-on: and steps: (a list, every step starts with "- ").',
+      },
+      {
+        file: 'playwright.yml',
+        title: '2. Declanșatori: push și pull_request, doar pe branch-ul main',
+        title_en: '2. Triggers: push and pull_request, on the main branch only',
+        detail: 'Sub on: scrie push: și pull_request:, fiecare cu branches: [main] (indentat sub el).',
+        detail_en: 'Under on: write push: and pull_request:, each with branches: [main] (indented under it).',
+      },
+      {
+        file: 'playwright.yml',
+        title: '3. Drepturi minime: permissions: contents: read',
+        title_en: '3. Least privilege: permissions: contents: read',
+        detail: 'Dă token-ului workflow-ului doar drept de citire: permissions: (la primul nivel sau în job), cu contents: read indentat sub el.',
+        detail_en: 'Give the workflow token read access only: permissions: (at the top level or in the job), with contents: read indented under it.',
+      },
+      {
+        file: 'playwright.yml',
+        title: '4. Un push nou oprește rularea veche: concurrency cu group pe branch și cancel-in-progress: true',
+        title_en: '4. A new push stops the old run: concurrency with a per-branch group and cancel-in-progress: true',
+        detail: 'La primul nivel (fără spații în față) adaugă concurrency:, cu group: ${{ github.workflow }}-${{ github.ref }} și cancel-in-progress: true indentate sub el.',
+        detail_en: 'At the top level (no leading spaces) add concurrency:, with group: ${{ github.workflow }}-${{ github.ref }} and cancel-in-progress: true indented under it.',
+      },
+      {
+        file: 'playwright.yml',
+        title: '5. Etapa smoke: job-ul smoke rulează doar testele @smoke (--grep @smoke)',
+        title_en: '5. The smoke stage: the smoke job runs only the @smoke tests (--grep @smoke)',
+        detail: 'Sub jobs: adaugă job-ul smoke: (cu runs-on, container și pașii de pregătire), al cărui pas de teste rulează run: npx playwright test --grep @smoke.',
+        detail_en: 'Under jobs: add the smoke: job (with runs-on, container and the setup steps), whose test step runs run: npx playwright test --grep @smoke.',
+      },
+      {
+        file: 'playwright.yml',
+        title: '6. Containerul oficial Playwright, cu versiune fixă, pentru job-urile smoke și test',
+        title_en: '6. The official Playwright container, with a fixed version, for the smoke and test jobs',
+        detail: 'În job-urile smoke și test adaugă container: cu image: mcr.microsoft.com/playwright:v1.66.1-noble (aceeași versiune ca @playwright/test din package-lock.json).',
+        detail_en: 'In the smoke and test jobs add container: with image: mcr.microsoft.com/playwright:v1.66.1-noble (the same version as @playwright/test in package-lock.json).',
+      },
+      {
+        file: 'playwright.yml',
+        title: '7. Fiecare job își pregătește proiectul: checkout v4+, setup-node v4+ cu Node.js 22+ și npm ci',
+        title_en: '7. Every job prepares the project: checkout v4+, setup-node v4+ with Node.js 22+ and npm ci',
+        detail: 'Fiecare job pornește pe o mașină goală: în smoke, test și merge-reports pune pașii - uses: actions/checkout@v7, - uses: actions/setup-node@v7 (with: node-version: 22) și - run: npm ci.',
+        detail_en: 'Every job starts on an empty machine: in smoke, test and merge-reports add the steps - uses: actions/checkout@v7, - uses: actions/setup-node@v7 (with: node-version: 22) and - run: npm ci.',
+      },
+      {
+        file: 'playwright.yml',
+        title: '8. Etapa de teste: job-ul test pornește după smoke, cu matrice de shard-uri și fail-fast: false',
+        title_en: '8. The test stage: the test job starts after smoke, with a shard matrix and fail-fast: false',
+        detail: 'În job-ul test scrie needs: smoke și strategy: cu fail-fast: false și matrix: shardIndex: [1, 2, 3, 4], shardTotal: [4] (între 2 și 8 shard-uri; shardIndex numără de la 1 până la shardTotal).',
+        detail_en: 'In the test job write needs: smoke and strategy: with fail-fast: false and matrix: shardIndex: [1, 2, 3, 4], shardTotal: [4] (between 2 and 8 shards; shardIndex counts from 1 up to shardTotal).',
+      },
+      {
+        file: 'playwright.yml',
+        title: '9. Fiecare shard rulează partea lui: --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --reporter=blob',
+        title_en: '9. Every shard runs its own part: --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --reporter=blob',
+        detail: 'În job-ul test, pasul de teste: run: npx playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --reporter=blob',
+        detail_en: 'In the test job, the test step: run: npx playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --reporter=blob',
+      },
+      {
+        file: 'playwright.yml',
+        title: '10. Raportul blob al fiecărui shard salvat: upload-artifact, if: ${{ !cancelled() }}, nume unic blob-report-${{ matrix.shardIndex }}',
+        title_en: '10. Every shard\'s blob report saved: upload-artifact, if: ${{ !cancelled() }}, a unique name blob-report-${{ matrix.shardIndex }}',
+        detail: 'Ultimul pas din job-ul test: - uses: actions/upload-artifact@v7, cu if: ${{ !cancelled() }} și with: name: blob-report-${{ matrix.shardIndex }}, path: blob-report/, retention-days: 1.',
+        detail_en: 'The last step of the test job: - uses: actions/upload-artifact@v7, with if: ${{ !cancelled() }} and with: name: blob-report-${{ matrix.shardIndex }}, path: blob-report/, retention-days: 1.',
+      },
+      {
+        file: 'playwright.yml',
+        title: '11. Etapa de raport: merge-reports așteaptă test (needs, if: !cancelled()) și descarcă toate blob-report-*',
+        title_en: '11. The report stage: merge-reports waits for test (needs, if: !cancelled()) and downloads every blob-report-*',
+        detail: 'Adaugă job-ul merge-reports: cu needs: test, if: ${{ !cancelled() }} și pasul - uses: actions/download-artifact@v8, cu with: path: all-blob-reports, pattern: blob-report-* și merge-multiple: true.',
+        detail_en: 'Add the merge-reports: job with needs: test, if: ${{ !cancelled() }} and the step - uses: actions/download-artifact@v8, with with: path: all-blob-reports, pattern: blob-report-* and merge-multiple: true.',
+      },
+      {
+        file: 'playwright.yml',
+        title: '12. Un singur raport HTML: npx playwright merge-reports --reporter html, salvat ca artefact playwright-report',
+        title_en: '12. One HTML report: npx playwright merge-reports --reporter html, saved as the playwright-report artifact',
+        detail: 'În merge-reports: run: npx playwright merge-reports --reporter html ./all-blob-reports, apoi - uses: actions/upload-artifact@v7 cu name: playwright-report, path: playwright-report/ și retention-days: 14.',
+        detail_en: 'In merge-reports: run: npx playwright merge-reports --reporter html ./all-blob-reports, then - uses: actions/upload-artifact@v7 with name: playwright-report, path: playwright-report/ and retention-days: 14.',
+      },
+      {
+        file: 'playwright.yml',
+        title: '13. Fără erori ascunse, parole în fișier, shard-uri oprite la primul eșec, imagini fără versiune sau drepturi în plus',
+        title_en: '13. No hidden failures, passwords in the file, shards stopped at the first failure, unversioned images or extra permissions',
+        detail: 'Elimină continue-on-error / || true, parolele scrise în fișier, if: false, fail-fast: true, cancel-in-progress: false, imaginea fără versiune, runs-on Windows/macOS, --only-changed / --last-failed, drepturile de scriere și acțiunile @main.',
+        detail_en: 'Remove continue-on-error / || true, passwords written in the file, if: false, fail-fast: true, cancel-in-progress: false, the unversioned image, Windows/macOS runs-on, --only-changed / --last-failed, write permissions and @main actions.',
+      },
+      {
+        file: 'task-tracker-ci.spec.ts',
+        title: '14. Teste independente: importă test și expect, iar fișierul rulează în paralel (mode: \'parallel\')',
+        title_en: '14. Independent tests: import test and expect, and the file runs in parallel (mode: \'parallel\')',
+        detail: 'Importă import { test, expect } from \'@playwright/test\'; și scrie sub importuri test.describe.configure({ mode: \'parallel\' }); – așa Playwright poate împărți testele din acest fișier pe shard-uri.',
+        detail_en: 'Import import { test, expect } from \'@playwright/test\'; and write below the imports test.describe.configure({ mode: \'parallel\' }); – this lets Playwright split the tests in this file across shards.',
+      },
+      {
+        file: 'task-tracker-ci.spec.ts',
+        title: '15. Fiecare test pornește singur: test.beforeEach închide pop-up-ul promo (addLocatorHandler) și deschide pagina',
+        title_en: '15. Every test starts on its own: test.beforeEach closes the promo pop-up (addLocatorHandler) and opens the page',
+        detail: 'În test.beforeEach înregistrează handler-ul pentru pop-up (await page.addLocatorHandler(page.getByRole(\'button\', { name: \'Nu, mulțumesc\' }), ...)) și apoi await page.goto(\'/\').',
+        detail_en: 'In test.beforeEach register the pop-up handler (await page.addLocatorHandler(page.getByRole(\'button\', { name: \'Nu, mulțumesc\' }), ...)) and then await page.goto(\'/\').',
+      },
+      {
+        file: 'task-tracker-ci.spec.ts',
+        title: '16. Etichete pentru pipeline: cel puțin 2 teste @smoke și cel puțin 1 test @regression',
+        title_en: '16. Tags for the pipeline: at least 2 @smoke tests and at least 1 @regression test',
+        detail: 'Marchează testele cu tag-uri: test(\'lista inițială are 5 task-uri\', { tag: \'@smoke\' }, async ({ page }) => { ... }); – două teste @smoke și cel puțin unul { tag: \'@regression\' }.',
+        detail_en: 'Tag the tests: test(\'lista inițială are 5 task-uri\', { tag: \'@smoke\' }, async ({ page }) => { ... }); – two @smoke tests and at least one { tag: \'@regression\' }.',
+      },
+      {
+        file: 'task-tracker-ci.spec.ts',
+        title: '17. Scenariile: lista inițială (5 task-uri), un task adăugat și un task șters (4 rămase)',
+        title_en: '17. The scenarios: the initial list (5 tasks), an added task and a deleted task (4 left)',
+        detail: 'Scrie cele trei scenarii: lista are 5 task-uri (toHaveCount(5)); adaugi un task (fill + Salvează) și îl vezi în listă; ștergi primul task (delete-btn-1 / „Șterge”) și rămân 4.',
+        detail_en: 'Write the three scenarios: the list has 5 tasks (toHaveCount(5)); you add a task (fill + Salvează) and see it in the list; you delete the first task (delete-btn-1 / "Șterge") and 4 are left.',
+      },
+      {
+        file: 'task-tracker-ci.spec.ts',
+        title: '18. Gata de CI: fără .only, pauze fixe, pause(), teste sărite, mod serial, headless: false sau verificări „fotografie”',
+        title_en: '18. CI-ready: no .only, fixed pauses, pause(), skipped tests, serial mode, headless: false or "snapshot" checks',
+        detail: 'Elimină .only, waitForTimeout / setTimeout, pause(), test.skip / fixme / fail, mode: \'serial\' / beforeAll, headless: false, retries și verificările „fotografie”.',
+        detail_en: 'Remove .only, waitForTimeout / setTimeout, pause(), test.skip / fixme / fail, mode: \'serial\' / beforeAll, headless: false, retries and the "snapshot" checks.',
+      },
+    ],
+  },
 };
 
 export function getAssignmentCurriculumTask(
@@ -3202,6 +3346,67 @@ jobs:
       # TODO 11: salvează raportul HTML ca artefact, și atunci când testele pică
       # TODO 12: fără parole în fișier, erori ascunse (continue-on-error, || true) sau drepturi în plus`;
 
+const STARTER_WORKFLOW_S19 = `# Sesiunea 19 – CI/CD: pipeline-ul care rulează suita în etape, în containere Ubuntu headless.
+# Pornești de la workflow-ul din Sesiunea 18. Job-urile au nume fixe: smoke, test și merge-reports.
+# YAML: indentarea se face DOAR cu spații (2 pe nivel). Comentariile (#) nu contează la evaluare.
+# Declanșatorii și drepturile (1–3) vin din Sesiunea 18. Completează TODO-urile 4–13. Șterge toate TODO-urile înainte de Submit!
+
+name: Playwright CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# TODO 4: un push nou pe același branch oprește rularea veche (concurrency, la primul nivel)
+
+jobs:
+  # TODO 5: job-ul smoke – rulează doar testele @smoke, înaintea celorlalte
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # TODO 6: containerul oficial Playwright, cu versiune fixă (și în smoke)
+    # TODO 8: pornește după smoke; matrice cu 4 shard-uri; un shard picat nu le oprește pe celelalte
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # TODO 9: fiecare shard rulează partea lui și scrie un raport blob
+      - run: npx playwright test
+      # TODO 10: salvează raportul blob al fiecărui shard, cu nume unic, și când testele pică
+
+  # TODO 11: job-ul merge-reports – după test, și când un shard a picat; descarcă toate rapoartele blob
+  # TODO 12: le unește într-un singur raport HTML și îl salvează ca artefact
+  # TODO 7: fiecare job are checkout, setup-node (Node.js 22) și npm ci
+  # TODO 13: fără erori ascunse, imagini fără versiune sau shard-uri oprite la primul eșec`;
+
+const STARTER_CI_SPEC_S19 = `// Sesiunea 19 – CI/CD: suita pe care pipeline-ul o rulează în etape (@smoke, apoi totul pe shard-uri).
+// Testele rulează în Chromium headless, ca pe runner-ul CI. Completează TODO-urile 14–18.
+// Șterge toate TODO-urile înainte de Submit!
+import { test, expect } from '@playwright/test';
+
+// TODO 14: testele din fișier sunt independente – rulează-le în paralel (test.describe.configure)
+
+// TODO 15: în test.beforeEach închide automat pop-up-ul promo (addLocatorHandler, „Nu, mulțumesc”) și deschide pagina
+
+// TODO 16: marchează testele: două cu { tag: '@smoke' }, cel puțin unul cu { tag: '@regression' }
+test('lista inițială are 5 task-uri', async ({ page }) => {
+  await page.goto('/');
+  // TODO 17: verifică cele 5 task-uri
+});
+
+// TODO 17: un test care adaugă un task și îl vede în listă
+// TODO 17: un test care șterge primul task (delete-btn-1) și verifică cele 4 rămase
+
+// TODO 18: fără .only, pauze fixe, pause(), test.skip, mode: 'serial' sau verificări „fotografie”`;
+
 const STARTER_GITIGNORE_S18 = `# Sesiunea 18 – ce NU intră în Git (.gitignore, în rădăcina proiectului).
 # Un șablon pe linie: folder/ = tot folderul, /x = doar din rădăcină, # = comentariu.
 # Completează TODO-urile 13–15. Șterge toate TODO-urile înainte de Submit!
@@ -3436,9 +3641,11 @@ export function parseInitialFiles(
     } else if (f.name === 'task-tracker-pom.spec.ts') {
       initial['task-tracker-pom.spec.ts'] = STARTER_POM_SPEC_S13;
     } else if (f.name === 'playwright.yml') {
-      initial['playwright.yml'] = STARTER_WORKFLOW_S18;
+      initial['playwright.yml'] = moduleNum === 19 ? STARTER_WORKFLOW_S19 : STARTER_WORKFLOW_S18;
     } else if (f.name === '.gitignore') {
       initial['.gitignore'] = STARTER_GITIGNORE_S18;
+    } else if (f.name === 'task-tracker-ci.spec.ts') {
+      initial['task-tracker-ci.spec.ts'] = STARTER_CI_SPEC_S19;
     } else if (f.name === 'task-tracker-debug.spec.ts') {
       initial['task-tracker-debug.spec.ts'] = STARTER_DEBUG_SPEC_S17;
     } else if (f.name === 'task-tracker-mocking.spec.ts') {

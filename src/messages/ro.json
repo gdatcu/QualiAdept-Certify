@@ -283,7 +283,7 @@
     "m18_title": "Sesiunea 18: Git & GitHub Actions (YAML)",
     "m18_description": "Un workflow GitHub Actions în YAML care rulează testele Playwright la push și pull request pe main, cu secrete și raportul HTML, plus un .gitignore care păstrează doar fișierele potrivite.",
     "m19_title": "Sesiunea 19: CI/CD Pipeline Execution",
-    "m19_description": "Rulează containere Ubuntu headless și validează integrarea continuă.",
+    "m19_description": "Pipeline-ul CI în etape: concurrency, job smoke cu @smoke, suita împărțită pe shard-uri în containerul oficial Playwright și un singur raport HTML unit din rapoartele blob; testele etichetate și independente rulează în Chromium.",
     "m20_title": "Sesiunea 20: Final Demo Day & Review",
     "m20_description": "Rularea suitei finale și obținerea scorului maxim pentru certificare."
   },

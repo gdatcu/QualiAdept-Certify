@@ -11,6 +11,13 @@ describe('Runner safety gate — which files are checked', () => {
     expect(checkUnsafeRunnerPatterns(code)).toEqual([]);
   });
 
+  it('skips playwright.yml, the M19 workflow the runner never writes or runs', () => {
+    expect(RUNNER_IGNORED_FILES.has('playwright.yml')).toBe(true);
+    const workflow = 'name: CI\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo "process.env is fine in YAML"\n';
+    const code = runnerSafetyCheckCode({ 'a.spec.ts': spec, 'playwright.yml': workflow }, 'a.spec.ts', spec);
+    expect(checkUnsafeRunnerPatterns(code)).toEqual([]);
+  });
+
   it('still checks helper files the runner writes (M14)', () => {
     const helper = 'export const k = process.env.SECRET;\n';
     const code = runnerSafetyCheckCode({ 'a.spec.ts': spec, 'fixtures.ts': helper }, 'a.spec.ts', spec);
