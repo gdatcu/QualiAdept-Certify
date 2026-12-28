@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
         {
           error: isEn
             ? `Payload too large: at most ${MAX_STATIC_PAYLOAD_CHARS.toLocaleString('en-US')} characters.`
-            : `Cod prea mare: maximum ${MAX_STATIC_PAYLOAD_CHARS.toLocaleString('en-US')} de caractere.`,
+            : `Cod prea mare: maximum ${MAX_STATIC_PAYLOAD_CHARS.toLocaleString('ro-RO')} de caractere.`,
         },
         { status: 400 }
       );
