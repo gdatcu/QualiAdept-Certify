@@ -43,3 +43,10 @@ describe('stripCodeComments — YAML and .gitignore (M18)', () => {
     expect(stripCodeComments(code, '.gitignore')).toBe('\nnode_modules/\n**/*.log\n/test-results/**/\n  # not a comment\nfile#1');
   });
 });
+
+describe('stripCodeComments — Markdown (M20 README.md)', () => {
+  it("removes only HTML comments and keeps '/*', '*/' and '//' as text", () => {
+    const code = '# Titlu\n<!-- TODO 17 -->\nTeste: `tests/**/*.spec.ts` */ https://github.com/a/b\n<!--\nascuns\n-->gata';
+    expect(stripCodeComments(code, 'README.md')).toBe('# Titlu\n\nTeste: `tests/**/*.spec.ts` */ https://github.com/a/b\ngata');
+  });
+});

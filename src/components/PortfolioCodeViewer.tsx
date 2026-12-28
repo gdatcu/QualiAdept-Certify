@@ -18,6 +18,7 @@ export function detectCodeLanguage(fileName: string, fallbackType?: string): str
   if (lower.endsWith('.html') || lower.endsWith('.htm')) return 'html';
   if (lower.endsWith('.yml') || lower.endsWith('.yaml')) return 'yaml';
   if (lower === '.gitignore' || lower.endsWith('/.gitignore')) return 'text';
+  if (lower.endsWith('.md')) return 'markdown';
   return fallbackType === 'DYNAMIC' ? 'typescript' : 'html';
 }
 
@@ -29,6 +30,7 @@ export function getPortfolioFileIcon(fileName: string): string {
   if (fileName.endsWith('.js') || fileName.endsWith('.jsx')) return '📜';
   if (fileName.endsWith('.yml') || fileName.endsWith('.yaml')) return '🔁';
   if (fileName === '.gitignore') return '🙈';
+  if (fileName.endsWith('.md')) return '📘';
   return '🌐';
 }
 
