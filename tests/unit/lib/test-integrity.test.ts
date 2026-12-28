@@ -58,7 +58,7 @@ describe('buildMinimumTestsFeedback — passing tests a module requires', () => 
   const ok = (n: number) => Array.from({ length: n }, (_, i) => ({ title: `t${i}`, passed: true }));
 
   it('has a minimum for every module graded in Chromium', () => {
-    expect(Object.keys(MIN_PASSED_TESTS_BY_MODULE).map(Number)).toEqual([10, 11, 12, 14, 15, 16, 17]);
+    expect(Object.keys(MIN_PASSED_TESTS_BY_MODULE).map(Number)).toEqual([10, 11, 12, 14, 15, 16, 17, 19]);
   });
 
   it('fails when fewer tests passed than the module requires', () => {
@@ -66,13 +66,15 @@ describe('buildMinimumTestsFeedback — passing tests a module requires', () => 
     expect(fb).toHaveLength(1);
     expect(fb[0]).toMatchObject({ passed: false, file: 'task-tracker-mocking.spec.ts' });
     expect(fb[0].message).toContain('1 din cele 4');
+    expect(buildMinimumTestsFeedback(19, ok(2))[0].message).toContain('2 din cele 3');
     expect(buildMinimumTestsFeedback(12, [...ok(4), { title: 'x', passed: false }], { locale: 'en' })[0].message).toContain('4 of the 5');
   });
 
   it('adds nothing when the minimum is met, for other modules, or when no test ran', () => {
     expect(buildMinimumTestsFeedback(10, ok(3))).toEqual([]);
     expect(buildMinimumTestsFeedback(17, ok(2))).toEqual([]);
-    expect(buildMinimumTestsFeedback(19, ok(1))).toEqual([]);
+    expect(buildMinimumTestsFeedback(19, ok(3))).toEqual([]);
+    expect(buildMinimumTestsFeedback(20, ok(1))).toEqual([]);
     expect(buildMinimumTestsFeedback(16, [])).toEqual([]);
   });
 });

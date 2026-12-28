@@ -199,6 +199,7 @@ describe('dynamic-runner unit tests', () => {
       expect(resolvePrimarySpecFileName(16, {})).toBe('task-tracker-mocking.spec.ts');
       expect(resolvePrimarySpecFileName(17, {})).toBe('task-tracker-debug.spec.ts');
       expect(resolvePrimarySpecFileName(18, {})).toBe('module-18.spec.ts');
+      expect(resolvePrimarySpecFileName(19, {})).toBe('task-tracker-ci.spec.ts');
     });
   });
 });

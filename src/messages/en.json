@@ -283,7 +283,7 @@
     "m18_title": "Session 18: Git & GitHub Actions (YAML)",
     "m18_description": "A GitHub Actions workflow in YAML that runs your Playwright tests on push and pull requests to main, with secrets and the HTML report, plus a .gitignore that keeps only the right files.",
     "m19_title": "Session 19: CI/CD Pipeline Execution",
-    "m19_description": "Run automated headless test suites in Ubuntu containers and validate continuous integration.",
+    "m19_description": "A staged CI pipeline: concurrency, a smoke job with @smoke, the suite split across shards in the official Playwright container and one HTML report merged from the blob reports; tagged, independent tests run in Chromium.",
     "m20_title": "Session 20: Final Demo Day & Certification Review",
     "m20_description": "Execute the final comprehensive test suite and attain 100% score for official certification."
   },

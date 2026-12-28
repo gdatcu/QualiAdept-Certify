@@ -137,8 +137,10 @@ export function checkUnsafeRunnerPatterns(code: string): string[] {
  * Files the cloud runner never executes: it keeps its own playwright.config.ts and refuses
  * config helpers (qualiadept-eval-runner selectEvalFiles). M17 grades the learner's
  * playwright.config.ts statically only, so it may use process.env.CI like a real project.
+ * M19 sends the GitHub Actions workflow (playwright.yml) next to the spec: it is graded
+ * statically and the runner skips it (only .ts / .json helper names are written).
  */
-export const RUNNER_IGNORED_FILES: ReadonlySet<string> = new Set(['playwright.config.ts']);
+export const RUNNER_IGNORED_FILES: ReadonlySet<string> = new Set(['playwright.config.ts', 'playwright.yml']);
 
 /**
  * The code the safety gate checks: the primary spec (always, whatever its name) plus every
@@ -343,6 +345,9 @@ export function resolvePrimarySpecFileName(
   }
   if (moduleNum === 15 || 'task-tracker-auth.spec.ts' in files) {
     return 'task-tracker-auth.spec.ts';
+  }
+  if (moduleNum === 19 || 'task-tracker-ci.spec.ts' in files) {
+    return 'task-tracker-ci.spec.ts';
   }
   const specKey = Object.keys(files).find((name) => name.endsWith('.spec.ts'));
   if (specKey) return specKey;
