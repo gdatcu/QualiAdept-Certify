@@ -52,6 +52,7 @@ export function getWorkspaceFileIcon(fileName: string): string {
   if (fileName.endsWith('.json')) return '🗂️';
   if (fileName.endsWith('.yml') || fileName.endsWith('.yaml')) return '🔁';
   if (fileName === '.gitignore') return '🙈';
+  if (fileName.endsWith('.md')) return '📘';
   if (fileName.endsWith('.css')) return '🎨';
   if (fileName.endsWith('.ts') || fileName.endsWith('.tsx')) return '🔷';
   if (fileName.endsWith('.js') || fileName.endsWith('.jsx')) return '📜';
@@ -322,6 +323,14 @@ export function getModuleFiles(moduleNum: number, validationType: string): Proje
       { name: 'fixtures.ts', language: 'typescript', icon: '🧩' },
       { name: 'tasks.json', language: 'json', icon: '🗂️' },
       { name: 'task-tracker-data.spec.ts', language: 'typescript', icon: '🎭' },
+    ];
+  }
+  if (moduleNum === 20) {
+    return [
+      { name: 'TaskTrackerPage.ts', language: 'typescript', icon: '🔷' },
+      { name: 'fixtures.ts', language: 'typescript', icon: '🧩' },
+      { name: 'task-tracker-final.spec.ts', language: 'typescript', icon: '🎭' },
+      { name: 'README.md', language: 'markdown', icon: '📘' },
     ];
   }
   if (moduleNum === 19) {
@@ -2161,6 +2170,158 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
       },
     ],
   },
+  20: {
+    businessTask:
+      'Demo Day: proiectul final, construit pe tot ce ai învățat. TaskTrackerPage.ts (clasa din Sesiunile 13–14) și fixtures.ts (fixture-ul tracker) sunt framework-ul; task-tracker-final.spec.ts este suita finală: lista inițială, adăugarea în pași numiți, ștergerea și o ștergere eșuată cu serverul simulat, cu teste independente și etichetate pentru pipeline. README.md este prima pagină a repo-ului tău: titlu, badge-ul pipeline-ului, cum rulezi testele și structura proiectului. Evaluare în două etape: 20 de reguli statice pe cele 4 fișiere, apoi suita rulează în Chromium headless (minimum 4 teste trecute).',
+    businessTask_en:
+      'Demo Day: the final project, built on everything you have learned. TaskTrackerPage.ts (the class from Sessions 13–14) and fixtures.ts (the tracker fixture) are the framework; task-tracker-final.spec.ts is the final suite: the initial list, adding in named steps, deleting and a failed delete with a mocked server, with independent tests tagged for the pipeline. README.md is your repo\'s front page: title, the pipeline badge, how to run the tests and the project structure. Two-stage grading: 20 static rules on the 4 files, then the suite runs in headless Chromium (at least 4 passing tests).',
+    notes:
+      'Pornește de la fișierele tale din Sesiunile 14 și 19: clasa și fixture-ul se lipesc aproape neschimbate, iar suita le folosește doar prin tracker (testele primesc și { page } doar pentru page.route și alertă). README.md nu rulează: se citește ca text, comentariile HTML nu contează. În repo-ul tău, badge-ul folosește numele tău de GitHub și numele repo-ului, iar pipeline-ul din Sesiunea 19 rulează exact această suită. La Demo Day prezinți repo-ul: README-ul, codul și ultimul run verde din Actions. Comentariile (//, <!-- -->) nu contează la evaluare. Șterge toate TODO-urile înainte de Submit.',
+    notes_en:
+      'Start from your files from Sessions 14 and 19: the class and the fixture are pasted almost unchanged, and the suite uses them only through tracker (tests also receive { page } only for page.route and the alert). README.md does not run: it is read as text, HTML comments do not count. In your repo, the badge uses your GitHub user name and repo name, and the Session 19 pipeline runs exactly this suite. At Demo Day you present the repo: the README, the code and the last green run in Actions. Comments (//, <!-- -->) do not count in grading. Delete all TODO comments before Submit.',
+    criteria: [
+      {
+        file: 'TaskTrackerPage.ts',
+        title: '1. Clasa din Sesiunile 13–14: importă Page și Locator, exportă TaskTrackerPage, constructor(page: Page) și cel puțin 4 câmpuri readonly Locator',
+        title_en: '1. The class from Sessions 13–14: import Page and Locator, export TaskTrackerPage, constructor(page: Page) and at least 4 readonly Locator fields',
+        detail: 'Pornește de la clasa ta din Sesiunea 14: import { type Page, type Locator } from \'@playwright/test\'; export class TaskTrackerPage { readonly saveButton: Locator; ... constructor(page: Page) { ... } } – cel puțin 4 câmpuri readonly cu tipul Locator.',
+        detail_en: 'Start from your Session 14 class: import { type Page, type Locator } from \'@playwright/test\'; export class TaskTrackerPage { readonly saveButton: Locator; ... constructor(page: Page) { ... } } – at least 4 readonly fields typed Locator.',
+      },
+      {
+        file: 'TaskTrackerPage.ts',
+        title: '2. Locatori semantici creați în constructor: câmpul de text, prioritatea, butonul Salvează și rândurile',
+        title_en: '2. Semantic locators built in the constructor: text field, priority, the Salvează button and the rows',
+        detail: 'În constructor atribuie locatorii semantici din M11: this.x = page.getByPlaceholder(...) (sau getByRole(\'textbox\')), page.getByLabel(\'Prioritate\') (sau getByRole(\'combobox\')), page.getByRole(\'button\', { name: \'Salvează\' }) și page.getByRole(\'listitem\').',
+        detail_en: 'In the constructor, assign the M11 semantic locators: this.x = page.getByPlaceholder(...) (or getByRole(\'textbox\')), page.getByLabel(\'Prioritate\') (or getByRole(\'combobox\')), page.getByRole(\'button\', { name: \'Salvează\' }) and page.getByRole(\'listitem\').',
+      },
+      {
+        file: 'TaskTrackerPage.ts',
+        title: '3. Metoda goto(): addLocatorHandler pentru pop-up, goto(\'/\') și așteptarea spinner-ului ascuns',
+        title_en: '3. The goto() method: addLocatorHandler for the pop-up, goto(\'/\') and waiting for the hidden spinner',
+        detail: 'Adaugă async goto() care înregistrează this.page.addLocatorHandler(...) pentru pop-up, navighează cu await this.page.goto(\'/\') și așteaptă spinner-ul: await this.spinner.waitFor({ state: \'hidden\' }).',
+        detail_en: 'Add async goto() that registers this.page.addLocatorHandler(...) for the pop-up, navigates with await this.page.goto(\'/\') and waits for the spinner: await this.spinner.waitFor({ state: \'hidden\' }).',
+      },
+      {
+        file: 'TaskTrackerPage.ts',
+        title: '4. Acțiunile pe care le folosește suita: addTask(name), taskRow(name) cu filter({ hasText }) și deleteTask(name) construit pe taskRow',
+        title_en: '4. The actions the suite uses: addTask(name), taskRow(name) with filter({ hasText }) and deleteTask(name) built on taskRow',
+        detail: 'Clasa are async addTask(name: string, ...) care completează câmpul (fill) și apasă Salvează (click), taskRow(name: string): Locator { return this.rows.filter({ hasText: name }); } și async deleteTask(name: string) cu this.taskRow(name).getByRole(\'button\', { name: \'Șterge\' }).click().',
+        detail_en: 'The class has async addTask(name: string, ...) that fills the field (fill) and clicks Salvează (click), taskRow(name: string): Locator { return this.rows.filter({ hasText: name }); } and async deleteTask(name: string) with this.taskRow(name).getByRole(\'button\', { name: \'Șterge\' }).click().',
+      },
+      {
+        file: 'TaskTrackerPage.ts',
+        title: '5. Clasa descrie pagina: fără asertări, teste, selectori fragili, pauze fixe sau URL absolut',
+        title_en: '5. The class describes the page: no assertions, tests, fragile selectors, fixed pauses or absolute URL',
+        detail: 'Clasa de pagină descrie pagina, nu o verifică: fără expect(...) și fără test(...). Sunt interzise și aici selectorii fragili (XPath, CSS în locator(), nth(), getByTestId pe formular/listă), waitForTimeout(), pause(), { force: true } și URL-ul absolut în goto().',
+        detail_en: 'The page class describes the page, it does not check it: no expect(...) and no test(...). Fragile selectors (XPath, CSS in locator(), nth(), getByTestId on the form/list), waitForTimeout(), pause(), { force: true } and absolute URLs in goto() are also banned here.',
+      },
+      {
+        file: 'fixtures.ts',
+        title: '6. Importă test (ca base) și TaskTrackerPage, apoi export const test = base.extend<{ tracker: TaskTrackerPage }>(...)',
+        title_en: '6. Import test (as base) and TaskTrackerPage, then export const test = base.extend<{ tracker: TaskTrackerPage }>(...)',
+        detail: 'Scrie import { test as base, expect } from \'@playwright/test\'; import { TaskTrackerPage } from \'./TaskTrackerPage\'; și export const test = base.extend<{ tracker: TaskTrackerPage }>({ ... }) (sau cu un tip separat: type TrackerFixtures = { tracker: TaskTrackerPage }).',
+        detail_en: 'Write import { test as base, expect } from \'@playwright/test\'; import { TaskTrackerPage } from \'./TaskTrackerPage\'; and export const test = base.extend<{ tracker: TaskTrackerPage }>({ ... }) (or with a separate type: type TrackerFixtures = { tracker: TaskTrackerPage }).',
+      },
+      {
+        file: 'fixtures.ts',
+        title: '7. Fixture-ul tracker: new TaskTrackerPage(page), await goto(), await use(...); exportă și expect, fără teste sau pauze',
+        title_en: '7. The tracker fixture: new TaskTrackerPage(page), await goto(), await use(...); also export expect, no tests or pauses',
+        detail: 'tracker: async ({ page }, use) => { const tracker = new TaskTrackerPage(page); await tracker.goto(); await use(tracker); }, apoi export { expect }; fixtures.ts nu declară teste și nu are waitForTimeout() / pause().',
+        detail_en: 'tracker: async ({ page }, use) => { const tracker = new TaskTrackerPage(page); await tracker.goto(); await use(tracker); }, then export { expect }; fixtures.ts declares no tests and has no waitForTimeout() / pause().',
+      },
+      {
+        file: 'task-tracker-final.spec.ts',
+        title: '8. Importă test și expect din \'./fixtures\', iar testele rulează în paralel (mode: \'parallel\')',
+        title_en: '8. Import test and expect from \'./fixtures\', and the tests run in parallel (mode: \'parallel\')',
+        detail: 'Scrie import { test, expect } from \'./fixtures\'; (nu din \'@playwright/test\') și sub importuri test.describe.configure({ mode: \'parallel\' }); – fiecare test pornește singur, cu fixture-ul tracker.',
+        detail_en: 'Write import { test, expect } from \'./fixtures\'; (not from \'@playwright/test\') and below the imports test.describe.configure({ mode: \'parallel\' }); – every test starts on its own, with the tracker fixture.',
+      },
+      {
+        file: 'task-tracker-final.spec.ts',
+        title: '9. Etichete pentru pipeline: cel puțin 2 teste @smoke și cel puțin 1 test @regression',
+        title_en: '9. Tags for the pipeline: at least 2 @smoke tests and at least 1 @regression test',
+        detail: 'Marchează testele cu tag-uri, ca în Sesiunea 19: test(\'lista inițială are 5 task-uri\', { tag: \'@smoke\' }, async ({ tracker }) => { ... }); – două teste @smoke și cel puțin unul { tag: \'@regression\' }.',
+        detail_en: 'Tag the tests, as in Session 19: test(\'lista inițială are 5 task-uri\', { tag: \'@smoke\' }, async ({ tracker }) => { ... }); – two @smoke tests and at least one { tag: \'@regression\' }.',
+      },
+      {
+        file: 'task-tracker-final.spec.ts',
+        title: '10. Scenariul 1: testele primesc { tracker } din fixture, iar lista inițială are 5 task-uri',
+        title_en: '10. Scenario 1: the tests receive { tracker } from the fixture, and the initial list has 5 tasks',
+        detail: 'Testele primesc fixture-ul: async ({ tracker }) => { ... }, iar un test verifică lista inițială: await expect(tracker.rows, \'serverul trimite 5 task-uri\').toHaveCount(5);',
+        detail_en: 'The tests receive the fixture: async ({ tracker }) => { ... }, and one test checks the initial list: await expect(tracker.rows, \'the server sends 5 tasks\').toHaveCount(5);',
+      },
+      {
+        file: 'task-tracker-final.spec.ts',
+        title: '11. Scenariul 2: adăugarea unui task în pași numiți – cel puțin 2 await test.step(...), tracker.addTask(...) și task-ul nou în listă',
+        title_en: '11. Scenario 2: adding a task in named steps – at least 2 await test.step(...), tracker.addTask(...) and the new task in the list',
+        detail: 'În același test: await test.step(\'Adaug task-ul\', async () => { await tracker.addTask(nume, \'high\'); }); apoi await test.step(\'Verific lista\', async () => { await expect(tracker.taskRow(nume)).toBeVisible(); });',
+        detail_en: 'In the same test: await test.step(\'Adaug task-ul\', async () => { await tracker.addTask(name, \'high\'); }); then await test.step(\'Verific lista\', async () => { await expect(tracker.taskRow(name)).toBeVisible(); });',
+      },
+      {
+        file: 'task-tracker-final.spec.ts',
+        title: '12. Scenariul 3: ștergerea unui task – tracker.deleteTask(...) și verificarea că a dispărut (4 rămase)',
+        title_en: '12. Scenario 3: deleting a task – tracker.deleteTask(...) and the check that it is gone (4 left)',
+        detail: 'Într-un test: await tracker.deleteTask(\'delectus aut autem\'); apoi await expect(tracker.rows).toHaveCount(4); (sau rândul șters: toHaveCount(0) / toBeHidden()).',
+        detail_en: 'In one test: await tracker.deleteTask(\'delectus aut autem\'); then await expect(tracker.rows).toHaveCount(4); (or the deleted row: toHaveCount(0) / toBeHidden()).',
+      },
+      {
+        file: 'task-tracker-final.spec.ts',
+        title: '13. Scenariul 4: ștergere eșuată – DELETE simulat cu eroare, alerta prinsă și verificată, iar rândul rămâne',
+        title_en: '13. Scenario 4: a failed delete – DELETE mocked with an error, the alert caught and checked, and the row stays',
+        detail: 'Într-un test: await page.route(\'**/todos/*\', (route) => route.fulfill({ status: 500 })); const alerta = page.waitForEvent(\'dialog\'); await tracker.deleteTask(nume); const dialog = await alerta; expect(dialog.message()).toBe(\'Eroare de rețea la ștergere!\'); await dialog.accept(); await expect(tracker.taskRow(nume)).toBeVisible();',
+        detail_en: 'In one test: await page.route(\'**/todos/*\', (route) => route.fulfill({ status: 500 })); const alerta = page.waitForEvent(\'dialog\'); await tracker.deleteTask(name); const dialog = await alerta; expect(dialog.message()).toBe(\'Eroare de rețea la ștergere!\'); await dialog.accept(); await expect(tracker.taskRow(name)).toBeVisible();',
+      },
+      {
+        file: 'task-tracker-final.spec.ts',
+        title: '14. Verificări care se explică singure: cel puțin 2 expect(..., \'mesaj\')',
+        title_en: '14. Self-explaining checks: at least 2 expect(..., \'message\')',
+        detail: 'Dă un mesaj cel puțin la 2 verificări, ca al doilea argument: await expect(rand, \'task-ul nou apare în listă\').toBeVisible(); – în raport vezi direct ce a picat.',
+        detail_en: 'Give at least 2 checks a message, as the second argument: await expect(rand, \'task-ul nou apare în listă\').toBeVisible(); – in the report you see straight away what failed.',
+      },
+      {
+        file: 'task-tracker-final.spec.ts',
+        title: '15. Testele vorbesc cu pagina doar prin tracker: fără locatori, navigare sau click-uri scrise direct în test',
+        title_en: '15. The tests talk to the page only through tracker: no locators, navigation or clicks written in the test',
+        detail: 'Locatorii și acțiunile stau în TaskTrackerPage, setup-ul în fixture. Elimină din test page.getBy...(), .getBy...(), locator(), goto(), new TaskTrackerPage, nth(), fill() / click() / check(). În test rămân doar page.route(...) și page.waitForEvent(\'dialog\').',
+        detail_en: 'Locators and actions live in TaskTrackerPage, the setup in the fixture. Remove from the test page.getBy...(), .getBy...(), locator(), goto(), new TaskTrackerPage, nth(), fill() / click() / check(). Only page.route(...) and page.waitForEvent(\'dialog\') stay in the test.',
+      },
+      {
+        file: 'task-tracker-final.spec.ts',
+        title: '16. Gata de CI: fără .only, pauze fixe, pause(), teste sărite, mod serial, headless: false, retry-uri sau verificări „fotografie”',
+        title_en: '16. CI-ready: no .only, fixed pauses, pause(), skipped tests, serial mode, headless: false, retries or "snapshot" checks',
+        detail: 'Elimină .only, waitForTimeout / setTimeout, pause(), test.skip / fixme / fail, mode: \'serial\' / beforeAll, headless: false, retries și verificările „fotografie”.',
+        detail_en: 'Remove .only, waitForTimeout / setTimeout, pause(), test.skip / fixme / fail, mode: \'serial\' / beforeAll, headless: false, retries and the "snapshot" checks.',
+      },
+      {
+        file: 'README.md',
+        title: '17. Titlul proiectului: un titlu de nivel 1 (# ...)',
+        title_en: '17. The project title: a level-1 heading (# ...)',
+        detail: 'Începe README-ul cu titlul proiectului, pe o linie care pornește cu # și un spațiu: # Task Tracker – teste E2E cu Playwright și TypeScript',
+        detail_en: 'Start the README with the project title, on a line that starts with # and a space: # Task Tracker – E2E tests with Playwright and TypeScript',
+      },
+      {
+        file: 'README.md',
+        title: '18. Badge-ul pipeline-ului: imaginea GitHub Actions pentru playwright.yml, cu numele tău și al repo-ului',
+        title_en: '18. The pipeline badge: the GitHub Actions image for playwright.yml, with your user and repo names',
+        detail: 'Sub titlu, afișează starea pipeline-ului: ![Playwright Tests](https://github.com/<user>/<repo>/actions/workflows/playwright.yml/badge.svg) – înlocuiește <user> și <repo> cu numele din adresa repo-ului tău.',
+        detail_en: 'Below the title, show the pipeline status: ![Playwright Tests](https://github.com/<user>/<repo>/actions/workflows/playwright.yml/badge.svg) – replace <user> and <repo> with the names in your repo\'s address.',
+      },
+      {
+        file: 'README.md',
+        title: '19. Cum rulezi testele: npm ci, npx playwright install și npx playwright test',
+        title_en: '19. How to run the tests: npm ci, npx playwright install and npx playwright test',
+        detail: 'Adaugă o secțiune ## Cum rulezi testele, cu comenzile, în ordine: npm ci, npx playwright install --with-deps chromium și npx playwright test (într-un bloc de cod ```bash).',
+        detail_en: 'Add a ## How to run the tests section with the commands, in order: npm ci, npx playwright install --with-deps chromium and npx playwright test (in a ```bash code block).',
+      },
+      {
+        file: 'README.md',
+        title: '20. Structura proiectului: TaskTrackerPage.ts, fixtures.ts, task-tracker-final.spec.ts și .github/workflows/playwright.yml',
+        title_en: '20. The project structure: TaskTrackerPage.ts, fixtures.ts, task-tracker-final.spec.ts and .github/workflows/playwright.yml',
+        detail: 'Adaugă o secțiune ## Structura proiectului care arată unde stă fiecare parte: clasa de pagină (TaskTrackerPage.ts), fixture-ul (fixtures.ts), suita (task-tracker-final.spec.ts) și pipeline-ul (.github/workflows/playwright.yml).',
+        detail_en: 'Add a ## Project structure section that shows where each part lives: the page class (TaskTrackerPage.ts), the fixture (fixtures.ts), the suite (task-tracker-final.spec.ts) and the pipeline (.github/workflows/playwright.yml).',
+      },
+    ],
+  },
 };
 
 export function getAssignmentCurriculumTask(
@@ -3407,6 +3568,64 @@ test('lista inițială are 5 task-uri', async ({ page }) => {
 
 // TODO 18: fără .only, pauze fixe, pause(), test.skip, mode: 'serial' sau verificări „fotografie”`;
 
+const STARTER_PAGE_S20 = `// Sesiunea 20 – Demo Day: clasa paginii din proiectul tău (Sesiunile 13–14)
+// Lipește aici clasa TaskTrackerPage din Sesiunea 14 și verific-o cu TODO-urile 1–5.
+// Șterge toate TODO-urile înainte de Submit!
+import { type Page } from '@playwright/test';
+
+class TaskTrackerPage {
+  // TODO 1: exportă clasa; importă și tipul Locator; constructor(page: Page) și cel puțin 4 câmpuri readonly ...: Locator
+  // TODO 2: în constructor, locatorii semantici: câmpul de text, prioritatea, butonul Salvează, rândurile listei
+  // TODO 3: goto() – addLocatorHandler pentru pop-up, goto('/') și așteaptă spinner-ul ascuns (waitFor)
+  // TODO 4: addTask(name), taskRow(name) cu filter({ hasText }) și deleteTask(name) construit pe taskRow
+  // TODO 5: clasa doar descrie pagina: fără expect, teste, selectori fragili sau pauze fixe
+  constructor(page: Page) {}
+}`;
+
+const STARTER_FIXTURES_S20 = `// Sesiunea 20 – Demo Day: fixture-ul tracker din Sesiunea 14
+// Completează TODO-urile 6–7. Șterge toate TODO-urile înainte de Submit!
+import { test as base } from '@playwright/test';
+
+// TODO 6: importă TaskTrackerPage din './TaskTrackerPage' și
+//         export const test = base.extend<{ tracker: TaskTrackerPage }>({ ... })
+
+// TODO 7: tracker: new TaskTrackerPage(page), await goto(), await use(tracker);
+//         exportă și expect – fără teste sau pauze fixe în acest fișier`;
+
+const STARTER_FINAL_SPEC_S20 = `// Sesiunea 20 – Demo Day: suita finală, construită pe clasa de pagină și pe fixture.
+// Testele rulează în Chromium headless (minimum 4 teste trecute). Completează TODO-urile 8–16.
+// Șterge toate TODO-urile înainte de Submit!
+import { test, expect } from '@playwright/test';
+
+// TODO 8: importă test și expect din './fixtures' și rulează testele în paralel (test.describe.configure)
+// TODO 9: etichete: două teste { tag: '@smoke' }, cel puțin unul { tag: '@regression' }
+
+test('lista inițială are 5 task-uri', async ({ page }) => {
+  // TODO 10: primește { tracker } și verifică cele 5 rânduri (toHaveCount)
+});
+
+// TODO 11: adaugă un task în cel puțin 2 pași numiți (await test.step) și verifică rândul nou
+// TODO 12: șterge un task (tracker.deleteTask) și verifică cele 4 rânduri rămase
+// TODO 13: ștergere eșuată: page.route cu status 500, alerta prinsă (dialog), mesajul verificat, rândul rămâne
+// TODO 14: cel puțin 2 verificări cu mesaj: expect(..., 'mesaj')
+// TODO 15: niciun locator, goto sau click scris direct în test – doar prin tracker
+// TODO 16: fără .only, pauze fixe, pause(), teste sărite, mod serial sau verificări „fotografie”`;
+
+const STARTER_README_S20 = `<!-- Sesiunea 20 – Demo Day: README.md, prima pagină a repo-ului tău pe GitHub. -->
+<!-- Completează TODO-urile 17–20. Comentariile HTML nu contează la evaluare. Șterge toate TODO-urile înainte de Submit! -->
+
+<!-- TODO 17: titlul proiectului, pe o linie care începe cu # și un spațiu -->
+
+<!-- TODO 18: badge-ul pipeline-ului: ![Playwright Tests](https://github.com/<user>/<repo>/actions/workflows/playwright.yml/badge.svg) -->
+
+Proiectul meu final: teste E2E pentru Task Tracker.
+
+## Cum rulezi testele
+<!-- TODO 19: comenzile npm ci, npx playwright install și npx playwright test, într-un bloc \`\`\`bash -->
+
+## Structura proiectului
+<!-- TODO 20: unde stau TaskTrackerPage.ts, fixtures.ts, task-tracker-final.spec.ts și .github/workflows/playwright.yml -->`;
+
 const STARTER_GITIGNORE_S18 = `# Sesiunea 18 – ce NU intră în Git (.gitignore, în rădăcina proiectului).
 # Un șablon pe linie: folder/ = tot folderul, /x = doar din rădăcină, # = comentariu.
 # Completează TODO-urile 13–15. Șterge toate TODO-urile înainte de Submit!
@@ -3631,9 +3850,10 @@ export function parseInitialFiles(
     } else if (f.name === 'task-tracker-assertions.spec.ts') {
       initial['task-tracker-assertions.spec.ts'] = STARTER_PW_SPEC_S12;
     } else if (f.name === 'TaskTrackerPage.ts') {
-      initial['TaskTrackerPage.ts'] = moduleNum === 14 ? STARTER_PAGE_S14 : STARTER_POM_PAGE_S13;
+      initial['TaskTrackerPage.ts'] =
+        moduleNum === 20 ? STARTER_PAGE_S20 : moduleNum === 14 ? STARTER_PAGE_S14 : STARTER_POM_PAGE_S13;
     } else if (f.name === 'fixtures.ts') {
-      initial['fixtures.ts'] = STARTER_FIXTURES_S14;
+      initial['fixtures.ts'] = moduleNum === 20 ? STARTER_FIXTURES_S20 : STARTER_FIXTURES_S14;
     } else if (f.name === 'tasks.json') {
       initial['tasks.json'] = STARTER_TASKS_JSON_S14;
     } else if (f.name === 'task-tracker-data.spec.ts') {
@@ -3646,6 +3866,10 @@ export function parseInitialFiles(
       initial['.gitignore'] = STARTER_GITIGNORE_S18;
     } else if (f.name === 'task-tracker-ci.spec.ts') {
       initial['task-tracker-ci.spec.ts'] = STARTER_CI_SPEC_S19;
+    } else if (f.name === 'task-tracker-final.spec.ts') {
+      initial['task-tracker-final.spec.ts'] = STARTER_FINAL_SPEC_S20;
+    } else if (f.name === 'README.md') {
+      initial['README.md'] = STARTER_README_S20;
     } else if (f.name === 'task-tracker-debug.spec.ts') {
       initial['task-tracker-debug.spec.ts'] = STARTER_DEBUG_SPEC_S17;
     } else if (f.name === 'task-tracker-mocking.spec.ts') {

@@ -171,6 +171,10 @@ export function stripCodeComments(code: string, fileName?: string): string {
     // In .gitignore only a '#' in the first column starts a comment
     return code.replace(/^#[^\n]*/gm, '');
   }
+  if (fileName?.endsWith('.md')) {
+    // Markdown (M20 README.md) has only HTML comments; '/*' and '*/' are plain text there (e.g. tests/**/*.spec.ts)
+    return code.replace(/<!--[\s\S]*?-->/g, '');
+  }
   if (fileName?.endsWith('.css')) {
     return code.replace(/\/\*[\s\S]*?\*\//g, '');
   }

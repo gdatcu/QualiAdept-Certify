@@ -285,7 +285,7 @@
     "m19_title": "Sesiunea 19: CI/CD Pipeline Execution",
     "m19_description": "Pipeline-ul CI în etape: concurrency, job smoke cu @smoke, suita împărțită pe shard-uri în containerul oficial Playwright și un singur raport HTML unit din rapoartele blob; testele etichetate și independente rulează în Chromium.",
     "m20_title": "Sesiunea 20: Final Demo Day & Review",
-    "m20_description": "Rularea suitei finale și obținerea scorului maxim pentru certificare."
+    "m20_description": "Proiectul final pentru Demo Day: clasa de pagină și fixture-ul tău, o suită etichetată în Chromium (lista, adăugarea în pași, ștergerea și o ștergere eșuată cu serverul simulat) și un README cu badge-ul pipeline-ului, cum rulezi testele și structura proiectului."
   },
   "GitHubSync": {
     "syncButton": "Sincronizează pe GitHub",

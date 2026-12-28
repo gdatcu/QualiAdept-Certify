@@ -22,6 +22,7 @@ export const MIN_PASSED_TESTS_BY_MODULE: Readonly<Record<number, number>> = {
   16: 4, // error, modified response, POST and delete (the delete test may also check the mocked list)
   17: 2, // the step-by-step add test and the flaky test
   19: 3, // rules 16-17: two @smoke tests (list, add) and one @regression test (delete)
+  20: 4, // rules 10-13: the list, the add in steps, the delete and the failed delete
 };
 
 const TEST_FILE = /\.(?:spec|test|setup)\.[cm]?[jt]sx?$/;

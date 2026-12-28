@@ -18,6 +18,13 @@ describe('Runner safety gate — which files are checked', () => {
     expect(checkUnsafeRunnerPatterns(code)).toEqual([]);
   });
 
+  it('skips README.md, the M20 project page the runner never writes', () => {
+    expect(RUNNER_IGNORED_FILES.has('README.md')).toBe(true);
+    const readme = '# Proiect\n\nPe CI rulează cu `process.env.CI` setat de GitHub Actions.\n';
+    const code = runnerSafetyCheckCode({ 'a.spec.ts': spec, 'README.md': readme }, 'a.spec.ts', spec);
+    expect(checkUnsafeRunnerPatterns(code)).toEqual([]);
+  });
+
   it('still checks helper files the runner writes (M14)', () => {
     const helper = 'export const k = process.env.SECRET;\n';
     const code = runnerSafetyCheckCode({ 'a.spec.ts': spec, 'fixtures.ts': helper }, 'a.spec.ts', spec);

@@ -22,6 +22,7 @@
     "tests/integration/api/module-17-validation.test.ts",
     "tests/integration/api/module-18-validation.test.ts",
     "tests/integration/api/module-19-validation.test.ts",
+    "tests/integration/api/module-20-validation.test.ts",
     "tests/integration/api/test-integrity-references.test.ts"
   ]
 }

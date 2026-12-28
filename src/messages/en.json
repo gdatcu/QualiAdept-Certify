@@ -285,7 +285,7 @@
     "m19_title": "Session 19: CI/CD Pipeline Execution",
     "m19_description": "A staged CI pipeline: concurrency, a smoke job with @smoke, the suite split across shards in the official Playwright container and one HTML report merged from the blob reports; tagged, independent tests run in Chromium.",
     "m20_title": "Session 20: Final Demo Day & Certification Review",
-    "m20_description": "Execute the final comprehensive test suite and attain 100% score for official certification."
+    "m20_description": "The final project for Demo Day: your page class and fixture, a tagged suite in Chromium (list, add in steps, delete and a failed delete with a mocked server) and a README with the pipeline badge, how to run the tests and the project structure."
   },
   "GitHubSync": {
     "syncButton": "Sync to GitHub",
