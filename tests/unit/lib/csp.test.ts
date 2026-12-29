@@ -5,6 +5,7 @@ import {
   CSP_NONCE_HEADER,
   STATIC_CONTENT_SECURITY_POLICY,
   createNonce,
+  documentNonce,
   isValidNonce,
   pageContentSecurityPolicy,
   previewNonceAttribute,
@@ -109,11 +110,26 @@ describe('wiring', () => {
     expect(page).toContain('(await headers()).get(CSP_NONCE_HEADER)');
     expect(page).toContain('cspNonce={cspNonce}');
     const ws = read('src/app/[locale]/assignment/[id]/AssignmentWorkspace.tsx');
-    expect(ws).toContain('<script${previewNonceAttribute(cspNonce)}>');
+    expect(ws).toContain('<script${previewNonceAttribute(documentNonce(cspNonce))}>');
     const n = createNonce();
     expect(previewNonceAttribute(n)).toBe(` nonce="${n}"`);
     expect(previewNonceAttribute(null)).toBe('');
     expect(previewNonceAttribute('"><img src=x onerror=alert(1)>')).toBe('');
+  });
+
+  it("the preview uses the document's own nonce, not a newer one from a client-side navigation", () => {
+    const first = createNonce();
+    const later = createNonce();
+    const s = document.createElement('script');
+    s.nonce = first;
+    document.head.appendChild(s);
+    try {
+      expect(documentNonce(later)).toBe(first);
+    } finally {
+      s.remove();
+    }
+    expect(documentNonce(later)).toBe(later);
+    expect(documentNonce('not a nonce')).toBeNull();
   });
 
   it("no other source file allows 'unsafe-inline' or 'unsafe-eval' scripts", () => {

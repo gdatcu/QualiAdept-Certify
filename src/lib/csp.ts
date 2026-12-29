@@ -14,7 +14,7 @@
  * - Vercel Analytics / Speed Insights add their script at run time: 'strict-dynamic'.
  * - next-intl needs no script permission; @react-pdf/renderer runs only on the server.
  * - The assignment live preview (sandboxed srcdoc iframe) inherits this policy, so its
- *   inline script carries the page nonce (`previewNonceAttribute`).
+ *   inline script carries the document's nonce (`documentNonce` + `previewNonceAttribute`).
  *
  * Everything else (API routes, static files, robots.txt): `STATIC_CONTENT_SECURITY_POLICY`
  * from next.config.ts, where no inline script may run.
@@ -76,6 +76,22 @@ export function pageContentSecurityPolicy(
 
 /** For responses the proxy doesn't handle (API routes, static files): no inline script, no eval. */
 export const STATIC_CONTENT_SECURITY_POLICY = policy("script-src 'self'");
+
+/**
+ * The nonce of the policy this document was loaded with, read from its own scripts (the `nonce`
+ * property survives the browser's nonce hiding). After a client-side navigation the server
+ * renders with a newer nonce, but the document keeps its first policy, so a nonce passed down
+ * as a prop would no longer match. `fallback` is used outside the browser.
+ */
+export function documentNonce(fallback?: string | null): string | null {
+  if (typeof document !== 'undefined') {
+    const scripts = document.getElementsByTagName('script');
+    for (let i = 0; i < scripts.length; i++) {
+      if (isValidNonce(scripts[i].nonce)) return scripts[i].nonce;
+    }
+  }
+  return isValidNonce(fallback) ? fallback : null;
+}
 
 /** ` nonce="…"` for an inline script tag written into the live preview, or '' without a valid nonce. */
 export function previewNonceAttribute(nonce: string | null | undefined): string {

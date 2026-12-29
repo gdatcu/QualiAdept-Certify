@@ -7,7 +7,7 @@ import { Link } from '@/i18n/routing';
 import type { OnMount } from '@monaco-editor/react';
 import DOMPurify from 'isomorphic-dompurify';
 import dynamic from 'next/dynamic';
-import { previewNonceAttribute } from '@/lib/csp';
+import { documentNonce, previewNonceAttribute } from '@/lib/csp';
 
 const Editor = dynamic(() => import('@monaco-editor/react'), {
   ssr: false,
@@ -4802,7 +4802,7 @@ export default function AssignmentWorkspace({
 </head>
 <body>
   ${cleanedHtml}
-  <script${previewNonceAttribute(cspNonce)}>
+  <script${previewNonceAttribute(documentNonce(cspNonce))}>
     try {
       ${previewScript}
     } catch (err) {
