@@ -87,7 +87,8 @@ export function documentNonce(fallback?: string | null): string | null {
   if (typeof document !== 'undefined') {
     const scripts = document.getElementsByTagName('script');
     for (let i = 0; i < scripts.length; i++) {
-      if (isValidNonce(scripts[i].nonce)) return scripts[i].nonce;
+      const nonce = scripts[i].nonce;
+      if (isValidNonce(nonce)) return nonce;
     }
   }
   return isValidNonce(fallback) ? fallback : null;
