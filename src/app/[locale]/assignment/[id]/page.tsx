@@ -1,9 +1,11 @@
+import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { prisma } from '@/lib/prisma';
 import { getAuthSession } from '@/lib/auth';
 import { getLocalizedAssignment } from '@/lib/curriculum-i18n';
 import { toPublicRules } from '@/lib/public-rules';
+import { CSP_NONCE_HEADER } from '@/lib/csp';
 import AssignmentWorkspace from './AssignmentWorkspace';
 
 interface PageProps {
@@ -126,6 +128,9 @@ export default async function AssignmentPage({ params }: PageProps) {
   const tAssignments = await getTranslations('Assignments');
   const localizedAssignment = getLocalizedAssignment(assignment, (key) => tAssignments(key as Parameters<typeof tAssignments>[0]));
 
+  // The live preview iframe inherits the page's CSP, so its inline script needs this page's nonce.
+  const cspNonce = (await headers()).get(CSP_NONCE_HEADER);
+
   const initialSubmissions = currentSubmissions.map((s) => ({
     id: s.id,
     codePayload: s.codePayload,
@@ -149,6 +154,7 @@ export default async function AssignmentPage({ params }: PageProps) {
       initialSubmissions={initialSubmissions}
       initialTotalSubmissions={totalSubmissionsCount}
       previousPassedPayload={prevPassedSubmission?.codePayload || null}
+      cspNonce={cspNonce}
       nextModule={
         nextAssignmentRecord
           ? {

@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
 import { getToken } from 'next-auth/jwt';
 import { routing } from './i18n/routing';
+import { CSP_NONCE_HEADER, createNonce, pageContentSecurityPolicy } from './lib/csp';
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -78,8 +79,24 @@ export async function proxy(req: NextRequest) {
     }
   }
 
-  // Delegate UI page routes to next-intl middleware
-  return intlMiddleware(req);
+  // Delegate UI page routes to next-intl middleware, with a fresh CSP nonce for this page
+  return withPageCsp(req, intlMiddleware);
+}
+
+/**
+ * Per-request nonce CSP for pages (src/lib/csp.ts). Next.js reads the nonce from the request's
+ * Content-Security-Policy header and adds it to its own scripts; next-intl forwards the request
+ * headers to the page, and server components read the nonce from `x-nonce`. The response
+ * header replaces the static policy from next.config.ts.
+ */
+function withPageCsp(req: NextRequest, handle: (req: NextRequest) => NextResponse): NextResponse {
+  const nonce = createNonce();
+  const policy = pageContentSecurityPolicy(nonce);
+  req.headers.set(CSP_NONCE_HEADER, nonce);
+  req.headers.set('Content-Security-Policy', policy);
+  const res = handle(req);
+  res.headers.set('Content-Security-Policy', policy);
+  return res;
 }
 
 export const config = {
