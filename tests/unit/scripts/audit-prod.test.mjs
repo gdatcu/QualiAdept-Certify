@@ -19,8 +19,8 @@ const domutilsReport = report({
 });
 
 const BEFORE = new Date('2026-12-23T18:00:00Z');
-const LAST_DAY = new Date('2027-01-31T23:00:00Z');
-const AFTER = new Date('2027-02-01T00:00:01Z');
+const LAST_DAY = new Date('2027-03-15T23:00:00Z');
+const AFTER = new Date('2027-03-16T00:00:01Z');
 
 describe('scripts/audit-prod.mjs', () => {
   it('allows the documented domutils advisories until the expiry date', () => {
