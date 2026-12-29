@@ -139,7 +139,7 @@ export async function GET(req: NextRequest) {
       status: 200,
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': 'attachment; filename="QualiAdept_Certificate.pdf"',
+        'Content-Disposition': 'attachment; filename="QualiAdept_Certificate_of_Achievement.pdf"',
         'Cache-Control': 'no-cache, no-store, must-revalidate',
       },
     });
