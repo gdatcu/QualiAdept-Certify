@@ -12,6 +12,7 @@ import '../globals.css';
 import { Providers } from '../providers';
 import Footer from '@/components/Footer';
 import NavigationProgressBar from '@/components/NavigationProgressBar';
+import { buildRootMetadata } from '@/lib/seo';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -23,21 +24,14 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'),
-  title: {
-    default: 'QualiAdept Certify',
-    template: 'QualiAdept Certify | %s',
-  },
-  description: 'Automated LMS & Evaluation Platform for QA Automation Students',
-  icons: {
-    icon: [
-      { url: '/icon.svg', type: 'image/svg+xml' },
-    ],
-    shortcut: '/icon.svg',
-    apple: '/icon.svg',
-  },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  return buildRootMetadata(locale);
+}
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));

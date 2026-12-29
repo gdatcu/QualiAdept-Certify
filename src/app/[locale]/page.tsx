@@ -9,6 +9,7 @@ import ShareProfileButton from '@/components/ShareProfileButton';
 import EditProfileModal from '@/components/EditProfileModal';
 import ModuleCardItem from '@/components/ModuleCardItem';
 import { getLocalizedAssignment } from '@/lib/curriculum-i18n';
+import { pageAlternates } from '@/lib/seo';
 
 export const revalidate = 0;
 
@@ -23,9 +24,11 @@ const getCachedAssignments = unstable_cache(
   { revalidate: 60, tags: ['assignments'] }
 );
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({ params }: Pick<PageProps, 'params'>): Promise<Metadata> {
+  const { locale } = params ? await params.catch(() => ({ locale: 'en' })) : { locale: 'en' };
   return {
     title: 'QualiAdept Certify | QA Automation Learning Platform',
+    alternates: pageAlternates(locale, '/'),
   };
 }
 
