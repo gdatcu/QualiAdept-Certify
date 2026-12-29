@@ -10,6 +10,7 @@ const PUBLIC_ROUTES = [
   '/en/terms',
   `/en/verify/${UNKNOWN_LEARNER_ID}`,
   `/ro/verify/${UNKNOWN_LEARNER_ID}`,
+  '/en/no-such-page',
 ];
 
 test.describe('Layer 3 — WCAG 2.0/2.1 AA Accessibility & Mobile Ergonomics', () => {
