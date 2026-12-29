@@ -1,7 +1,16 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-const PUBLIC_ROUTES = ['/en', '/ro', '/en/privacy', '/en/terms'];
+// An id no learner has: the verification page shows its "No certificate found" state.
+const UNKNOWN_LEARNER_ID = '00000000-0000-4000-8000-000000000000';
+const PUBLIC_ROUTES = [
+  '/en',
+  '/ro',
+  '/en/privacy',
+  '/en/terms',
+  `/en/verify/${UNKNOWN_LEARNER_ID}`,
+  `/ro/verify/${UNKNOWN_LEARNER_ID}`,
+];
 
 test.describe('Layer 3 — WCAG 2.0/2.1 AA Accessibility & Mobile Ergonomics', () => {
   for (const route of PUBLIC_ROUTES) {

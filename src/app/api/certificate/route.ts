@@ -7,6 +7,15 @@ import { renderToStream } from '@react-pdf/renderer';
 import { prisma } from '@/lib/prisma';
 import { getAuthSession } from '@/lib/auth';
 import CertificateTemplate from '@/components/CertificateTemplate';
+import {
+  CERTIFICATE_COURSE_NAME,
+  DEFAULT_CERTIFICATE_NAME,
+  certificateIdFor,
+  formatCertificateDate,
+  getCompletion,
+  verificationUrl,
+} from '@/lib/certificate';
+import { SITE_URL, isIndexable } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,29 +40,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    // Fetch active assignments
-    const activeAssignments = await prisma.assignment.findMany({
-      where: { isActive: true },
-      select: { id: true, module: true },
-    });
+    // Every active session passed (the same rule as the verification page, src/lib/certificate.ts)
+    const completion = await getCompletion(dbUser.id);
+    const totalRequiredModules = completion.totalModules || 20;
 
-    // Deduplicate unique active assignment modules
-    const uniqueModules = new Set(activeAssignments.map((a) => a.module));
-    const totalRequiredModules = uniqueModules.size || activeAssignments.length || 20;
-
-    // Fetch user passed submissions
-    const passedSubmissions = await prisma.submission.findMany({
-      where: {
-        userId: session.user.id,
-        status: 'PASS',
-      },
-      select: { assignmentId: true, assignment: { select: { module: true } } },
-    });
-
-    const passedModules = new Set(passedSubmissions.map((s) => s.assignment.module));
-    const isCurriculumCompleted = passedModules.size >= totalRequiredModules;
-
-    if (!isCurriculumCompleted && session.user.role !== 'TRAINER') {
+    if (!completion.completed && session.user.role !== 'TRAINER') {
       return NextResponse.json(
         {
           error:
@@ -63,25 +54,21 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const studentName = dbUser.name || session.user.name || 'QA Automation Student';
-    
-    // Format issue date in DD.MM.YYYY matching the certificate standard
-    const now = new Date();
-    const day = String(now.getDate()).padStart(2, '0');
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const year = now.getFullYear();
-    const issueDateFormatted = `${day}.${month}.${year}`;
+    const studentName = dbUser.name || session.user.name || DEFAULT_CERTIFICATE_NAME;
 
-    // Standardized Certificate ID
-    const shortHash = dbUser.id.replace(/-/g, '').substring(0, 6).toUpperCase();
-    const certificateId = `CERT-${year}-${shortHash}`;
+    // Issue date = the day the last session was first passed, so downloading the PDF again never
+    // changes the date or the ID. A trainer's preview of an unfinished course uses today.
+    const issuedAt = completion.completedAt ?? new Date();
+    const issueDateFormatted = formatCertificateDate(issuedAt);
+    const certificateId = certificateIdFor(dbUser.id, issuedAt);
 
-    // Generate Verification URL and QR Code
-    const origin = req.nextUrl?.origin || 'https://certify.qualiadept.eu';
-    const verificationUrl = `${origin}/portfolio/${dbUser.id}`;
+    // The QR code opens the public verification page (/verify/<id>). Production always prints the
+    // canonical domain, even when the PDF is downloaded through another host name.
+    const origin = isIndexable() ? SITE_URL : req.nextUrl?.origin || SITE_URL;
+    const qrTarget = verificationUrl(origin, dbUser.id);
     let qrCodeDataUri = '';
     try {
-      qrCodeDataUri = await QRCode.toDataURL(verificationUrl, {
+      qrCodeDataUri = await QRCode.toDataURL(qrTarget, {
         margin: 1,
         width: 140,
         color: {
@@ -113,7 +100,7 @@ export async function GET(req: NextRequest) {
     const pdfStream = await renderToStream(
       React.createElement(CertificateTemplate, {
         studentName,
-        courseName: 'QA Automation Engineer — TypeScript & Playwright',
+        courseName: CERTIFICATE_COURSE_NAME,
         issueDate: issueDateFormatted,
         certificateId,
         logoUrl: logoDataUri || undefined,
@@ -121,7 +108,7 @@ export async function GET(req: NextRequest) {
         signatureUrl: signatureDataUri || undefined,
         mentorName: 'DATCU GEORGE-CRISTIAN',
         companyName: 'QUALIADEPT',
-        passedModulesCount: Math.max(passedModules.size, totalRequiredModules),
+        passedModulesCount: totalRequiredModules,
         totalModulesCount: totalRequiredModules,
       }) as any
     );

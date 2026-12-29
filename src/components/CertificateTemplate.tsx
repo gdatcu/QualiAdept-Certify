@@ -439,7 +439,7 @@ export default function CertificateTemplate({
                 ) : (
                   <View style={[styles.qrImage, { backgroundColor: '#f1f5f9' }]} />
                 )}
-                <Text style={styles.qrLabel}>Portofoliul cursantului / Scan for the learner's portfolio</Text>
+                <Text style={styles.qrLabel}>Verificare certificat / Scan to verify this certificate</Text>
               </View>
 
               {/* Center Column: Official Verification Seal */}
