@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { useSession, signIn, signOut } from 'next-auth/react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Link } from '@/i18n/routing';
+import type { OnMount } from '@monaco-editor/react';
 import DOMPurify from 'isomorphic-dompurify';
 import dynamic from 'next/dynamic';
 
@@ -4128,8 +4129,8 @@ export default function AssignmentWorkspace({
   }, [activeFile]);
 
   // Keep references to mounted Monaco editor and monaco instance
-  const editorRef = useRef<any>(null);
-  const monacoRef = useRef<any>(null);
+  const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
+  const monacoRef = useRef<Parameters<OnMount>[1] | null>(null);
 
   // Multi-file state dictionary
   const [files, setFiles] = useState<Record<string, string>>(() =>
@@ -4220,6 +4221,35 @@ export default function AssignmentWorkspace({
   const [pendingPollWarning, setPendingPollWarning] = useState<'slow' | 'error' | 'timeout' | null>(null);
   const [isRefreshingPending, setIsRefreshingPending] = useState<boolean>(false);
 
+  // Local draft helpers (declared before the callbacks below that use them)
+  const saveDraftLocally = (payload: Record<string, string> | string) => {
+    if (typeof window === 'undefined') return;
+    const str = typeof payload === 'string' ? payload : JSON.stringify(payload);
+    try {
+      localStorage.setItem(`qualiadept_draft_mf_${assignment.id}`, str);
+      localStorage.setItem(`qualiadept_draft_mf_mod_${assignment.module}`, str);
+    } catch {
+      // Ignore quota errors if any
+    }
+  };
+
+  const removeDraftLocally = () => {
+    if (typeof window === 'undefined') return;
+    const candidateKeys = [
+      `qualiadept_draft_mf_${assignment.id}`,
+      `qualiadept_draft_mf_mod_${assignment.module}`,
+      `qualiadept_draft_${assignment.id}`,
+      `qualiadept_draft_mod_${assignment.module}`,
+    ];
+    for (const key of candidateKeys) {
+      try {
+        localStorage.removeItem(key);
+      } catch {
+        // Ignore errors
+      }
+    }
+  };
+
   const applyResolvedSubmission = (submissionId: string, data: ValidationResponse) => {
     setValidationResult(data);
     setPendingSubmissionId(null);
@@ -4268,6 +4298,7 @@ export default function AssignmentWorkspace({
   };
 
   // Poll GET /api/submissions/[id] while a Stage 2 GitHub Actions Playwright run is PENDING
+  /* eslint-disable react-hooks/set-state-in-effect -- clears the warning when nothing is pending; kept as is (no behaviour change) */
   useEffect(() => {
     if (!pendingSubmissionId) {
       setPendingPollWarning(null);
@@ -4289,13 +4320,13 @@ export default function AssignmentWorkspace({
       }
     }, 1000);
 
-    let pollHandle: number | undefined;
+    const pollTimer: { id?: number } = {};
 
     const pollOnce = async () => {
       if (cancelled) return;
       if (Date.now() - startedAtMs >= MAX_POLL_DURATION_MS) {
         setPendingPollWarning('timeout');
-        if (pollHandle !== undefined) window.clearInterval(pollHandle);
+        if (pollTimer.id !== undefined) window.clearInterval(pollTimer.id);
         return;
       }
       try {
@@ -4325,48 +4356,22 @@ export default function AssignmentWorkspace({
       }
     };
 
-    pollHandle = window.setInterval(pollOnce, 2500);
+    pollTimer.id = window.setInterval(pollOnce, 2500);
     // Initial quick check in case runner finished right before reload
     const initialHandle = window.setTimeout(pollOnce, 1200);
 
     return () => {
       cancelled = true;
       window.clearInterval(timerHandle);
-      if (pollHandle !== undefined) window.clearInterval(pollHandle);
+      if (pollTimer.id !== undefined) window.clearInterval(pollTimer.id);
       window.clearTimeout(initialHandle);
     };
   }, [pendingSubmissionId]);
-
-  const saveDraftLocally = (payload: Record<string, string> | string) => {
-    if (typeof window === 'undefined') return;
-    const str = typeof payload === 'string' ? payload : JSON.stringify(payload);
-    try {
-      localStorage.setItem(`qualiadept_draft_mf_${assignment.id}`, str);
-      localStorage.setItem(`qualiadept_draft_mf_mod_${assignment.module}`, str);
-    } catch {
-      // Ignore quota errors if any
-    }
-  };
-
-  const removeDraftLocally = () => {
-    if (typeof window === 'undefined') return;
-    const candidateKeys = [
-      `qualiadept_draft_mf_${assignment.id}`,
-      `qualiadept_draft_mf_mod_${assignment.module}`,
-      `qualiadept_draft_${assignment.id}`,
-      `qualiadept_draft_mod_${assignment.module}`,
-    ];
-    for (const key of candidateKeys) {
-      try {
-        localStorage.removeItem(key);
-      } catch {
-        // Ignore errors
-      }
-    }
-  };
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // 1. Initial mount: restore saved draft from localStorage ONCE (unless assignment is already passed)
   const hasRestoredDraftRef = useRef<boolean>(false);
+  /* eslint-disable react-hooks/set-state-in-effect -- restores the localStorage draft after mount (not readable during server render) */
   useEffect(() => {
     if (hasRestoredDraftRef.current) return;
     if (typeof window !== 'undefined' && !isMostRecentPassed) {
@@ -4451,6 +4456,7 @@ export default function AssignmentWorkspace({
       }
     }
   }, [assignment.id, assignment.module, isMostRecentPassed, availableFiles]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // 2. Debounced Autosave editor code state changes to localStorage (500ms debounce)
   useEffect(() => {
@@ -4472,6 +4478,7 @@ export default function AssignmentWorkspace({
   }, [cooldown]);
 
   // 4. Sync initial most recent submission result to Green Wall
+  /* eslint-disable react-hooks/set-state-in-effect -- shows the latest stored result when it changes; kept as is (no behaviour change) */
   useEffect(() => {
     if (mostRecent?.feedbackJSON) {
       try {
@@ -4483,6 +4490,7 @@ export default function AssignmentWorkspace({
       }
     }
   }, [mostRecent]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const handleActiveFileChange = (newVal: string, targetFileName?: string) => {
     const fileToUpdate = targetFileName || activeFileRef.current;

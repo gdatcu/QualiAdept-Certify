@@ -9,6 +9,7 @@ export default function NavigationProgressBar() {
   const [progress, setProgress] = useState(0);
 
   // Reset navigation state whenever route finishes changing
+  /* eslint-disable react-hooks/set-state-in-effect -- reacts to the router's pathname change (external navigation state) */
   useEffect(() => {
     setIsNavigating(false);
     setProgress(100);
@@ -17,6 +18,7 @@ export default function NavigationProgressBar() {
     }, 250);
     return () => clearTimeout(timer);
   }, [pathname]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // Intercept click on internal links to start progress bar instantly
   useEffect(() => {

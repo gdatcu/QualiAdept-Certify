@@ -112,7 +112,7 @@ export default async function StudentDashboard({ params, searchParams }: PagePro
   }
   const assignments = Array.from(uniqueAssignmentsMap.values())
     .sort((a, b) => a.module - b.module)
-    .map((assignment) => getLocalizedAssignment(assignment, (key) => tAssignments(key as any)));
+    .map((assignment) => getLocalizedAssignment(assignment, (key) => tAssignments(key as Parameters<typeof tAssignments>[0])));
 
   // Determine passed assignments and completed module numbers
   const passedAssignmentIds = new Set(submissions.map((s) => s.assignmentId));
