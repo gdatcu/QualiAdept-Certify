@@ -72,6 +72,10 @@ test.describe('Layer 4 — Content-Security-Policy: nonce scripts, no unsafe-inl
       expect(scriptSrc(csp), route).toBe("script-src 'self'");
       expect(csp, route).not.toMatch(/unsafe-eval/);
     }
+    // An API route that passes through src/proxy.ts but returns before the page branch.
+    const api = await request.get('/api/validate/static');
+    expect(api.status()).toBe(401);
+    expect(scriptSrc(api.headers()['content-security-policy'] ?? '')).toBe("script-src 'self'");
   });
 
   test('pages run with zero CSP violations and still hydrate', async ({ page }) => {
