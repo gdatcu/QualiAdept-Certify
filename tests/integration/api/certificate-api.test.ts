@@ -141,6 +141,25 @@ describe('/api/certificate Integration Tests', () => {
     expect(props.qrCodeUrl).toBe('data:image/png;base64,QR');
   });
 
+  it('in production the QR code always opens the canonical domain', async () => {
+    const id = '3f2a9c1e-5b7d-4e2f-9a1b-0c4d6e8f1a2b';
+    vi.stubEnv('VERCEL_ENV', 'production');
+    try {
+      vi.mocked(getAuthSession).mockResolvedValueOnce({ user: { id, role: 'STUDENT' } } as any);
+      vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({ id, name: 'Ana Popescu' } as any);
+      vi.mocked(prisma.assignment.findMany).mockResolvedValueOnce([{ module: 0 }] as any);
+      vi.mocked(prisma.submission.findMany).mockResolvedValueOnce([
+        { submittedAt: new Date('2027-03-04T09:00:00Z'), assignment: { module: 0 } },
+      ] as any);
+
+      const res = await GET(new NextRequest('https://quali-adept-certify-git-x.vercel.app/api/certificate'));
+      expect(res.status).toBe(200);
+      expect(vi.mocked(QRCode.toDataURL).mock.calls[0][0]).toBe(`https://certify.qualiadept.eu/verify/${id}`);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('lets a trainer preview an unfinished course, dated today', async () => {
     vi.mocked(getAuthSession).mockResolvedValueOnce({
       user: { id: 't-1', name: 'Trainer', role: 'TRAINER' },

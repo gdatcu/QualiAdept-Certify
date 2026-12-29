@@ -125,12 +125,16 @@ export interface VerifiedCertificate {
  */
 export async function findVerifiedCertificate(userId: string): Promise<VerifiedCertificate | null> {
   if (!isLearnerId(userId)) return null;
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { id: true, name: true, isProfilePublic: true },
-  });
+  // Same queries for every well-formed id, so an unknown id and an unfinished learner also take
+  // about the same time.
+  const [user, completion] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true, isProfilePublic: true },
+    }),
+    getCompletion(userId),
+  ]);
   if (!user) return null;
-  const completion = await getCompletion(user.id);
   if (!completion.completed || !completion.completedAt) return null;
   return {
     userId: user.id,

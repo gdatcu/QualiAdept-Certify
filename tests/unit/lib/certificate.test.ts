@@ -133,9 +133,13 @@ describe('findVerifiedCertificate / loadVerificationState', () => {
     await expect(loadVerificationState(ID)).resolves.toEqual({ status: 'not-found' });
   });
 
-  it('returns nothing for an unknown id', async () => {
+  it('returns nothing for an unknown id, after the same queries as for a real learner', async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValueOnce(null);
+    vi.mocked(prisma.assignment.findMany).mockResolvedValueOnce([{ module: 0 }] as any);
+    vi.mocked(prisma.submission.findMany).mockResolvedValueOnce([] as any);
     await expect(loadVerificationState(ID)).resolves.toEqual({ status: 'not-found' });
+    expect(prisma.assignment.findMany).toHaveBeenCalledTimes(1);
+    expect(prisma.submission.findMany).toHaveBeenCalledTimes(1);
   });
 
   it('never queries the database for a malformed id', async () => {
