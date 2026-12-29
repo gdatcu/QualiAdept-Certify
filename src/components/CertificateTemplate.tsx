@@ -376,14 +376,14 @@ export default function CertificateTemplate({
 
             {/* Center Content Section */}
             <View style={styles.centerContent}>
-              <Text style={styles.mainTitleRo}>CERTIFICAT DE COMPETENȚĂ TEHNICĂ</Text>
-              <Text style={styles.mainTitleEn}>CERTIFICATE OF TECHNICAL MASTERY &amp; SKILLS</Text>
+              <Text style={styles.mainTitleRo}>CERTIFICAT DE ABSOLVIRE</Text>
+              <Text style={styles.mainTitleEn}>CERTIFICATE OF ACHIEVEMENT</Text>
               <Text style={styles.subtitleValidation}>
                 VALIDARE AUTOMATĂ DE COD &amp; QA AUTOMATION • AUTOMATED CODE VALIDATION &amp; ASSESSMENT
               </Text>
 
               <Text style={styles.presentedToText}>
-                Se certifică prin prezenta că / This is proudly certified to:
+                Acest certificat se acordă / This certificate is awarded to:
               </Text>
 
               {/* Student Name in Gold with double accent lines */}
@@ -394,10 +394,10 @@ export default function CertificateTemplate({
               </View>
 
               <Text style={styles.subTextRo}>
-                a promovat cu succes toate evaluările practice de cod și a demonstrat stăpânirea competențelor avansate de QA Automation, validate automat pe platforma QualiAdept Certify.
+                a promovat la 100% toate temele practice de cod ale cursului, evaluate automat pe platforma QualiAdept Certify.
               </Text>
               <Text style={styles.subTextEn}>
-                has successfully passed all practical code evaluations and demonstrated advanced QA Automation engineering competencies, fully verified by the QualiAdept Certify platform.
+                has passed every practical code assignment of the course at 100%, graded automatically on the QualiAdept Certify platform.
               </Text>
 
               {/* Specialization Track Badge */}
@@ -407,7 +407,7 @@ export default function CertificateTemplate({
 
               {/* Verified Competencies Matrix */}
               <View style={styles.skillsSection}>
-                <Text style={styles.skillsHeader}>COMPETENȚE PRACTICE CERTIFICATE / CERTIFIED COMPETENCIES</Text>
+                <Text style={styles.skillsHeader}>COMPETENȚE EXERSATE ÎN CURS / SKILLS PRACTISED IN THE COURSE</Text>
                 <View style={styles.skillsGrid}>
                   <View style={styles.skillsCol}>
                     <Text style={styles.skillItem}>• DOM Architecture &amp; Robust Locators Strategy (data-testid, CSS)</Text>
@@ -439,18 +439,18 @@ export default function CertificateTemplate({
                 ) : (
                   <View style={[styles.qrImage, { backgroundColor: '#f1f5f9' }]} />
                 )}
-                <Text style={styles.qrLabel}>Scan to verify authenticity &amp; student portfolio</Text>
+                <Text style={styles.qrLabel}>Portofoliul cursantului / Scan for the learner's portfolio</Text>
               </View>
 
               {/* Center Column: Official Verification Seal */}
               <View style={styles.sealContainer}>
                 <View style={styles.sealOuterCircle}>
                   <View style={styles.sealInnerCircle}>
-                    <Text style={styles.sealTextTop}>SEAL</Text>
-                    <Text style={styles.sealTextBottom}>VERIFIED</Text>
+                    <Text style={styles.sealTextTop}>100%</Text>
+                    <Text style={styles.sealTextBottom}>PASSED</Text>
                   </View>
                 </View>
-                <Text style={styles.sealSubtitle}>OFFICIAL VERIFIED</Text>
+                <Text style={styles.sealSubtitle}>AUTO-GRADED</Text>
               </View>
 
               {/* Right Column: Signature Block */}
