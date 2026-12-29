@@ -36,6 +36,19 @@ describe('submission limits: per-IP window', () => {
     expect(limiter.hit('a', t0 + 60_000).ok).toBe(true);
   });
 
+  it('at the tracking cap evicts only the oldest network and keeps active counters', () => {
+    const limiter = createIpLimiter({ max: 1, windowMs: 60_000, maxTracked: 3 });
+    const t0 = 2_000_000;
+    expect(limiter.hit('a', t0).ok).toBe(true);
+    expect(limiter.hit('b', t0 + 1).ok).toBe(true);
+    expect(limiter.hit('c', t0 + 2).ok).toBe(true);
+    expect(limiter.hit('c', t0 + 3).ok).toBe(false);
+    expect(limiter.hit('d', t0 + 4).ok).toBe(true);
+    expect(limiter.size()).toBe(3);
+    expect(limiter.hit('c', t0 + 5).ok).toBe(false);
+    expect(limiter.hit('a', t0 + 6).ok).toBe(true);
+  });
+
   it('checkIpLimit returns 429 after PER_IP_MAX requests from one IP and ignores requests without an IP', async () => {
     const r = req({ 'x-real-ip': '203.0.113.250' });
     for (let i = 0; i < PER_IP_MAX; i++) expect(checkIpLimit(r, true)).toBeNull();

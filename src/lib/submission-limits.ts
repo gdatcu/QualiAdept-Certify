@@ -30,18 +30,25 @@ interface Bucket {
   count: number;
 }
 
-export function createIpLimiter({ max = PER_IP_MAX, windowMs = PER_IP_WINDOW_MS } = {}) {
+export function createIpLimiter({ max = PER_IP_MAX, windowMs = PER_IP_WINDOW_MS, maxTracked = MAX_TRACKED_IPS } = {}) {
   const buckets = new Map<string, Bucket>();
   return {
     hit(ip: string, now: number = Date.now()): { ok: boolean; retryAfterSec: number } {
       let bucket = buckets.get(ip);
       if (!bucket || now - bucket.start >= windowMs) {
-        if (!bucket && buckets.size >= MAX_TRACKED_IPS) {
+        if (!bucket && buckets.size >= maxTracked) {
+          // Drop expired windows first, then the oldest entries, so active counters are never wiped.
           for (const [key, value] of buckets) {
             if (now - value.start >= windowMs) buckets.delete(key);
           }
-          if (buckets.size >= MAX_TRACKED_IPS) buckets.clear();
+          while (buckets.size >= maxTracked) {
+            const oldest = buckets.keys().next().value;
+            if (oldest === undefined) break;
+            buckets.delete(oldest);
+          }
         }
+        // Re-insert so Map order stays "oldest window first".
+        buckets.delete(ip);
         bucket = { start: now, count: 0 };
         buckets.set(ip, bucket);
       }

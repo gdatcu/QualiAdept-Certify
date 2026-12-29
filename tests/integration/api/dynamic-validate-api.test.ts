@@ -74,6 +74,42 @@ describe('/api/validate/dynamic Integration Tests', () => {
     expect(prisma.submission.create).not.toHaveBeenCalled();
   });
 
+  it('grades a signed-in learner as themselves even if the body names another userId', async () => {
+    vi.mocked(getAuthSession).mockResolvedValueOnce({
+      user: { id: 'u-1', role: 'STUDENT' },
+    } as any);
+    vi.mocked(prisma.user.findUnique).mockResolvedValueOnce(null);
+
+    const req = new NextRequest('http://localhost:3000/api/validate/dynamic', {
+      method: 'POST',
+      body: JSON.stringify({ assignmentId: 'a-1', codePayload: 'test', userId: 'victim-user-id' }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(403);
+    expect(prisma.user.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'u-1' } }));
+    expect(prisma.user.findUnique).not.toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'victim-user-id' } }));
+    expect(prisma.submission.create).not.toHaveBeenCalled();
+  });
+
+  it('returns 429 with Retry-After once one network exceeds the per-IP limit, before any database work', async () => {
+    const { PER_IP_MAX } = await import('@/lib/submission-limits');
+    const make = () =>
+      new NextRequest('http://localhost:3000/api/validate/dynamic', {
+        method: 'POST',
+        headers: { 'x-real-ip': '198.51.100.77' },
+        body: JSON.stringify({ assignmentId: 'a-1', codePayload: 'test' }),
+      });
+    vi.mocked(getAuthSession).mockResolvedValue(null);
+    for (let i = 0; i < PER_IP_MAX; i++) expect((await POST(make())).status).toBe(401);
+    vi.mocked(getAuthSession).mockClear();
+    const res = await POST(make());
+    expect(res.status).toBe(429);
+    expect(res.headers.get('Retry-After')).toMatch(/^\d+$/);
+    expect(getAuthSession).not.toHaveBeenCalled();
+    vi.mocked(getAuthSession).mockReset();
+  });
+
   it('returns 404 if assignment does not exist', async () => {
     vi.mocked(getAuthSession).mockResolvedValueOnce({
       user: { id: 'u-1', role: 'STUDENT' },
