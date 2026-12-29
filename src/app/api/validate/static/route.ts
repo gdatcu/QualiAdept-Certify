@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAuthSession } from '@/lib/auth';
 import { sendDiscordTriumphNotification } from '@/lib/webhook';
+import { checkHourlyUserLimit, checkIpLimit } from '@/lib/submission-limits';
 import {
   evaluateStaticRules,
   MAX_STATIC_PAYLOAD_CHARS,
@@ -51,14 +52,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Per-IP limit before any database work (best effort, see src/lib/submission-limits.ts)
+    const ipLimited = checkIpLimit(req, isEn);
+    if (ipLimited) return ipLimited;
+
     // Retrieve authenticated user session
     const session = await getAuthSession();
 
-    // Determine userId from session (or fallback to body.userId for legacy API testing)
-    let candidateUserId = session?.user?.id;
-    if (!candidateUserId && body.userId && typeof body.userId === 'string') {
-      candidateUserId = body.userId;
-    }
+    // The user always comes from the signed-in session. A userId in the request body is ignored:
+    // trusting it would let anyone submit as any learner (dynamic is not behind the proxy sign-in check).
+    const candidateUserId = session?.user?.id;
 
     if (!candidateUserId) {
       return NextResponse.json(
@@ -135,6 +138,10 @@ export async function POST(req: NextRequest) {
         { status: 429 }
       );
     }
+
+    // 3. Hourly per-user limit (and the per-IP limit above), see src/lib/submission-limits.ts
+    const hourlyLimited = await checkHourlyUserLimit(userId, isEn);
+    if (hourlyLimited) return hourlyLimited;
 
     // Fetch target assignment details
     const targetAssignment = await prisma.assignment.findUnique({

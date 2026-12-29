@@ -42,7 +42,7 @@ export const authOptions: NextAuthOptions = {
           scope: 'read:user user:email public_repo',
         },
       },
-      allowDangerousEmailAccountLinking: true,
+      // No allowDangerousEmailAccountLinking: a sign-in only joins an account through the same GitHub account.
     }),
   ],
   callbacks: {

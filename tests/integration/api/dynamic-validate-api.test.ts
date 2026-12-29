@@ -60,6 +60,20 @@ describe('/api/validate/dynamic Integration Tests', () => {
     expect(res.status).toBe(401);
   });
 
+  it('ignores a userId in the body when nobody is signed in (no submitting as another learner)', async () => {
+    vi.mocked(getAuthSession).mockResolvedValueOnce(null);
+
+    const req = new NextRequest('http://localhost:3000/api/validate/dynamic', {
+      method: 'POST',
+      body: JSON.stringify({ assignmentId: 'a-1', codePayload: 'test', userId: 'victim-user-id' }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(401);
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    expect(prisma.submission.create).not.toHaveBeenCalled();
+  });
+
   it('returns 404 if assignment does not exist', async () => {
     vi.mocked(getAuthSession).mockResolvedValueOnce({
       user: { id: 'u-1', role: 'STUDENT' },
