@@ -296,6 +296,7 @@
     "success": "✓ Soluția a fost sincronizată cu succes în repository-ul tău GitHub!",
     "reauthRequired": "Permisiuni insuficiente. Te rugăm să te reconectezi cu GitHub pentru a permite salvarea commit-urilor.",
     "reauthButton": "Reconectează-te cu GitHub",
+    "writeAccessRequired": "Sincronizarea pe GitHub are nevoie de acces de scriere la repository-urile tale publice. La autentificare cerem doar profilul și e-mailul, așa că apasă „Reconectează-te cu GitHub” și aprobă accesul suplimentar pe GitHub.",
     "autoSyncBadge": "Auto-Sync GitHub Activ"
   }
 }

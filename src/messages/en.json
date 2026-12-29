@@ -296,6 +296,7 @@
     "success": "✓ Code solution successfully committed and synced to your GitHub repository!",
     "reauthRequired": "Insufficient GitHub permissions. Please re-authenticate to allow committing code to your public portfolio repository.",
     "reauthButton": "Re-authenticate with GitHub",
+    "writeAccessRequired": "GitHub sync needs write access to your public repositories. Sign-in only asks for your profile and e-mail, so click “Re-authenticate with GitHub” and approve the extra access on GitHub.",
     "autoSyncBadge": "GitHub Auto-Sync Active"
   }
 }

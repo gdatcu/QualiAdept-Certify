@@ -1,5 +1,6 @@
 import { createHash } from 'crypto';
 import { prisma } from './prisma';
+import { canWritePublicRepos, parseGrantedScopes } from './github-scopes';
 
 export const REPO_NAME = 'qualiadept-task-tracker';
 export const DEFAULT_SYNC_TIMEOUT_MS = 8500;
@@ -193,6 +194,18 @@ export async function syncModuleCodeToGitHub({
         };
       }
       throw new Error(`GitHub user fetch failed with HTTP ${userRes.status}`);
+    }
+
+    // 2b. Check the token's granted scopes before any write call. Sign-in asks only for
+    // read:user + user:email (see github-scopes.ts), so most tokens can't write: stop here
+    // instead of failing half-way through creating the repository or the commit.
+    if (canWritePublicRepos(parseGrantedScopes(userRes.headers.get('x-oauth-scopes'))) === false) {
+      return {
+        success: false,
+        error: 'SCOPE_INSUFFICIENT',
+        message:
+          'Sincronizarea pe GitHub are nevoie de acces de scriere la repository-urile tale publice, pe care nu l-ai acordat la autentificare. Nu s-a modificat nimic în contul tău GitHub.',
+      };
     }
 
     const userData = (await userRes.json()) as { login: string };
