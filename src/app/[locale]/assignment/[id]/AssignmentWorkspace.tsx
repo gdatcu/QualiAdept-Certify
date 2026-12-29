@@ -7,6 +7,7 @@ import { Link } from '@/i18n/routing';
 import type { OnMount } from '@monaco-editor/react';
 import DOMPurify from 'isomorphic-dompurify';
 import dynamic from 'next/dynamic';
+import { documentNonce, previewNonceAttribute } from '@/lib/csp';
 
 const Editor = dynamic(() => import('@monaco-editor/react'), {
   ssr: false,
@@ -242,6 +243,8 @@ export interface AssignmentWorkspaceProps {
   initialTotalSubmissions?: number;
   previousPassedPayload?: string | null;
   nextModule?: NextModuleInfo | null;
+  /** The page's CSP nonce (src/proxy.ts); the live preview's inline script needs it. */
+  cspNonce?: string | null;
 }
 
 export function getNextModuleBannerMessage(
@@ -4076,6 +4079,7 @@ export default function AssignmentWorkspace({
   initialTotalSubmissions,
   previousPassedPayload = null,
   nextModule,
+  cspNonce = null,
 }: AssignmentWorkspaceProps) {
   const { data: session, status: authStatus } = useSession();
   const locale = useLocale();
@@ -4798,7 +4802,7 @@ export default function AssignmentWorkspace({
 </head>
 <body>
   ${cleanedHtml}
-  <script>
+  <script${previewNonceAttribute(documentNonce(cspNonce))}>
     try {
       ${previewScript}
     } catch (err) {

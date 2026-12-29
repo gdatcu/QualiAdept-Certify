@@ -133,8 +133,11 @@ describe('Layer 4 — Static Security & Privacy Gates', () => {
     expect(configContent).toContain("no-referrer");
     expect(configContent).toContain("Permissions-Policy");
     expect(configContent).toContain("Content-Security-Policy");
-    expect(configContent).toContain("default-src 'self'");
-    expect(configContent).toContain("frame-ancestors 'none'");
+    // The directives live in src/lib/csp.ts (pages get a nonce policy from src/proxy.ts).
+    expect(configContent).toContain('STATIC_CONTENT_SECURITY_POLICY');
+    const cspContent = fs.readFileSync(path.join(SRC_DIR, 'lib', 'csp.ts'), 'utf8');
+    expect(cspContent).toContain("default-src 'self'");
+    expect(cspContent).toContain("frame-ancestors 'none'");
   });
 
   it('enforces authentication and RBAC guards in src/proxy.ts for sensitive routes', () => {
