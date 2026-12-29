@@ -9,6 +9,8 @@ import ShareProfileButton from '@/components/ShareProfileButton';
 import EditProfileModal from '@/components/EditProfileModal';
 import ModuleCardItem from '@/components/ModuleCardItem';
 import PublicLanding from '@/components/PublicLanding';
+import CertificateLinks from '@/components/CertificateLinks';
+import { getCompletion } from '@/lib/certificate';
 import { getLocalizedAssignment } from '@/lib/curriculum-i18n';
 import { pageAlternates } from '@/lib/seo';
 
@@ -33,6 +35,16 @@ async function loadAssignments() {
   } catch (err) {
     console.error('[Home] Could not load the curriculum:', err);
     return { list: [] as Awaited<ReturnType<typeof getCachedAssignments>>, ok: false };
+  }
+}
+
+// Completion state for the certificate links. A failure only hides the links, never the page.
+async function loadCompletion(userId: string) {
+  try {
+    return await getCompletion(userId);
+  } catch (err) {
+    console.error('[Home] Could not load the certificate state:', err);
+    return null;
   }
 }
 
@@ -64,7 +76,7 @@ export default async function StudentDashboard({ params, searchParams }: PagePro
   const dateLocale = locale === 'ro' ? 'ro-RO' : 'en-GB';
 
   // Fetch cached assignments, submissions, and profile concurrently
-  const [{ list: rawAssignments, ok: curriculumLoaded }, submissions, userRecord] = await Promise.all([
+  const [{ list: rawAssignments, ok: curriculumLoaded }, submissions, userRecord, completion] = await Promise.all([
     loadAssignments(),
     userId
       ? prisma.submission.findMany({
@@ -85,6 +97,7 @@ export default async function StudentDashboard({ params, searchParams }: PagePro
           },
         })
       : Promise.resolve(null),
+    userId ? loadCompletion(userId) : Promise.resolve(null),
   ]);
 
   const isTrainer = session?.user?.role === 'TRAINER' || userRecord?.role === 'TRAINER';
@@ -288,6 +301,11 @@ export default async function StudentDashboard({ params, searchParams }: PagePro
                 <p className="text-xs text-zinc-300 font-mono mt-1 max-w-xl leading-relaxed">
                   {t('congratsDescription')}
                 </p>
+                {userId && completion?.completed && completion.completedAt && (
+                  <div className="mt-4">
+                    <CertificateLinks locale={locale} userId={userId} completedAt={completion.completedAt} />
+                  </div>
+                )}
               </div>
             </div>
 

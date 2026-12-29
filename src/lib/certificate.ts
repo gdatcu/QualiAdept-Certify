@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { SITE_URL } from '@/lib/seo';
 
 /**
  * One source of truth for the course certificate: who has earned it, on which day, its ID and
@@ -49,6 +50,59 @@ export function verificationPath(userId: string): string {
 /** Address the PDF's QR code opens. */
 export function verificationUrl(origin: string, userId: string): string {
   return `${origin.replace(/\/+$/, '')}${verificationPath(userId)}`;
+}
+
+/** Issuing organisation, as shown on LinkedIn. */
+export const CERTIFICATE_ISSUER = 'QualiAdept';
+/** Name of the credential in LinkedIn's "Licenses & certifications". Says what it is, like the PDF title. */
+export const CERTIFICATION_NAME = `${CERTIFICATE_COURSE_NAME} (Certificate of Achievement)`;
+
+/** The public verification address. Always production, whichever deployment builds the link. */
+export function publicVerificationUrl(userId: string): string {
+  return verificationUrl(SITE_URL, userId);
+}
+
+/** Month (1-12) and year of issue in Romanian time, the same calendar day as the PDF date. */
+export function issueMonthYear(issuedAt: Date): { month: number; year: number } {
+  const { month, year } = dateParts(issuedAt);
+  return { month: Number(month), year: Number(year) };
+}
+
+/**
+ * LinkedIn's "Add to profile" form for this certificate, pre-filled: certification name,
+ * organisation, issue month and year, credential ID and credential URL (/verify/{id}). No expiry.
+ */
+export function linkedInAddToProfileUrl(userId: string, completedAt: Date): string {
+  const { month, year } = issueMonthYear(completedAt);
+  const params = new URLSearchParams({
+    startTask: 'CERTIFICATION_NAME',
+    name: CERTIFICATION_NAME,
+    organizationName: CERTIFICATE_ISSUER,
+    issueYear: String(year),
+    issueMonth: String(month),
+    certUrl: publicVerificationUrl(userId),
+    certId: certificateIdFor(userId, completedAt),
+  });
+  return `https://www.linkedin.com/profile/add?${params.toString()}`;
+}
+
+export interface CertificateLinkData {
+  certificateId: string;
+  /** Path of the verification page in the given language, e.g. /ro/verify/<id>. */
+  verifyPath: string;
+  /** Public credential URL, as given to LinkedIn. */
+  verifyUrl: string;
+  linkedInUrl: string;
+}
+
+/** Links shown to a learner who earned the certificate (portfolio and dashboard). */
+export function certificateLinksFor(userId: string, completedAt: Date, locale: 'en' | 'ro'): CertificateLinkData {
+  return {
+    certificateId: certificateIdFor(userId, completedAt),
+    verifyPath: `/${locale}${verificationPath(encodeURIComponent(userId))}`,
+    verifyUrl: publicVerificationUrl(userId),
+    linkedInUrl: linkedInAddToProfileUrl(userId, completedAt),
+  };
 }
 
 export interface PassRecord {
