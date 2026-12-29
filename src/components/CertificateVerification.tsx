@@ -3,7 +3,8 @@
  * on the PDF certificate. Text is inline per language, like PublicLanding.
  *
  * Accessibility notes (see PublicLanding.tsx): links only, no <button> and no <header> element;
- * one h1 per state; inline links are underlined; text colours keep AA contrast on zinc-950.
+ * one h1 per state; inline links are underlined; text colours keep AA contrast on the page's own
+ * zinc-950 background (tests/e2e/accessibility.spec.ts scans the not-found state in EN and RO).
  */
 import { CERTIFICATE_COURSE_NAME, type VerificationState } from '@/lib/certificate';
 
@@ -118,108 +119,111 @@ export default function CertificateVerification({
   const x = VERIFY_TEXT[l];
   const safeId = encodeURIComponent(id);
 
+  // Own dark background, like the portfolio page: the layout's body is not dark by itself.
   return (
-    <main
-      className="max-w-3xl mx-auto w-full flex-1 px-4 sm:px-6 py-8 sm:py-12 flex flex-col gap-6"
-      data-testid="certificate-verification"
-      data-status={state.status}
-      lang={l}
-    >
-      <nav className="flex items-center justify-between gap-4 text-sm">
-        <a href={l === 'ro' ? '/ro' : '/'} className={inlineLink}>
-          {x.home}
-        </a>
-        <a href={`/${other}/verify/${safeId}`} hrefLang={other} lang={other} className={inlineLink}>
-          {x.otherLanguage}
-        </a>
-      </nav>
+    <div className="flex-1 w-full bg-zinc-950 text-zinc-100 font-sans">
+      <main
+        className="max-w-3xl mx-auto w-full px-4 sm:px-6 py-8 sm:py-12 flex flex-col gap-6"
+        data-testid="certificate-verification"
+        data-status={state.status}
+        lang={l}
+      >
+        <nav className="flex items-center justify-between gap-4 text-sm">
+          <a href={l === 'ro' ? '/ro' : '/'} className={inlineLink}>
+            {x.home}
+          </a>
+          <a href={`/${other}/verify/${safeId}`} hrefLang={other} lang={other} className={inlineLink}>
+            {x.otherLanguage}
+          </a>
+        </nav>
 
-      {state.status === 'verified' && (
-        <>
-          <section
-            aria-labelledby="verify-title"
-            className="bg-gradient-to-br from-zinc-900 via-zinc-900 to-emerald-950/40 border border-emerald-700/60 rounded-2xl p-6 sm:p-10"
-          >
-            <p className="inline-flex items-center rounded-full border border-emerald-500/50 bg-emerald-950/60 px-3 py-1 text-sm font-semibold text-emerald-300">
-              {x.verifiedBadge}
-            </p>
-            <h1 id="verify-title" className="mt-4 text-2xl sm:text-4xl font-extrabold text-zinc-50 tracking-tight">
-              {x.verifiedTitle}
-            </h1>
-            <p className={`mt-4 ${body}`}>{x.verifiedLead}</p>
-            <p className="mt-2 text-2xl sm:text-3xl font-bold text-amber-300 uppercase tracking-wide break-words" data-testid="certificate-holder">
-              {state.certificate.name}
-            </p>
-
-            <dl className="mt-6 grid gap-4 sm:grid-cols-2">
-              <div>
-                <dt className="text-xs uppercase tracking-wider text-zinc-400">{x.labels.id}</dt>
-                <dd className="mt-1 font-mono text-base text-zinc-50" data-testid="certificate-id">
-                  {state.certificate.certificateId}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase tracking-wider text-zinc-400">{x.labels.date}</dt>
-                <dd className="mt-1 font-mono text-base text-zinc-50" data-testid="certificate-date">
-                  {state.certificate.issueDate}
-                </dd>
-              </div>
-              <div className="sm:col-span-2">
-                <dt className="text-xs uppercase tracking-wider text-zinc-400">{x.labels.course}</dt>
-                <dd className="mt-1 text-base text-zinc-50">
-                  {CERTIFICATE_COURSE_NAME}
-                  <span className="block text-sm text-zinc-400">{x.courseNote}</span>
-                </dd>
-              </div>
-              <div className="sm:col-span-2">
-                <dt className="text-xs uppercase tracking-wider text-zinc-400">{x.labels.result}</dt>
-                <dd className="mt-1 text-base text-zinc-50">{x.result}</dd>
-              </div>
-              <div className="sm:col-span-2">
-                <dt className="text-xs uppercase tracking-wider text-zinc-400">{x.labels.issuer}</dt>
-                <dd className="mt-1 text-base text-zinc-50">{x.issuer}</dd>
-              </div>
-            </dl>
-
-            <p className="mt-6 text-sm text-zinc-400">{x.matchHint}</p>
-            {state.certificate.isProfilePublic && (
-              <p className="mt-4">
-                <a
-                  href={`${l === 'ro' ? '/ro' : '/en'}/portfolio/${encodeURIComponent(state.certificate.userId)}`}
-                  className={inlineLink}
-                >
-                  {x.portfolioLink}
-                </a>
+        {state.status === 'verified' && (
+          <>
+            <section
+              aria-labelledby="verify-title"
+              className="bg-gradient-to-br from-zinc-900 via-zinc-900 to-emerald-950/40 border border-emerald-700/60 rounded-2xl p-6 sm:p-10"
+            >
+              <p className="inline-flex items-center rounded-full border border-emerald-500/50 bg-emerald-950/60 px-3 py-1 text-sm font-semibold text-emerald-300">
+                {x.verifiedBadge}
               </p>
-            )}
+              <h1 id="verify-title" className="mt-4 text-2xl sm:text-4xl font-extrabold text-zinc-50 tracking-tight">
+                {x.verifiedTitle}
+              </h1>
+              <p className={`mt-4 ${body}`}>{x.verifiedLead}</p>
+              <p className="mt-2 text-2xl sm:text-3xl font-bold text-amber-300 uppercase tracking-wide break-words" data-testid="certificate-holder">
+                {state.certificate.name}
+              </p>
+
+              <dl className="mt-6 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs uppercase tracking-wider text-zinc-400">{x.labels.id}</dt>
+                  <dd className="mt-1 font-mono text-base text-zinc-50" data-testid="certificate-id">
+                    {state.certificate.certificateId}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-wider text-zinc-400">{x.labels.date}</dt>
+                  <dd className="mt-1 font-mono text-base text-zinc-50" data-testid="certificate-date">
+                    {state.certificate.issueDate}
+                  </dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-xs uppercase tracking-wider text-zinc-400">{x.labels.course}</dt>
+                  <dd className="mt-1 text-base text-zinc-50">
+                    {CERTIFICATE_COURSE_NAME}
+                    <span className="block text-sm text-zinc-400">{x.courseNote}</span>
+                  </dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-xs uppercase tracking-wider text-zinc-400">{x.labels.result}</dt>
+                  <dd className="mt-1 text-base text-zinc-50">{x.result}</dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-xs uppercase tracking-wider text-zinc-400">{x.labels.issuer}</dt>
+                  <dd className="mt-1 text-base text-zinc-50">{x.issuer}</dd>
+                </div>
+              </dl>
+
+              <p className="mt-6 text-sm text-zinc-400">{x.matchHint}</p>
+              {state.certificate.isProfilePublic && (
+                <p className="mt-4">
+                  <a
+                    href={`${l === 'ro' ? '/ro' : '/en'}/portfolio/${encodeURIComponent(state.certificate.userId)}`}
+                    className={inlineLink}
+                  >
+                    {x.portfolioLink}
+                  </a>
+                </p>
+              )}
+            </section>
+
+            <section aria-labelledby="verify-not" className="rounded-2xl border border-amber-500/40 bg-amber-950/30 p-5">
+              <h2 id="verify-not" className="text-sm font-bold text-amber-200">
+                {x.notTitle}
+              </h2>
+              <p className="mt-1 text-sm text-zinc-200 leading-relaxed">{x.notBody}</p>
+            </section>
+          </>
+        )}
+
+        {state.status === 'not-found' && (
+          <section aria-labelledby="verify-title" className={card}>
+            <h1 id="verify-title" className="text-2xl sm:text-3xl font-extrabold text-zinc-50 tracking-tight">
+              {x.notFoundTitle}
+            </h1>
+            <p className={`mt-4 ${body}`}>{x.notFoundBody}</p>
           </section>
+        )}
 
-          <section aria-labelledby="verify-not" className="rounded-2xl border border-amber-500/40 bg-amber-950/30 p-5">
-            <h2 id="verify-not" className="text-sm font-bold text-amber-200">
-              {x.notTitle}
-            </h2>
-            <p className="mt-1 text-sm text-zinc-200 leading-relaxed">{x.notBody}</p>
+        {state.status === 'unavailable' && (
+          <section aria-labelledby="verify-title" className={card}>
+            <h1 id="verify-title" className="text-2xl sm:text-3xl font-extrabold text-zinc-50 tracking-tight">
+              {x.unavailableTitle}
+            </h1>
+            <p className={`mt-4 ${body}`}>{x.unavailableBody}</p>
           </section>
-        </>
-      )}
-
-      {state.status === 'not-found' && (
-        <section aria-labelledby="verify-title" className={card}>
-          <h1 id="verify-title" className="text-2xl sm:text-3xl font-extrabold text-zinc-50 tracking-tight">
-            {x.notFoundTitle}
-          </h1>
-          <p className={`mt-4 ${body}`}>{x.notFoundBody}</p>
-        </section>
-      )}
-
-      {state.status === 'unavailable' && (
-        <section aria-labelledby="verify-title" className={card}>
-          <h1 id="verify-title" className="text-2xl sm:text-3xl font-extrabold text-zinc-50 tracking-tight">
-            {x.unavailableTitle}
-          </h1>
-          <p className={`mt-4 ${body}`}>{x.unavailableBody}</p>
-        </section>
-      )}
-    </main>
+        )}
+      </main>
+    </div>
   );
 }
