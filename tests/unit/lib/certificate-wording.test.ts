@@ -18,6 +18,15 @@ describe('PDF certificate wording matches what it is: a certificate of achieveme
     }
   });
 
+  it('labels the QR code as the verification link, and the QR code opens /verify/<id>', () => {
+    expect(tpl).toContain('Verificare certificat / Scan to verify this certificate');
+    expect(tpl).not.toContain("Scan for the learner's portfolio");
+    const route = read('src/app/api/certificate/route.ts');
+    expect(route).toContain('verificationUrl(origin, dbUser.id)');
+    expect(route).not.toMatch(/\/portfolio\//);
+    expect(read('src/lib/certificate.ts')).toContain('return `/verify/${userId}`;');
+  });
+
   it('downloads under a matching file name', () => {
     expect(read('src/app/api/certificate/route.ts')).toContain('QualiAdept_Certificate_of_Achievement.pdf');
   });
