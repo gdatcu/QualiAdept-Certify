@@ -13,13 +13,15 @@ import { pathToFileURL } from 'node:url';
 export const EXCEPTIONS = [
   {
     package: 'domutils',
-    until: '2027-01-31',
+    until: '2027-03-15',
     reason:
       'domutils <= 4.0.2 comes with cheerio 1.2.0, the latest cheerio release. The patched domutils 4.x ' +
       'breaks css-select 5 and cheerio-select 2.1.0 (tested 23 Dec 2026: the static grader returns empty ' +
-      'results). cheerio main already uses the patched set but is unreleased. Mitigated in ' +
+      'results). The fix exists only on unreleased branches: cheerio main (domutils ^4.1.2, htmlparser2 ^12) ' +
+      'and cheerio-select master (css-select ^7, domutils ^4.1.2); npm still has cheerio 1.2.0 and ' +
+      'cheerio-select 2.1.0 (checked 29 Dec 2026, extended from 2027-01-31). Mitigated in ' +
       'src/lib/static-evaluator.ts: MAX_HTML_DEPTH and MAX_STATIC_PAYLOAD_CHARS. Remove this entry when ' +
-      'cheerio releases the new parser packages.',
+      'both cheerio and cheerio-select release the new parser packages.',
     ids: [
       'GHSA-42h4-gpjh-8xhf',
       'GHSA-67qx-9g9r-35qr',
