@@ -65,17 +65,10 @@ jobs:
           NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
         run: npm run build
 
-      - name: Upload production build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: next-production-build
-          path: .next
-          include-hidden-files: true
-          retention-days: 1
-
   playwright-e2e-a11y-security:
     name: Layers 3 & 4 — Playwright E2E, WCAG AA A11y & Runtime Security
-    needs: unit-integration-security
+    # No `needs`: runs in parallel with the unit job and builds its own bundle.
+    # The release gate below still needs both jobs.
     runs-on: ubuntu-latest
 
     services:
@@ -120,18 +113,36 @@ jobs:
           CURRICULUM_KEY: ${{ secrets.CURRICULUM_KEY }}
         run: npm run protected:decrypt
 
-      - name: Download production build artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: next-production-build
-          path: .next
+      # Same placeholder env as the unit job's build (step env overrides the job env above),
+      # so the bundle is the one the unit job builds; built here so this job doesn't wait for it.
+      - name: Build Next.js production bundle
+        env:
+          DATABASE_URL: postgresql://qualiadept:placeholder@127.0.0.1:5432/qualiadept_build
+          DIRECT_URL: postgresql://qualiadept:placeholder@127.0.0.1:5432/qualiadept_build
+          NEXTAUTH_URL: http://127.0.0.1:3000
+          NEXTAUTH_SECRET: ci-build-placeholder-secret-32-chars
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+        run: npm run build
 
       - name: Push Prisma schema & seed test database
         run: |
           npx prisma db push --skip-generate
           npm run db:seed
 
+      - name: Playwright version and runner image (cache key)
+        id: pw
+        run: |
+          echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ steps.pw.outputs.image }}-${{ steps.pw.outputs.version }}-chromium
+
       - name: Install Playwright Chromium browser
+        # On a cache hit the browser is already there: this only installs the system packages
         run: npx playwright install --with-deps chromium
 
       - name: Run Playwright E2E, Accessibility & Runtime Security (Desktop + Mobile)
