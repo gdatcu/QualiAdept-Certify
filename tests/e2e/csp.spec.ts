@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 // Pages get a per-request nonce policy from src/proxy.ts (src/lib/csp.ts); everything else
 // keeps the static policy from next.config.ts.
 const UNKNOWN_LEARNER_ID = '00000000-0000-4000-8000-000000000000';
-const PAGES = ['/', '/ro', '/en/privacy', '/ro/terms', `/en/verify/${UNKNOWN_LEARNER_ID}`, '/en/no-such-page'];
+const PAGES = ['/', '/ro', '/en/privacy', '/ro/terms', `/en/verify/${UNKNOWN_LEARNER_ID}`];
 
 function scriptSrc(csp: string): string {
   return (
@@ -41,6 +41,18 @@ test.describe('Layer 4 — Content-Security-Policy: nonce scripts, no unsafe-inl
       expect(tags.filter((tag) => !tag.includes(`nonce="${nonce}"`))).toEqual([]);
     });
   }
+
+  test('unknown paths keep a real 404 under the nonce policy', async ({ request }) => {
+    // Next.js serves its built-in 404, prerendered at build time, so its scripts have no nonce and
+    // the browser blocks them. That page is plain text without links or controls, so nothing is
+    // lost, and it keeps the 404 status (a not-found page inside [locale] would stream a 200).
+    const res = await request.get('/en/no-such-page');
+    expect(res.status()).toBe(404);
+    const csp = res.headers()['content-security-policy'] ?? '';
+    expect(nonceOf(csp)).not.toBeNull();
+    expect(scriptSrc(csp)).not.toMatch(/unsafe-(inline|eval)/);
+    expect(await res.text()).toContain('This page could not be found');
+  });
 
   test('the nonce changes on every request', async ({ request }) => {
     const nonces = new Set<string | null>();

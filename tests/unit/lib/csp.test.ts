@@ -116,12 +116,6 @@ describe('wiring', () => {
     expect(previewNonceAttribute('"><img src=x onerror=alert(1)>')).toBe('');
   });
 
-  it('unknown paths render the app not-found page (per request, with the nonce)', () => {
-    const src = read('src/app/[locale]/[...rest]/page.tsx');
-    expect(src).toContain('notFound();');
-    expect(fs.existsSync(path.resolve(process.cwd(), 'src/app/[locale]/not-found.tsx'))).toBe(true);
-  });
-
   it("no other source file allows 'unsafe-inline' or 'unsafe-eval' scripts", () => {
     const offenders: string[] = [];
     const walk = (dir: string) => {
