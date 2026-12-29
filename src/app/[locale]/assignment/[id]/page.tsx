@@ -124,7 +124,7 @@ export default async function AssignmentPage({ params }: PageProps) {
   });
 
   const tAssignments = await getTranslations('Assignments');
-  const localizedAssignment = getLocalizedAssignment(assignment, (key) => tAssignments(key as any));
+  const localizedAssignment = getLocalizedAssignment(assignment, (key) => tAssignments(key as Parameters<typeof tAssignments>[0]));
 
   const initialSubmissions = currentSubmissions.map((s) => ({
     id: s.id,

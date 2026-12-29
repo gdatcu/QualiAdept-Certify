@@ -110,7 +110,7 @@ export async function GET(req: NextRequest) {
         companyName: 'QUALIADEPT',
         passedModulesCount: totalRequiredModules,
         totalModulesCount: totalRequiredModules,
-      }) as any
+      }) as unknown as Parameters<typeof renderToStream>[0]
     );
 
     // Convert NodeJS ReadableStream to Web ReadableStream for NextResponse

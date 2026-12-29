@@ -387,7 +387,7 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
             <div className="overflow-x-auto w-full max-w-full pb-2">
               <div className="relative pl-5 sm:pl-8 border-l-2 border-emerald-500/30 space-y-6 sm:space-y-8 my-2 w-full max-w-full min-w-0">
                 {milestones.map((item) => {
-                  const localizedAssignment = getLocalizedAssignment(item.assignment, (key) => tAssignments(key as any));
+                  const localizedAssignment = getLocalizedAssignment(item.assignment, (key) => tAssignments(key as Parameters<typeof tAssignments>[0]));
                   const completedDate = new Date(item.submittedAt).toLocaleDateString(locale === 'ro' ? 'ro-RO' : 'en-GB', {
                     month: 'short',
                     day: 'numeric',

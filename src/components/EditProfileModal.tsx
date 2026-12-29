@@ -31,6 +31,7 @@ export default function EditProfileModal({ initialData }: EditProfileModalProps)
   );
 
   // Sync state whenever modal is opened or initialData updates
+  /* eslint-disable react-hooks/set-state-in-effect -- resets the form from initialData each time the modal opens */
   useEffect(() => {
     if (isOpen && initialData) {
       setAboutMe(initialData.aboutMe || '');
@@ -40,6 +41,7 @@ export default function EditProfileModal({ initialData }: EditProfileModalProps)
       setIsProfilePublic(initialData.isProfilePublic !== false);
     }
   }, [isOpen, initialData]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
