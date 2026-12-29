@@ -8,6 +8,7 @@ import HeaderAuth from '@/components/HeaderAuth';
 import ShareProfileButton from '@/components/ShareProfileButton';
 import EditProfileModal from '@/components/EditProfileModal';
 import ModuleCardItem from '@/components/ModuleCardItem';
+import PublicLanding from '@/components/PublicLanding';
 import { getLocalizedAssignment } from '@/lib/curriculum-i18n';
 import { pageAlternates } from '@/lib/seo';
 
@@ -76,6 +77,7 @@ export default async function StudentDashboard({ params, searchParams }: PagePro
   ]);
 
   const isTrainer = session?.user?.role === 'TRAINER' || userRecord?.role === 'TRAINER';
+  const DashboardHeading = session ? 'h1' : 'h2';
 
   // Deduplicate assignments by module integer if test entries exist
   const uniqueAssignmentsMap = new Map<number, (typeof rawAssignments)[0]>();
@@ -205,6 +207,9 @@ export default async function StudentDashboard({ params, searchParams }: PagePro
           </div>
         )}
 
+        {/* Visitors who are not signed in first see what Certify is (the curriculum follows below) */}
+        {!session && <PublicLanding locale={locale} />}
+
         {/* Dashboard Hero Banner & Learning Progress */}
         <section className="bg-gradient-to-r from-zinc-900 via-zinc-900/90 to-zinc-950 rounded-2xl border border-zinc-800 p-6 sm:p-8 backdrop-blur-sm relative overflow-hidden shadow-2xl">
           <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/5 rounded-full filter blur-3xl pointer-events-none -mr-20 -mt-20"></div>
@@ -215,9 +220,10 @@ export default async function StudentDashboard({ params, searchParams }: PagePro
                 <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
                 {t('curriculumBadge')}
               </div>
-              <h1 className="text-3xl sm:text-4xl font-extrabold text-zinc-50 tracking-tight">
+              {/* One h1 per page: for visitors the landing section holds it */}
+              <DashboardHeading className="text-3xl sm:text-4xl font-extrabold text-zinc-50 tracking-tight">
                 {t('dashboardTitle')}
-              </h1>
+              </DashboardHeading>
               <p className="text-zinc-400 text-sm mt-2 leading-relaxed">
                 {t('subtitle')}
               </p>
