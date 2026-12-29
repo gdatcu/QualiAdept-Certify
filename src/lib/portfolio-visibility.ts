@@ -9,8 +9,8 @@
  * Badges, scores and dates stay public at all times.
  */
 
-// 19 Feb 2027 00:00 Europe/Bucharest — the day after Demo Day (Session 20, 18 Feb 2027).
-export const DEFAULT_PORTFOLIO_CODE_PUBLIC_FROM = '2027-02-18T22:00:00Z';
+// 5 Mar 2027 00:00 Europe/Bucharest — the day after Demo Day (Session 20, 4 Mar 2027).
+export const DEFAULT_PORTFOLIO_CODE_PUBLIC_FROM = '2027-03-04T22:00:00Z';
 
 export function getPortfolioCodePublicFrom(raw: string | undefined = process.env.PORTFOLIO_CODE_PUBLIC_FROM): Date {
   const parsed = raw ? new Date(raw) : null;

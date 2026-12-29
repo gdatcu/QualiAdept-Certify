@@ -3538,7 +3538,6 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
       # TODO 9: fiecare shard rulează partea lui și scrie un raport blob
       - run: npx playwright test
       # TODO 10: salvează raportul blob al fiecărui shard, cu nume unic, și când testele pică
@@ -3621,7 +3620,7 @@ const STARTER_README_S20 = `<!-- Sesiunea 20 – Demo Day: README.md, prima pagi
 Proiectul meu final: teste E2E pentru Task Tracker.
 
 ## Cum rulezi testele
-<!-- TODO 19: comenzile npm ci, npx playwright install și npx playwright test, într-un bloc \`\`\`bash -->
+<!-- TODO 19: comenzile npm ci, npx playwright install --with-deps chromium și npx playwright test, într-un bloc \`\`\`bash -->
 
 ## Structura proiectului
 <!-- TODO 20: unde stau TaskTrackerPage.ts, fixtures.ts, task-tracker-final.spec.ts și .github/workflows/playwright.yml -->`;
