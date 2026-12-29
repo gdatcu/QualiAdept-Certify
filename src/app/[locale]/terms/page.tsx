@@ -1,10 +1,19 @@
 import type { Metadata } from 'next';
 import { Link } from '@/i18n/routing';
+import { pageAlternates } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'Terms of Service | QualiAdept',
-  description: 'Terms of service and usage policy for the QualiAdept auto-validation platform.',
-};
+// The [locale] layout adds the brand ("QualiAdept Certify | %s"), so the title here is the page name only.
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const isRo = locale === 'ro';
+  return {
+    title: isRo ? 'Termeni și condiții' : 'Terms of Service',
+    description: isRo
+      ? 'Termenii și condițiile de utilizare ale platformei de evaluare automată QualiAdept Certify.'
+      : 'Terms of service and usage policy for the QualiAdept Certify auto-validation platform.',
+    alternates: pageAlternates(locale, '/terms'),
+  };
+}
 
 function TermsRO() {
   return (

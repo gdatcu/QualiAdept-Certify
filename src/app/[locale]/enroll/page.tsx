@@ -5,10 +5,17 @@ import { getAuthSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import EnrollForm from './EnrollForm';
 
-export const metadata: Metadata = {
-  title: 'Cod de Acces Curs | QualiAdept Auto-Validation',
-  description: 'Introdu codul de acces pentru a debloca curriculumul QualiAdept.',
-};
+// The [locale] layout adds the brand ("QualiAdept Certify | %s"), so the title here is the page name only.
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const isRo = locale === 'ro';
+  return {
+    title: isRo ? 'Cod de acces la curs' : 'Course access code',
+    description: isRo
+      ? 'Introdu codul de acces pentru a debloca curriculumul QualiAdept.'
+      : 'Enter your access code to unlock the QualiAdept curriculum.',
+  };
+}
 
 export const dynamic = 'force-dynamic';
 
