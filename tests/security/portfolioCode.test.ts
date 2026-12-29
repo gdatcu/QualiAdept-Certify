@@ -7,7 +7,7 @@ import {
 } from '@/lib/portfolio-visibility';
 
 const during = new Date('2026-12-21T12:00:00Z');
-const after = new Date('2027-02-19T09:00:00Z');
+const after = new Date('2027-03-05T09:00:00Z');
 const publicFrom = new Date(DEFAULT_PORTFOLIO_CODE_PUBLIC_FROM);
 const none = new Set<number>();
 const base = { module: 12, ownerId: 'owner', publicFrom };
@@ -35,9 +35,9 @@ describe('Layer 4 — Portfolio source code is not an answer key during the cour
     expect(canViewAllPortfolioCode({ ownerId: 'owner', viewer: null, now: during, publicFrom })).toBe(false);
   });
 
-  it('defaults to midnight Bucharest on 19 Feb 2027 and accepts a valid override', () => {
-    expect(getPortfolioCodePublicFrom(undefined).toISOString()).toBe('2027-02-18T22:00:00.000Z');
-    expect(getPortfolioCodePublicFrom('not-a-date').toISOString()).toBe('2027-02-18T22:00:00.000Z');
+  it('defaults to midnight Bucharest on 5 Mar 2027 and accepts a valid override', () => {
+    expect(getPortfolioCodePublicFrom(undefined).toISOString()).toBe('2027-03-04T22:00:00.000Z');
+    expect(getPortfolioCodePublicFrom('not-a-date').toISOString()).toBe('2027-03-04T22:00:00.000Z');
     expect(getPortfolioCodePublicFrom('2027-07-01T00:00:00Z').toISOString()).toBe('2027-07-01T00:00:00.000Z');
   });
 });
