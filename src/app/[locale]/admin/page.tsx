@@ -74,17 +74,14 @@ export default async function AdminDashboardPage({ params }: AdminPageProps) {
 
   const now = new Date();
 
-  // Process user metrics & status
-  let totalEnrolledCount = 0;
-  let totalSubmissionsCount = 0;
-  let totalLockoutsCount = 0;
+  // Process user metrics & status (totals computed up front, not by mutating counters inside map)
+  const isUserLockedOut = (u: (typeof users)[number]) => u.lockoutUntil && new Date(u.lockoutUntil) > now;
+  const totalEnrolledCount = users.filter((u) => u.isEnrolled).length;
+  const totalSubmissionsCount = users.reduce((sum, u) => sum + u.submissions.length, 0);
+  const totalLockoutsCount = users.filter((u) => isUserLockedOut(u)).length;
 
   const userMetrics = users.map((u) => {
-    if (u.isEnrolled) totalEnrolledCount++;
-    totalSubmissionsCount += u.submissions.length;
-
-    const isLockedOut = u.lockoutUntil && new Date(u.lockoutUntil) > now;
-    if (isLockedOut) totalLockoutsCount++;
+    const isLockedOut = isUserLockedOut(u);
 
     const passedSubmissions = u.submissions.filter((s) => s.status === 'PASS');
     const passedAssignmentIds = new Set(passedSubmissions.map((s) => s.assignmentId));

@@ -37,6 +37,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Before the decrypt step, so it checks the public files only (same as scripts/check.sh)
+      - name: Lint (ESLint)
+        run: npm run lint
+
       - name: Decrypt protected grading rules & reference solutions
         env:
           CURRICULUM_KEY: ${{ secrets.CURRICULUM_KEY }}

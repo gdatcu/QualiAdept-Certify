@@ -4,7 +4,7 @@
 # the encrypted grading content and without deploying. Prepare the machine once with
 # scripts/agent-setup.sh.
 #
-#   bash scripts/check.sh         quick: TypeScript, then the unit, data integrity, component, integration and security tests (Vitest)
+#   bash scripts/check.sh         quick: TypeScript, ESLint, then the unit, data integrity, component, integration and security tests (Vitest)
 #   bash scripts/check.sh full    also the production dependency audit and the Next.js production build
 #
 # Never touches a real database or site: every connection setting is replaced with a local
@@ -56,6 +56,7 @@ if [ ! -f prisma/seed.ts ]; then
 fi
 
 step "TypeScript (tsc --noEmit)" npx tsc --noEmit
+step "ESLint (npm run lint)" npm run lint
 step "Vitest: unit, data integrity, component, integration, security" npx vitest run ${VITEST_ARGS[@]+"${VITEST_ARGS[@]}"}
 if [ "$MODE" = full ]; then
   step "Production dependency audit (high/critical, documented exceptions)" audit_prod

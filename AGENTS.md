@@ -26,14 +26,14 @@ Hard rules:
 ```bash
 git fetch origin main <branch>
 git checkout <branch>             # reading a branch is fine
-bash scripts/check.sh             # quick: TypeScript, then all Vitest suites (unit, data integrity, component, integration, security)
+bash scripts/check.sh             # quick: TypeScript, ESLint, then all Vitest suites (unit, data integrity, component, integration, security)
 bash scripts/check.sh full        # also the production npm audit and the Next.js production build
 git status                        # must stay clean
 git diff origin/main...HEAD       # the change to review
 ```
 - `scripts/agent-setup.sh` prepares a fresh machine (`.agents/environment.json` runs it automatically).
 - **CI only:** the encrypted grading-rule and reference-solution tests (`module-NN-validation`, `test-integrity-references`, `curriculum-seed`) and the Playwright E2E / accessibility / runtime-security suite (it needs Postgres and the encrypted seed). Do not try to run them here. List them under "Not checked"; CI runs them on every PR.
-- `npm run lint` is not part of the check: `main` has known lint errors. Report new lint errors in changed files only.
+- `npm run lint` is part of the check (and of CI, before the decrypt step): `main` is lint-clean, so any lint error is a finding. Warnings don't fail it.
 - `npm run dev` re-adds the Next.js block at the end of this file. Leave that block as it is.
 
 ## Use the plan's usage carefully
