@@ -1,12 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { prisma } from '@/lib/prisma';
 import {
+  CERTIFICATION_NAME,
   certificateIdFor,
+  certificateLinksFor,
   computeCompletion,
   findVerifiedCertificate,
   formatCertificateDate,
   isLearnerId,
+  issueMonthYear,
+  linkedInAddToProfileUrl,
   loadVerificationState,
+  publicVerificationUrl,
   verificationUrl,
 } from '@/lib/certificate';
 
@@ -44,6 +49,46 @@ describe('certificate helpers (shared by the PDF and /verify/{id})', () => {
   it('points the QR code at /verify/<id>', () => {
     expect(verificationUrl('https://certify.qualiadept.eu', ID)).toBe(`https://certify.qualiadept.eu/verify/${ID}`);
     expect(verificationUrl('http://localhost:3000/', ID)).toBe(`http://localhost:3000/verify/${ID}`);
+  });
+});
+
+describe('LinkedIn "Add to profile" and verify links', () => {
+  const completedAt = new Date('2027-03-04T09:00:00Z');
+
+  it('credential URL is always the production /verify/<id>', () => {
+    expect(publicVerificationUrl(ID)).toBe(`https://certify.qualiadept.eu/verify/${ID}`);
+  });
+
+  it('issue month and year follow Romanian time, like the PDF date', () => {
+    expect(issueMonthYear(completedAt)).toEqual({ month: 3, year: 2027 });
+    // 22:30 UTC on 31 Dec is already January in Bucharest
+    expect(issueMonthYear(new Date('2026-12-31T22:30:00Z'))).toEqual({ month: 1, year: 2027 });
+  });
+
+  it('pre-fills the LinkedIn certification form', () => {
+    const url = new URL(linkedInAddToProfileUrl(ID, completedAt));
+    expect(url.origin + url.pathname).toBe('https://www.linkedin.com/profile/add');
+    const q = url.searchParams;
+    expect(q.get('startTask')).toBe('CERTIFICATION_NAME');
+    expect(q.get('name')).toBe(CERTIFICATION_NAME);
+    expect(CERTIFICATION_NAME).toBe('QA Automation Engineer — TypeScript & Playwright (Certificate of Achievement)');
+    expect(q.get('organizationName')).toBe('QualiAdept');
+    expect(q.get('issueYear')).toBe('2027');
+    expect(q.get('issueMonth')).toBe('3');
+    expect(q.get('certId')).toBe('CERT-2027-3F2A9C');
+    expect(q.get('certUrl')).toBe(`https://certify.qualiadept.eu/verify/${ID}`);
+    // the certificate does not expire
+    expect(q.has('expirationYear')).toBe(false);
+    expect(q.has('expirationMonth')).toBe(false);
+  });
+
+  it('uses the same ID as the PDF and the verification page, and a localised verify path', () => {
+    const en = certificateLinksFor(ID, completedAt, 'en');
+    expect(en.certificateId).toBe(certificateIdFor(ID, completedAt));
+    expect(en.verifyPath).toBe(`/en/verify/${ID}`);
+    expect(en.verifyUrl).toBe(`https://certify.qualiadept.eu/verify/${ID}`);
+    expect(en.linkedInUrl).toBe(linkedInAddToProfileUrl(ID, completedAt));
+    expect(certificateLinksFor(ID, completedAt, 'ro').verifyPath).toBe(`/ro/verify/${ID}`);
   });
 });
 

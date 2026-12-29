@@ -7,6 +7,8 @@ import { getAuthSession } from '@/lib/auth';
 import { canViewAllPortfolioCode, canViewPortfolioCode, getPortfolioCodePublicFrom } from '@/lib/portfolio-visibility';
 import PortfolioCodeViewer from '@/components/PortfolioCodeViewer';
 import { getLocalizedAssignment } from '@/lib/curriculum-i18n';
+import { getCompletion } from '@/lib/certificate';
+import CertificateLinks from '@/components/CertificateLinks';
 
 export const dynamic = 'force-dynamic';
 
@@ -148,17 +150,12 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
 
   // Only show the credential title once every active session is passed.
   // Until then the profile shows progress, so visitors never read it as a certification.
-  const activeAssignments = await prisma.assignment.findMany({
-    where: { isActive: true },
-    select: { module: true },
-  });
-  const requiredModules = new Set(activeAssignments.map((a) => a.module));
-  const passedModules = new Set(
-    milestones.filter((m) => m.assignment.isActive).map((m) => m.assignment.module)
-  );
-  const totalRequired = requiredModules.size;
-  const passedRequired = [...requiredModules].filter((mod) => passedModules.has(mod)).length;
-  const isCurriculumCompleted = totalRequired > 0 && passedRequired === totalRequired;
+  // Same rule and completion date as the PDF and /verify/{id} (src/lib/certificate.ts).
+  const completion = await getCompletion(user.id);
+  const totalRequired = completion.totalModules;
+  const passedRequired = completion.passedModules;
+  const isCurriculumCompleted = completion.completed;
+  const certificateCompletedAt = completion.completedAt;
 
   const memberSince = new Date(user.createdAt).toLocaleDateString(undefined, {
     month: 'short',
@@ -316,6 +313,18 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
                         <span className="truncate">{user.publicEmail}</span>
                       </a>
                     )}
+                  </div>
+                )}
+
+                {/* Certificate: anyone can verify it; only the learner adds it to their own LinkedIn profile */}
+                {isCurriculumCompleted && certificateCompletedAt && (
+                  <div className="mt-4">
+                    <CertificateLinks
+                      locale={locale}
+                      userId={user.id}
+                      completedAt={certificateCompletedAt}
+                      showLinkedIn={viewer?.id === user.id}
+                    />
                   </div>
                 )}
               </div>
