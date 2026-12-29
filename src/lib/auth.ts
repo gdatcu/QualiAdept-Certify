@@ -103,3 +103,18 @@ export const authOptions: NextAuthOptions = {
 import { cache } from 'react';
 
 export const getAuthSession = cache(() => getServerSession(authOptions));
+
+/**
+ * Only for pages that also work signed out (the public home page). If the session can't be read
+ * (no NEXTAUTH_SECRET, as on preview deployments of feature branches, or an auth outage), the
+ * visitor is shown the page as signed out instead of a server error. Never use it to decide
+ * access: protected pages, server actions and API routes keep getAuthSession, which fails loudly.
+ */
+export const getOptionalAuthSession = cache(async () => {
+  try {
+    return await getAuthSession();
+  } catch (err) {
+    console.error('[NextAuth] Session unavailable, rendering the page as signed out:', err);
+    return null;
+  }
+});

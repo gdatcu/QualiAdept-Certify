@@ -3,7 +3,7 @@ import { unstable_cache } from 'next/cache';
 import { Link } from '@/i18n/routing';
 import { getTranslations } from 'next-intl/server';
 import { prisma } from '@/lib/prisma';
-import { getAuthSession } from '@/lib/auth';
+import { getOptionalAuthSession } from '@/lib/auth';
 import HeaderAuth from '@/components/HeaderAuth';
 import ShareProfileButton from '@/components/ShareProfileButton';
 import EditProfileModal from '@/components/EditProfileModal';
@@ -25,6 +25,17 @@ const getCachedAssignments = unstable_cache(
   { revalidate: 60, tags: ['assignments'] }
 );
 
+// The public home page must render even when the database can't be reached (preview deployments
+// of feature branches have no DATABASE_URL). The module list is then empty and a notice says so.
+async function loadAssignments() {
+  try {
+    return { list: await getCachedAssignments(), ok: true };
+  } catch (err) {
+    console.error('[Home] Could not load the curriculum:', err);
+    return { list: [] as Awaited<ReturnType<typeof getCachedAssignments>>, ok: false };
+  }
+}
+
 export async function generateMetadata({ params }: Pick<PageProps, 'params'>): Promise<Metadata> {
   const { locale } = params ? await params.catch(() => ({ locale: 'en' })) : { locale: 'en' };
   return {
@@ -45,7 +56,7 @@ export default async function StudentDashboard({ params, searchParams }: PagePro
     getTranslations('Assignments'),
     params ? params.then((p) => p || { locale: 'en' }).catch(() => ({ locale: 'en' })) : Promise.resolve({ locale: 'en' }),
     searchParams.then((sp) => sp || {}).catch(() => ({}) as { error?: string }),
-    getAuthSession(),
+    getOptionalAuthSession(),
   ]);
 
   const isUnauthenticatedError = error === 'Unauthenticated';
@@ -53,8 +64,8 @@ export default async function StudentDashboard({ params, searchParams }: PagePro
   const dateLocale = locale === 'ro' ? 'ro-RO' : 'en-GB';
 
   // Fetch cached assignments, submissions, and profile concurrently
-  const [rawAssignments, submissions, userRecord] = await Promise.all([
-    getCachedAssignments(),
+  const [{ list: rawAssignments, ok: curriculumLoaded }, submissions, userRecord] = await Promise.all([
+    loadAssignments(),
     userId
       ? prisma.submission.findMany({
           where: { userId, status: 'PASS' },
@@ -313,6 +324,17 @@ export default async function StudentDashboard({ params, searchParams }: PagePro
               </span>
             </div>
           </div>
+
+          {!curriculumLoaded && (
+            <p
+              role="status"
+              className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200"
+            >
+              {locale === 'ro'
+                ? 'Lista modulelor nu poate fi încărcată acum. Încearcă din nou în câteva minute.'
+                : 'The module list can’t be loaded right now. Please try again in a few minutes.'}
+            </p>
+          )}
 
           {/* Module Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-6">
