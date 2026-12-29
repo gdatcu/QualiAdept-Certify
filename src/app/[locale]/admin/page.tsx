@@ -6,7 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { getAuthSession } from '@/lib/auth';
 
 export const metadata: Metadata = {
-  title: 'QualiAdept Certify | Admin Panel',
+  title: 'Admin Panel',
   description: 'Administrative student oversight and enrollment access panel.',
 };
 

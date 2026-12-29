@@ -7,7 +7,7 @@ import { prisma } from '@/lib/prisma';
 import { getAuthSession } from '@/lib/auth';
 
 export const metadata: Metadata = {
-  title: 'QualiAdept Certify | Leaderboard',
+  title: 'Leaderboard',
   description: 'Top student rankings and verified technical progress wall on QualiAdept.',
 };
 

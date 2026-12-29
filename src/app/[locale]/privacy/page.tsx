@@ -1,10 +1,19 @@
 import type { Metadata } from 'next';
 import { Link } from '@/i18n/routing';
+import { pageAlternates } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'Privacy Policy | QualiAdept',
-  description: 'Privacy policy and GDPR personal data protection on the QualiAdept platform.',
-};
+// The [locale] layout adds the brand ("QualiAdept Certify | %s"), so the title here is the page name only.
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const isRo = locale === 'ro';
+  return {
+    title: isRo ? 'Politica de confidențialitate' : 'Privacy Policy',
+    description: isRo
+      ? 'Politica de confidențialitate și protecția datelor personale (GDPR) pe platforma QualiAdept Certify.'
+      : 'Privacy policy and GDPR personal data protection on the QualiAdept Certify platform.',
+    alternates: pageAlternates(locale, '/privacy'),
+  };
+}
 
 function PrivacyRO() {
   return (
