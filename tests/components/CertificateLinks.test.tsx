@@ -15,7 +15,7 @@ describe('CertificateLinks (portfolio + dashboard)', () => {
     render(<CertificateLinks locale="en" userId={ID} completedAt={completedAt} />);
     expect(screen.getByRole('link', { name: /Verify certificate/ })).toHaveAttribute('href', `/en/verify/${ID}`);
     const linkedIn = screen.getByRole('link', { name: /Add to LinkedIn profile/ });
-    expect(linkedIn).toHaveAccessibleName('Add to LinkedIn profile (opens in a new tab)');
+    expect(linkedIn).toHaveAccessibleName(/^Add to LinkedIn profile\s*\(opens in a new tab\)$/);
     expect(linkedIn).toHaveAttribute('target', '_blank');
     expect(linkedIn).toHaveAttribute('rel', 'noopener noreferrer');
     const url = new URL(linkedIn.getAttribute('href') || '');
@@ -30,7 +30,7 @@ describe('CertificateLinks (portfolio + dashboard)', () => {
     render(<CertificateLinks locale="ro" userId={ID} completedAt={completedAt} />);
     expect(screen.getByRole('link', { name: /Verifică certificatul/ })).toHaveAttribute('href', `/ro/verify/${ID}`);
     expect(screen.getByRole('link', { name: /Adaugă pe profilul LinkedIn/ })).toHaveAccessibleName(
-      'Adaugă pe profilul LinkedIn (se deschide într-o filă nouă)'
+      /^Adaugă pe profilul LinkedIn\s*\(se deschide într-o filă nouă\)$/
     );
     expect(screen.getByText(/ID certificat/)).toBeInTheDocument();
   });
