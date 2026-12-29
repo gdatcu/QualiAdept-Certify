@@ -4,6 +4,7 @@ import { PrismaAdapter } from '@auth/prisma-adapter';
 import { prisma } from '@/lib/prisma';
 import { Adapter } from 'next-auth/adapters';
 import type { JWT } from 'next-auth/jwt';
+import { GITHUB_SIGN_IN_SCOPE } from '@/lib/github-scopes';
 
 // How often a signed-in session re-reads its role/admin/enrollment flags from the database.
 const ACCESS_CLAIMS_REFRESH_MS = 5 * 60 * 1000;
@@ -39,7 +40,8 @@ export const authOptions: NextAuthOptions = {
         '',
       authorization: {
         params: {
-          scope: 'read:user user:email public_repo',
+          // Profile + e-mail only, no write access to the learner's repositories (see github-scopes.ts).
+          scope: GITHUB_SIGN_IN_SCOPE,
         },
       },
       // No allowDangerousEmailAccountLinking: a sign-in only joins an account through the same GitHub account.

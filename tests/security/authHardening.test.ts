@@ -10,6 +10,28 @@ describe('Layer 4 — Sign-in and grading endpoint hardening', () => {
     expect(read('src/lib/auth.ts')).not.toMatch(/allowDangerousEmailAccountLinking\s*:\s*true/);
   });
 
+  it('GitHub sign-in asks only for read:user and user:email, never for write access', () => {
+    const auth = read('src/lib/auth.ts');
+    expect(auth).toContain('scope: GITHUB_SIGN_IN_SCOPE,');
+    expect(auth).not.toMatch(/scope:\s*['"`]/);
+    expect(read('src/lib/github-scopes.ts')).toContain("export const GITHUB_SIGN_IN_SCOPE = 'read:user user:email';");
+  });
+
+  it('only the scopes module names public_repo', () => {
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(path.resolve(process.cwd(), dir), { withFileTypes: true })) {
+        const rel = `${dir}/${entry.name}`;
+        if (entry.isDirectory()) walk(rel);
+        else if (/\.(ts|tsx|js|mjs|json)$/.test(entry.name) && rel !== 'src/lib/github-scopes.ts' && read(rel).includes('public_repo')) {
+          offenders.push(rel);
+        }
+      }
+    };
+    walk('src');
+    expect(offenders).toEqual([]);
+  });
+
   it('grading routes take the user only from the session, never from the request body', () => {
     for (const route of ROUTES) {
       const src = read(route);

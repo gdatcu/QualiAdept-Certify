@@ -27,6 +27,8 @@ interface MockGitHubOptions {
   newTreeSha?: string;
   commitSha?: string;
   emptyRepo?: boolean;
+  /** Value of the X-OAuth-Scopes header on GET /user; undefined = header not sent. */
+  grantedScopes?: string;
 }
 
 function createAtomicGitHubFetchMock(options: MockGitHubOptions = {}) {
@@ -40,6 +42,7 @@ function createAtomicGitHubFetchMock(options: MockGitHubOptions = {}) {
     newTreeSha = 'new_tree_sha_2',
     commitSha = 'atomic_sha_999',
     emptyRepo = false,
+    grantedScopes,
   } = options;
 
   let repoCreated = repoExists;
@@ -52,7 +55,8 @@ function createAtomicGitHubFetchMock(options: MockGitHubOptions = {}) {
     const method = opts?.method || 'GET';
 
     if (url === 'https://api.github.com/user' && method === 'GET') {
-      return new Response(JSON.stringify({ login: owner }), { status: 200 });
+      const headers = grantedScopes === undefined ? undefined : { 'X-OAuth-Scopes': grantedScopes };
+      return new Response(JSON.stringify({ login: owner }), { status: 200, headers });
     }
 
     if (url === `https://api.github.com/repos/${owner}/${REPO_NAME}` && method === 'GET') {
@@ -600,6 +604,102 @@ describe('github-sync Unit Tests', () => {
       expect(mock.getTreePayloads()[0].tree.map((t) => t.path)).toEqual(['tests/task-tracker.spec.ts']);
       expect(mock.getCommitPayloads()[0].message).toContain('update tests/task-tracker.spec.ts');
       expect(mock.getCommitPayloads()[0].message).not.toContain('playwright.config.ts');
+    });
+
+    describe('granted OAuth scopes (sign-in asks only for read:user user:email)', () => {
+      const writeCalls = (fetchMock: ReturnType<typeof vi.fn>) =>
+        fetchMock.mock.calls.filter(([, init]) => ((init as RequestInit | undefined)?.method || 'GET') !== 'GET');
+
+      it('stops before any write call when the token has only read:user and user:email', async () => {
+        vi.mocked(prisma.account.findFirst).mockResolvedValueOnce({
+          access_token: 'gho_read_only_token',
+        } as never);
+
+        const mock = createAtomicGitHubFetchMock({ repoExists: false, grantedScopes: 'read:user, user:email' });
+        globalThis.fetch = mock.fetchMock;
+
+        const res = await syncModuleCodeToGitHub({
+          userId: 'u-123',
+          moduleNum: 1,
+          codePayload: '<h1>Hello</h1>',
+        });
+
+        expect(res.success).toBe(false);
+        expect(res.error).toBe('SCOPE_INSUFFICIENT');
+        expect(res.message).toContain('acces de scriere');
+        expect(mock.fetchMock).toHaveBeenCalledTimes(1);
+        expect(mock.fetchMock.mock.calls[0][0]).toBe('https://api.github.com/user');
+        expect(writeCalls(mock.fetchMock)).toHaveLength(0);
+      });
+
+      it('stops before any write call when the token has no scopes at all', async () => {
+        vi.mocked(prisma.account.findFirst).mockResolvedValueOnce({
+          access_token: 'gho_no_scope_token',
+        } as never);
+
+        const mock = createAtomicGitHubFetchMock({ repoExists: true, grantedScopes: '' });
+        globalThis.fetch = mock.fetchMock;
+
+        const res = await syncModuleCodeToGitHub({
+          userId: 'u-123',
+          moduleNum: 1,
+          codePayload: '<h1>Hello</h1>',
+        });
+
+        expect(res.success).toBe(false);
+        expect(res.error).toBe('SCOPE_INSUFFICIENT');
+        expect(writeCalls(mock.fetchMock)).toHaveLength(0);
+      });
+
+      it('keeps syncing for an existing learner whose token still has public_repo', async () => {
+        vi.mocked(prisma.account.findFirst).mockResolvedValueOnce({
+          access_token: 'gho_existing_learner_token',
+        } as never);
+
+        const mock = createAtomicGitHubFetchMock({
+          repoExists: true,
+          existingTreePaths: ['index.html'],
+          commitSha: 'legacy123',
+          grantedScopes: 'public_repo, read:user, user:email',
+        });
+        globalThis.fetch = mock.fetchMock;
+
+        const res = await syncModuleCodeToGitHub({
+          userId: 'u-123',
+          moduleNum: 1,
+          assignmentTitle: 'Sesiunea 1: HTML DOM',
+          codePayload: '<h1>Hello again</h1>',
+        });
+
+        expect(res.success).toBe(true);
+        expect(res.commitUrl).toBe(`https://github.com/student_gh/${REPO_NAME}/commit/legacy123`);
+        expect(mock.getCommitPayloads()).toHaveLength(1);
+        expect(mock.getRefPatches()).toEqual([{ sha: 'legacy123', force: false }]);
+      });
+
+      it('also accepts the broader repo scope', async () => {
+        vi.mocked(prisma.account.findFirst).mockResolvedValueOnce({
+          access_token: 'gho_repo_scope_token',
+        } as never);
+
+        const mock = createAtomicGitHubFetchMock({
+          repoExists: false,
+          existingTreePaths: ['README.md'],
+          commitSha: 'repo456',
+          grantedScopes: 'repo, user',
+        });
+        globalThis.fetch = mock.fetchMock;
+
+        const res = await syncModuleCodeToGitHub({
+          userId: 'u-123',
+          moduleNum: 1,
+          codePayload: '<h1>Hello</h1>',
+          repoInitRetryDelayMs: 5,
+        });
+
+        expect(res.success).toBe(true);
+        expect(mock.getCommitPayloads()).toHaveLength(1);
+      });
     });
   });
 });
