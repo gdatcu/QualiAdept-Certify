@@ -648,6 +648,7 @@ describe('github-sync Unit Tests', () => {
 
         expect(res.success).toBe(false);
         expect(res.error).toBe('SCOPE_INSUFFICIENT');
+        expect(mock.fetchMock).toHaveBeenCalledTimes(1);
         expect(writeCalls(mock.fetchMock)).toHaveLength(0);
       });
 

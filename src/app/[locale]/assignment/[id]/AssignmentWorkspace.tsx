@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useSession, signIn, signOut } from 'next-auth/react';
+import { GITHUB_SYNC_SCOPE } from '@/lib/github-scopes';
 import { useTranslations, useLocale } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import type { OnMount } from '@monaco-editor/react';
@@ -4689,6 +4690,7 @@ export default function AssignmentWorkspace({
           success: false,
           error: data.code || (res.status === 504 ? 'SYNC_TIMEOUT' : 'SYNC_FAILED'),
           message:
+            (data.code === 'SCOPE_INSUFFICIENT' ? tSync('writeAccessRequired') : '') ||
             data.error ||
             (res.status === 504
               ? locale === 'ro'
@@ -5379,7 +5381,10 @@ export default function AssignmentWorkspace({
                       ) : (
                         <button
                           type="button"
-                          onClick={() => signIn('github')}
+                          onClick={() =>
+                            // Write access only here, when the learner chooses to sync (sign-in asks for profile + e-mail).
+                            signIn('github', { callbackUrl: window.location.href }, { scope: GITHUB_SYNC_SCOPE })
+                          }
                           className="px-3 py-1 bg-amber-900/80 hover:bg-amber-800 text-amber-100 rounded text-[11px] font-bold transition-colors cursor-pointer"
                         >
                           {tSync('reauthButton')}

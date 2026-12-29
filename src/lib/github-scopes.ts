@@ -3,8 +3,10 @@
  *
  * Sign-in asks only for the learner's profile and e-mail address. It never asks for write access:
  * `public_repo` would let the app create, change and delete content in every public repository of
- * the learner, and the only code that writes to GitHub (the sync in `github-sync.ts`) has no button
- * on the site.
+ * the learner. The only code that writes to GitHub is the opt-in "Sync to GitHub" action in the
+ * assignment workspace (`/api/github/sync` -> `github-sync.ts`): when GitHub refuses a sync for lack
+ * of scope, its "Re-authenticate with GitHub" button asks for GITHUB_SYNC_SCOPE, so write access is
+ * granted only by learners who choose to sync.
  *
  * GitHub keeps the scopes a learner has already granted to the app: a sign-in that asks for fewer
  * scopes shows no consent screen and still receives a token with every scope granted before.
@@ -15,8 +17,8 @@
 export const GITHUB_SIGN_IN_SCOPE = 'read:user user:email';
 
 /**
- * Only for an opt-in "Sync to GitHub" action: ask for write access when the learner chooses to sync
- * (a second GitHub sign-in with this scope), never at sign-in.
+ * Only for the opt-in sync: the workspace's re-authenticate button passes it to
+ * signIn('github', ..., { scope }) (next-auth uses the query scope over the provider's), never sign-in.
  */
 export const GITHUB_SYNC_SCOPE = `${GITHUB_SIGN_IN_SCOPE} public_repo`;
 

@@ -23,13 +23,24 @@ describe('Layer 4 — Sign-in and grading endpoint hardening', () => {
       for (const entry of fs.readdirSync(path.resolve(process.cwd(), dir), { withFileTypes: true })) {
         const rel = `${dir}/${entry.name}`;
         if (entry.isDirectory()) walk(rel);
-        else if (/\.(ts|tsx|js|mjs|json)$/.test(entry.name) && rel !== 'src/lib/github-scopes.ts' && read(rel).includes('public_repo')) {
+        else if (/\.(ts|tsx|mts|cts|js|mjs|cjs|json)$/.test(entry.name) && rel !== 'src/lib/github-scopes.ts' && read(rel).includes('public_repo')) {
           offenders.push(rel);
         }
       }
     };
     walk('src');
     expect(offenders).toEqual([]);
+  });
+
+  it('only the sync re-authenticate button asks for write access (GITHUB_SYNC_SCOPE)', () => {
+    const ws = read('src/app/[locale]/assignment/[id]/AssignmentWorkspace.tsx');
+    expect(ws).toContain("import { GITHUB_SYNC_SCOPE } from '@/lib/github-scopes';");
+    expect(ws.match(/GITHUB_SYNC_SCOPE/g)).toHaveLength(2); // the import + one use
+    const label = ws.indexOf("{tSync('reauthButton')}");
+    const use = ws.indexOf('{ scope: GITHUB_SYNC_SCOPE }');
+    expect(label).toBeGreaterThan(-1);
+    expect(use).toBeGreaterThan(ws.lastIndexOf('<button', label));
+    expect(use).toBeLessThan(label);
   });
 
   it('grading routes take the user only from the session, never from the request body', () => {
