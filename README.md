@@ -20,6 +20,16 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## CI and release
+
+- Every pull request to `main` runs `.github/workflows/release-pipeline.yml`. The `Protect main` ruleset (no deletion, no force push, pull request required) also requires these two status checks to pass before a merge:
+  - `Layers 1, 2 & 4 — Unit, Integration, Static Security & Build`
+  - `Layers 3 & 4 — Playwright E2E, WCAG AA A11y & Runtime Security`
+- Auto-merge is allowed: a pull request with auto-merge turned on merges as soon as both checks pass.
+- After a merge, Vercel builds Production from Git but promotes it to https://certify.qualiadept.eu only after the `Strictly-Gated Release Gate` job (it needs both test jobs) passes on the merge commit (Vercel Deployment Checks).
+- The three job names are pinned in `tests/security/ci-pipeline.test.ts`. If you rename a job, update the ruleset and the Vercel Deployment Check too, or merges and releases will wait for a check that never reports.
+- A pull request that changes only `AGENTS.md`, `CLAUDE.md` or `.agents/**` skips the pipeline, so its required checks never report and it can't merge. Put such a change in a pull request that also changes another file.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
