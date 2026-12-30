@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import HeaderAuth from '@/components/HeaderAuth';
-import { useSession, signIn, signOut } from 'next-auth/react';
+import { useSession, signIn } from 'next-auth/react';
 
 describe('HeaderAuth Component Tests', () => {
   it('renders Sign In button when user is unauthenticated', () => {

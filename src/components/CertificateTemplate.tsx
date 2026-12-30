@@ -1,5 +1,6 @@
 import React from 'react';
-import { Document, Page, Text, View, StyleSheet, Image, Svg, Path, Font } from '@react-pdf/renderer';
+// react-pdf's Image draws into the PDF and has no alt prop; the alias keeps jsx-a11y/alt-text (meant for HTML img) off it.
+import { Document, Page, Text, View, StyleSheet, Image as PdfImage, Svg, Path, Font } from '@react-pdf/renderer';
 import path from 'path';
 
 // Register Latin-Extended Roboto fonts to ensure 100% crisp Romanian diacritics (ă, î, â, ș, ț, Ă, Î, Â, Ș, Ț)
@@ -355,7 +356,7 @@ export default function CertificateTemplate({
             <View style={styles.topRow}>
               <View style={styles.logoContainer}>
                 {logoUrl ? (
-                  <Image src={logoUrl} style={styles.logoImage} />
+                  <PdfImage src={logoUrl} style={styles.logoImage} />
                 ) : (
                   <View style={{ flexDirection: 'row' }}>
                     <Text style={styles.logoTextQuali}>Quali</Text>
@@ -435,7 +436,7 @@ export default function CertificateTemplate({
               {/* Left Column: QR Code */}
               <View style={styles.qrContainer}>
                 {qrCodeUrl ? (
-                  <Image src={qrCodeUrl} style={styles.qrImage} />
+                  <PdfImage src={qrCodeUrl} style={styles.qrImage} />
                 ) : (
                   <View style={[styles.qrImage, { backgroundColor: '#f1f5f9' }]} />
                 )}
@@ -456,7 +457,7 @@ export default function CertificateTemplate({
               {/* Right Column: Signature Block */}
               <View style={styles.signatureContainer}>
                 {signatureUrl ? (
-                  <Image src={signatureUrl} style={styles.signatureImage} />
+                  <PdfImage src={signatureUrl} style={styles.signatureImage} />
                 ) : (
                   <Svg width="65" height="24" viewBox="0 0 100 40" style={{ marginBottom: 2, marginRight: 20 }}>
                     <Path

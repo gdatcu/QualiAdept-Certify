@@ -33,7 +33,7 @@ git diff origin/main...HEAD       # the change to review
 ```
 - `scripts/agent-setup.sh` prepares a fresh machine (`.agents/environment.json` runs it automatically).
 - **CI only:** the encrypted grading-rule and reference-solution tests (`module-NN-validation`, `test-integrity-references`, `curriculum-seed`) and the Playwright E2E / accessibility / runtime-security suite (it needs Postgres and the encrypted seed). Do not try to run them here. List them under "Not checked"; CI runs them on every PR.
-- `npm run lint` is part of the check (and of CI, before the decrypt step): `main` is lint-clean, so any lint error is a finding. Warnings don't fail it.
+- `npm run lint` is part of the check (and of CI, before the decrypt step): `main` is lint-clean with no warnings and the check runs `--max-warnings 0`, so any lint error or warning is a finding. A rule that can't be met without a behaviour change gets an `eslint-disable-next-line <rule> -- <reason>` comment, never a silent disable.
 - `npm run dev` re-adds the Next.js block at the end of this file. Leave that block as it is.
 
 ## Use the plan's usage carefully
