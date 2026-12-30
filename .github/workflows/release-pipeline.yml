@@ -113,12 +113,29 @@ jobs:
         run: |
           echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
           echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
+          echo "image-version=$ImageVersion" >> "$GITHUB_OUTPUT"
 
       - name: Cache the Playwright browsers
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ steps.pw.outputs.image }}-${{ steps.pw.outputs.version }}-chromium
+
+      # The apt part of `--with-deps` took 3.5 min twice (29 + 30 Dec): ~22 MB of font packages from a
+      # slow Azure mirror at ~100 kB/s, while the index update was fast. apt keeps the .deb files it
+      # downloads in this folder, the cache below brings them back, and apt then downloads only the
+      # packages whose version changed. The install itself still runs every time.
+      - name: Keep the apt downloads in a cacheable folder
+        run: |
+          mkdir -p "$HOME/apt-archives/partial"
+          printf 'Dir::Cache::Archives "%s/apt-archives/";\nAPT::Keep-Downloaded-Packages "true";\n' "$HOME" | sudo tee /etc/apt/apt.conf.d/99-playwright-apt-cache > /dev/null
+
+      - name: Cache the apt packages of the Playwright install
+        uses: actions/cache@v6
+        with:
+          path: ~/apt-archives/*.deb
+          key: playwright-apt-${{ steps.pw.outputs.image }}-${{ steps.pw.outputs.image-version }}-${{ steps.pw.outputs.version }}
+          restore-keys: playwright-apt-${{ steps.pw.outputs.image }}-
 
       # Runs in the background while the app builds and the DB is seeded (it was ~10-20 s in line).
       # On a cache hit the browser is already there and this only installs the system packages.
