@@ -13,7 +13,8 @@ This does not limit the rights the GitHub Terms of Service give GitHub users
 for public repositories (viewing this repository and forking it on GitHub).
 
 Third-party files in this repository are not covered by this notice and keep
-their own licences:
+their own licences, listed below. Their full licence texts are in
+THIRD_PARTY_NOTICES.md.
 
 - public/fonts/Roboto-*.ttf: Roboto, copyright Google, Apache License 2.0
 - public/file.svg, public/globe.svg, public/next.svg, public/vercel.svg,
