@@ -2,6 +2,21 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
+import { useLocale } from 'next-intl';
+
+// Inline text per language, like PublicLanding.
+const ERROR_PAGE_TEXT = {
+  en: {
+    body: 'Something went wrong while loading this page. Sorry for the inconvenience!',
+    retry: 'Try again',
+    back: 'Back to Dashboard',
+  },
+  ro: {
+    body: 'Ceva nu a funcționat corect la încărcarea acestei pagini. Ne cerem scuze pentru inconvenient!',
+    retry: 'Încearcă din nou',
+    back: 'Întoarce-te la Dashboard',
+  },
+} as const;
 
 interface ErrorPageProps {
   error: Error & { digest?: string };
@@ -9,6 +24,7 @@ interface ErrorPageProps {
 }
 
 export default function GlobalErrorPage({ error, reset }: ErrorPageProps) {
+  const text = ERROR_PAGE_TEXT[useLocale() === 'ro' ? 'ro' : 'en'];
   useEffect(() => {
     console.error('Unhandled runtime error captured in app/error.tsx:', error);
   }, [error]);
@@ -38,7 +54,7 @@ export default function GlobalErrorPage({ error, reset }: ErrorPageProps) {
             500 - Server Error
           </h1>
           <p className="text-sm text-zinc-400 font-mono leading-relaxed">
-            Ceva nu a funcționat corect la încărcarea acestei pagini. Ne cerem scuze pentru inconvenient!
+            {text.body}
           </p>
           {error.digest && (
             <p className="text-[11px] font-mono text-zinc-400 bg-zinc-900 px-3 py-1 rounded border border-zinc-800 mt-2 inline-block">
@@ -62,14 +78,14 @@ export default function GlobalErrorPage({ error, reset }: ErrorPageProps) {
                 d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
               />
             </svg>
-            <span>Încearcă din nou</span>
+            <span>{text.retry}</span>
           </button>
 
           <Link
             href="/"
             className="w-full sm:w-auto px-6 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 hover:border-zinc-700 font-bold text-xs font-mono transition-all flex items-center justify-center gap-2 cursor-pointer uppercase tracking-wider"
           >
-            <span>Întoarce-te la Dashboard</span>
+            <span>{text.back}</span>
           </Link>
         </div>
       </div>

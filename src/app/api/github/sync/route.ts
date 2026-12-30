@@ -3,23 +3,57 @@ import { getAuthSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { syncModuleCodeToGitHub } from '@/lib/github-sync';
 
+// Messages per language. The workspace sends locale=en on English pages; anything else stays Romanian.
+const SYNC_ROUTE_TEXT = {
+  en: {
+    authRequired: 'Sign-in required: please sign in with GitHub.',
+    missingAssignmentId: 'The assignment ID is required.',
+    assignmentNotFound: 'The assignment was not found.',
+    noPassedSolution: 'There is no passed solution for this assignment to sync yet.',
+    syncFailed: 'GitHub sync failed.',
+    internalError: 'Internal server error during GitHub sync.',
+  },
+  ro: {
+    authRequired: 'Autentificare necesară: Te rugăm să te autentifici cu GitHub.',
+    missingAssignmentId: 'ID-ul temei este obligatoriu.',
+    assignmentNotFound: 'Tema specificată nu a fost găsită.',
+    noPassedSolution: 'Nu există o rezolvare validată pentru această temă pentru a fi sincronizată.',
+    syncFailed: 'Eroare la sincronizarea pe GitHub.',
+    internalError: 'Eroare internă de server la sincronizarea GitHub.',
+  },
+} as const;
+
+/** English text for each error code of syncModuleCodeToGitHub (its own messages are Romanian).
+ * Not exported: a route file may only export HTTP handlers and route config. */
+const SYNC_ERROR_TEXT_EN: Record<string, string> = {
+  NO_TOKEN: 'GitHub sign-in required: please sign in with GitHub again to allow syncing to your profile.',
+  TOKEN_UNAUTHORIZED: 'GitHub permissions expired or insufficient. Please re-authenticate with GitHub.',
+  SCOPE_INSUFFICIENT:
+    "GitHub sync needs write access to your public repositories, which you didn't grant at sign-in. Nothing was changed in your GitHub account.",
+  SYNC_TIMEOUT: 'GitHub sync timed out. Please try again.',
+  INVALID_ARGUMENTS: 'There are no valid files to sync to GitHub.',
+  COMMIT_FAILED: 'GitHub sync could not save your files. Please try again; if it keeps failing, re-authenticate with GitHub.',
+  UNEXPECTED_ERROR: 'Unexpected error while syncing to GitHub.',
+};
+
 export async function POST(req: Request) {
+  let text: (typeof SYNC_ROUTE_TEXT)['en' | 'ro'] = SYNC_ROUTE_TEXT.ro;
   try {
+    const body = await req.json().catch(() => ({}));
+    const isEn = body?.locale === 'en';
+    text = isEn ? SYNC_ROUTE_TEXT.en : SYNC_ROUTE_TEXT.ro;
+
     const session = await getAuthSession();
     if (!session || !session.user?.id) {
-      return NextResponse.json(
-        { error: 'Autentificare necesară: Te rugăm să te autentifici cu GitHub.' },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: text.authRequired }, { status: 401 });
     }
 
     const userId = session.user.id;
-    const body = await req.json().catch(() => ({}));
     const { assignmentId, codePayload: directCode, targetFile } = body;
 
     if (!assignmentId) {
       return NextResponse.json(
-        { error: 'ID-ul temei este obligatoriu.' },
+        { error: text.missingAssignmentId },
         { status: 400 }
       );
     }
@@ -31,7 +65,7 @@ export async function POST(req: Request) {
 
     if (!assignment) {
       return NextResponse.json(
-        { error: 'Tema specificată nu a fost găsită.' },
+        { error: text.assignmentNotFound },
         { status: 404 }
       );
     }
@@ -51,7 +85,7 @@ export async function POST(req: Request) {
 
       if (!bestSubmission || !bestSubmission.codePayload) {
         return NextResponse.json(
-          { error: 'Nu există o rezolvare validată pentru această temă pentru a fi sincronizată.' },
+          { error: text.noPassedSolution },
           { status: 400 }
         );
       }
@@ -73,7 +107,9 @@ export async function POST(req: Request) {
       const status = syncResult.error === 'SYNC_TIMEOUT' ? 504 : 400;
       return NextResponse.json(
         {
-          error: syncResult.message || 'Eroare la sincronizarea pe GitHub.',
+          error: isEn
+            ? SYNC_ERROR_TEXT_EN[syncResult.error ?? ''] || text.syncFailed
+            : syncResult.message || text.syncFailed,
           code: syncResult.error,
         },
         { status }
@@ -96,7 +132,7 @@ export async function POST(req: Request) {
   } catch (error) {
     console.error('API /api/github/sync error:', error);
     return NextResponse.json(
-      { error: 'Eroare internă de server la sincronizarea GitHub.' },
+      { error: text.internalError },
       { status: 500 }
     );
   }

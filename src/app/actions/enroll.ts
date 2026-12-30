@@ -4,12 +4,35 @@ import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { getAuthSession } from '@/lib/auth';
 
+// Messages per language. The enroll form sends locale=en on English pages; anything else stays Romanian.
+const ENROLL_MESSAGES = {
+  en: {
+    authRequired: 'Sign-in required: please sign in with GitHub.',
+    emptyToken: 'Please enter your access code.',
+    userNotFound: 'User not found. Please sign in again.',
+    locked: 'Account temporarily locked after repeated attempts. Try again in 15 minutes.',
+    expired: 'The period for entering the access code has ended.',
+    unavailable: 'Enrollment is temporarily unavailable. Please contact your trainer.',
+    wrongCode: 'Incorrect access code.',
+  },
+  ro: {
+    authRequired: 'Autentificare necesară: Te rugăm să te autentifici cu GitHub.',
+    emptyToken: 'Te rugăm să introduci codul de acces.',
+    userNotFound: 'Utilizatorul nu a fost găsit. Te rugăm să te reautentifici.',
+    locked: 'Cont blocat temporar din cauza încercărilor repetate. Încearcă din nou în 15 minute.',
+    expired: 'Perioada de introducere a codului a expirat.',
+    unavailable: 'Înrolarea este temporar indisponibilă. Te rugăm să contactezi trainerul.',
+    wrongCode: 'Cod de acces incorect.',
+  },
+} as const;
+
 export async function verifyToken(formData: FormData) {
+  const msg = ENROLL_MESSAGES[formData.get('locale') === 'en' ? 'en' : 'ro'];
   const session = await getAuthSession();
   if (!session || !session.user?.id) {
     return {
       success: false,
-      error: 'Autentificare necesară: Te rugăm să te autentifici cu GitHub.',
+      error: msg.authRequired,
     };
   }
 
@@ -19,7 +42,7 @@ export async function verifyToken(formData: FormData) {
   if (!submittedToken) {
     return {
       success: false,
-      error: 'Te rugăm să introduci codul de acces.',
+      error: msg.emptyToken,
     };
   }
 
@@ -31,7 +54,7 @@ export async function verifyToken(formData: FormData) {
   if (!user) {
     return {
       success: false,
-      error: 'Utilizatorul nu a fost găsit. Te rugăm să te reautentifici.',
+      error: msg.userNotFound,
     };
   }
 
@@ -41,7 +64,7 @@ export async function verifyToken(formData: FormData) {
   if (user.lockoutUntil && new Date(user.lockoutUntil) > now) {
     return {
       success: false,
-      error: 'Cont blocat temporar din cauza încercărilor repetate. Încearcă din nou în 15 minute.',
+      error: msg.locked,
     };
   }
 
@@ -52,7 +75,7 @@ export async function verifyToken(formData: FormData) {
     if (!isNaN(expirationDate.getTime()) && now > expirationDate) {
       return {
         success: false,
-        error: 'Perioada de introducere a codului a expirat.',
+        error: msg.expired,
       };
     }
   }
@@ -64,7 +87,7 @@ export async function verifyToken(formData: FormData) {
     console.error('[enroll] ENROLLMENT_TOKEN is not configured; rejecting enrollment attempt.');
     return {
       success: false,
-      error: 'Înrolarea este temporar indisponibilă. Te rugăm să contactezi trainerul.',
+      error: msg.unavailable,
     };
   }
   const isMatch = submittedToken === expectedToken;
@@ -85,9 +108,7 @@ export async function verifyToken(formData: FormData) {
 
     return {
       success: false,
-      error: shouldLock
-        ? 'Cont blocat temporar din cauza încercărilor repetate. Încearcă din nou în 15 minute.'
-        : 'Cod de acces incorect.',
+      error: shouldLock ? msg.locked : msg.wrongCode,
     };
   }
 
