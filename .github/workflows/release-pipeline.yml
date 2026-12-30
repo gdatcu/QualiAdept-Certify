@@ -7,12 +7,10 @@ on:
       - 'AGENTS.md'
       - 'CLAUDE.md'
       - '.agents/**'
+  # No path filter on pull requests: main's ruleset requires the test jobs, and a workflow skipped by a path
+  # filter never reports them, so an AGENTS.md-only PR could never merge. Pushes to main keep the filter.
   pull_request:
     branches: [main]
-    paths-ignore:
-      - 'AGENTS.md'
-      - 'CLAUDE.md'
-      - '.agents/**'
   workflow_dispatch:
 
 concurrency:

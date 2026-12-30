@@ -10,7 +10,9 @@ This file is read automatically by Google Antigravity (and other coding agents) 
 - CI: `.github/workflows/release-pipeline.yml` (two jobs in parallel: lint, unit, integration, security, npm audit and build; and Playwright E2E + WCAG AA, which builds its own bundle and caches the Chromium browser; then the release gate, which needs both). `sync-curriculum.yml` and `supabase-backup.yml` touch the production database and are run only by the owner.
 
 ## Your role: tester and reviewer only
-The code is written by the owner's other assistant. Your job is to **run the checks and review the diff**, then report.
+The code is written by the owner's other assistant. Your job is to **review the diff**, then report.
+
+**CI is the test of record.** GitHub Actions (`release-pipeline.yml`) runs every check on every pull request, including the encrypted grading tests only CI can decrypt, and `main` requires both test jobs to pass. Nothing is merged unless all of it is green on exactly the pull request's head commit, so do not run the same tests again here: it only tests the code twice (see "How to review a branch").
 
 Hard rules:
 1. **Do not change the repo.** No edits, commits, pushes, merges, rebases, branch deletions or force pushes, and no pull requests. Never touch `main`. If a fix is obvious, describe it in your report (file, line, what to change) instead of applying it.
@@ -20,26 +22,25 @@ Hard rules:
 5. **Production is read-only.** Against https://certify.qualiadept.eu, https://tasktracker.qualiadept.eu and the runner, make only read-only GET requests, and only when the prompt asks you to check the live site. Never call `/api/validate/*`, never sign in, never submit code.
 6. **No secrets in output.** Do not print environment variables, tokens or `.env` files.
 7. **Non-interactive commands only** (`CI=1`, `--yes`), so nothing waits for input.
-8. **Stay small.** Run the checks, read the diff, report. Do not explore unrelated files or refactor anything.
+8. **Stay small.** Read the diff, report. Do not explore unrelated files or refactor anything.
 
-## How to test a branch
+## How to review a branch
 ```bash
-git fetch origin main <branch>
-git checkout <branch>             # reading a branch is fine
-bash scripts/check.sh             # quick: TypeScript, ESLint, then all Vitest suites (unit, data integrity, component, integration, security)
-bash scripts/check.sh full        # also the production npm audit and the Next.js production build
-git status                        # must stay clean
+git fetch --force --tags origin
+git checkout <branch>             # reading a branch is fine; confirm HEAD is the commit named in the prompt
+git diff --stat origin/main...HEAD
 git diff origin/main...HEAD       # the change to review
 ```
-- `scripts/agent-setup.sh` prepares a fresh machine (`.agents/environment.json` runs it automatically).
-- **CI only:** the encrypted grading-rule and reference-solution tests (`module-NN-validation`, `test-integrity-references`, `curriculum-seed`) and the Playwright E2E / accessibility / runtime-security suite (it needs Postgres and the encrypted seed). Do not try to run them here. List them under "Not checked"; CI runs them on every PR.
-- `npm run lint` is part of the check (and of CI, before the decrypt step): `main` is lint-clean with no warnings and the check runs `--max-warnings 0`, so any lint error or warning is a finding. A rule that can't be met without a behaviour change gets an `eslint-disable-next-line <rule> -- <reason>` comment, never a silent disable.
+- **Do not run `scripts/agent-setup.sh` or `scripts/check.sh` by default.** CI (`release-pipeline.yml`, on every pull request) runs ESLint with `--max-warnings 0`, every Vitest suite with coverage, the production audit and the Next.js production build (which type-checks the app), plus what can never run here: the encrypted grading-rule and reference-solution tests (`module-NN-validation`, `test-integrity-references`, `curriculum-seed`) and the Playwright E2E / accessibility / runtime-security suite.
+- Only `tsc --noEmit` over files outside the app (tests, scripts) is not in CI: read the types in the diff instead.
+- Run something only when the prompt asks for it: to reproduce a CI failure (`bash scripts/agent-setup.sh` once, then only that test: `npx vitest run <file> -t "<name>"`). `bash scripts/check.sh [full]` stays available for that.
+- **Lint.** `main` is lint-clean with no warnings, and CI fails on any warning. A rule that can't be met without a behaviour change gets an `eslint-disable-next-line <rule> -- <reason>` comment, never a silent disable: flag one without a reason.
 - `npm run dev` re-adds the Next.js block at the end of this file. Leave that block as it is.
 
 ## Use the plan's usage carefully
 - Do what the prompt asks. Explore other files or suggest a refactor only when it is needed to explain a failure or a finding, and say why.
 - Start with `git diff --stat`, then read only the changed files.
-- Run the quick check unless the prompt says "full". Do not re-run steps that passed; if something fails, re-run only the failing file (`npx vitest run <file> -t "<name>"`).
+- Run no tests unless the prompt asks for one (see "How to review a branch"). When it does, run only that test, and do not re-run steps that passed.
 - Do not open the browser, use helpers or subagents, or start `/swarm` unless the prompt asks for a visual check.
 - Keep reports short, with only the relevant log lines.
 - If a failure is still unclear after 2 attempts, stop and report what you found.
@@ -51,7 +52,7 @@ git diff origin/main...HEAD       # the change to review
 - **Next.js 16 and Prisma 6.** Use the APIs of these versions (see the Next.js block below). No schema change without a matching, safe migration path; flag any destructive database change as a blocker.
 - **Serverless limits.** No synchronous API route that can run longer than about 10 s; long work goes to the runner.
 - **Protected files.** Every file in `protected/manifest.json` is also listed in `.gitignore`.
-- **Tests.** New behaviour has a test. No test was weakened, skipped or removed to make it pass, and the coverage thresholds in `vitest.config.mts` were not lowered.
+- **Tests.** New behaviour has a test, and the test checks the right thing (read it; CI runs it). No test was weakened, skipped or removed to make it pass, and the coverage thresholds in `vitest.config.mts` were not lowered.
 - **Feedback format.** Validation feedback keeps the shape `{ status, score, feedback: [{ check, passed, message }] }`.
 
 ## How to report
@@ -61,12 +62,10 @@ Post **one comment on the pull request** (if there is no PR yet, reply in the co
 ## Antigravity check: <branch> @ <short sha>
 Result: PASS | FAIL
 
-| Check | Result | Time |
-|---|---|---|
-(copy the summary printed by scripts/check.sh)
+Tests: not run here (CI runs every check on this commit), or what the prompt asked you to run, with its result
 
-### Failures
-1. <check>: exact error, file:line, likely cause, suggested fix
+### Failures (only when you ran something)
+1. <test>: exact error, file:line, likely cause, suggested fix
 
 ### Review findings
 1. [blocker | should-fix | nit] file:line: finding and suggested change
