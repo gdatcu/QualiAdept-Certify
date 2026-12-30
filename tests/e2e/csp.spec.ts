@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { test, expect } from '@playwright/test';
 
 // Pages get a per-request nonce policy from src/proxy.ts (src/lib/csp.ts); everything else
@@ -34,6 +36,16 @@ function expectStrictStyles(csp: string, nonce: string) {
   expect(directive(csp, 'style-src-attr')).toEqual(["'unsafe-inline'"]);
 }
 
+/** The CSP hash source of one inline <style>'s text. */
+function styleHash(css: string): string {
+  return `'sha256-${createHash('sha256').update(css, 'utf8').digest('base64')}'`;
+}
+
+/** The text of every <style> element in an HTML document. */
+function inlineStyles(html: string): string[] {
+  return [...html.matchAll(/<style(?=[\s>/])[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]);
+}
+
 function nonceOf(csp: string): string | null {
   return scriptSrc(csp).match(/'nonce-([A-Za-z0-9+/=]+)'/)?.[1] ?? null;
 }
@@ -62,7 +74,7 @@ test.describe('Layer 4 — Content-Security-Policy: nonce scripts and style elem
       expect(tags.filter((tag) => !tag.includes(`nonce="${nonce}"`))).toEqual([]);
 
       expectStrictStyles(csp, nonce!);
-      const styleTags = html.match(/<style\b[^>]*>/gi) ?? [];
+      const styleTags = html.match(/<style(?=[\s>/])[^>]*>/gi) ?? [];
       expect(styleTags.filter((tag) => !tag.includes(`nonce="${nonce}"`))).toEqual([]);
     });
   }
@@ -82,11 +94,27 @@ test.describe('Layer 4 — Content-Security-Policy: nonce scripts and style elem
     // Its inline <style> is allowed by hash (NEXT_NOT_FOUND_STYLE_HASH); a Next.js update that
     // changes it fails here.
     expectStrictStyles(csp, nonceOf(csp)!);
-    const styles = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]);
+    const styles = inlineStyles(html);
     expect(styles.length).toBeGreaterThan(0);
     for (const css of styles) {
-      const hash = `'sha256-${createHash('sha256').update(css, 'utf8').digest('base64')}'`;
-      expect(directive(csp, 'style-src-elem'), css.slice(0, 60)).toContain(hash);
+      expect(directive(csp, 'style-src-elem'), css.slice(0, 60)).toContain(styleHash(css));
+    }
+  });
+
+  test("Next's built-in global error page keeps its inline <style> under the page policy", async ({ request }) => {
+    // Shown when the root layout itself fails, so no request can reach it on purpose. It is
+    // prerendered at build time without a nonce; read the build output `next start` serves. Its
+    // <style> is allowed by hash (NEXT_GLOBAL_ERROR_STYLE_HASH); a Next.js update that changes it
+    // fails here.
+    const file = path.join(process.cwd(), '.next', 'server', 'app', '_global-error.html');
+    expect(fs.existsSync(file), `${file} (built by npm run build)`).toBe(true);
+    const styles = inlineStyles(fs.readFileSync(file, 'utf8'));
+    expect(styles.length).toBeGreaterThan(0);
+
+    const csp = (await request.get('/')).headers()['content-security-policy'] ?? '';
+    expectStrictStyles(csp, nonceOf(csp)!);
+    for (const css of styles) {
+      expect(directive(csp, 'style-src-elem'), css.slice(0, 60)).toContain(styleHash(css));
     }
   });
 
