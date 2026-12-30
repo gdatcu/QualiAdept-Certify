@@ -24,7 +24,14 @@ for (const { route, course } of CASES) {
     expect(data['@context']).toBe('https://schema.org');
     expect(data['@graph'].map((n) => n['@type'])).toEqual(['Organization', 'Course']);
     expect(data['@graph'][1].name).toBe(course);
-    expect(blocks[0][2]).not.toMatch(/offers|aggregateRating|price/);
+    // Keys, not text: course copy may mention a price in prose one day, a key would be a claim.
+    const keys: string[] = [];
+    const walk = (v: unknown): void => {
+      if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { keys.push(k); walk(x); }
+    };
+    walk(data);
+    for (const k of ['offers', 'price', 'priceCurrency', 'aggregateRating', 'review']) expect(keys).not.toContain(k);
   });
 }
 
