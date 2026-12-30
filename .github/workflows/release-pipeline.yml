@@ -82,9 +82,9 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd pg_isready
-          --health-interval 10s
+          --health-interval 2s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 30
 
     env:
       DATABASE_URL: postgresql://qualiadept:qualiadept_ci_password@127.0.0.1:5432/qualiadept_test?schema=public
@@ -108,6 +108,26 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Playwright version and runner image (cache key)
+        id: pw
+        run: |
+          echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ steps.pw.outputs.image }}-${{ steps.pw.outputs.version }}-chromium
+
+      # Runs in the background while the app builds and the DB is seeded (it was ~10-20 s in line).
+      # On a cache hit the browser is already there and this only installs the system packages.
+      # "Wait for the Playwright Chromium install" below fails the job if it failed.
+      - name: Start the Playwright Chromium install (background)
+        run: |
+          # Fully detached (no open stdout), so this step ends at once and the install keeps running.
+          ( npx playwright install --with-deps chromium > "$RUNNER_TEMP/pw-install.log" 2>&1; echo $? > "$RUNNER_TEMP/pw-install.exit" ) < /dev/null > /dev/null 2>&1 &
+
       - name: Decrypt protected grading rules & reference solutions
         env:
           CURRICULUM_KEY: ${{ secrets.CURRICULUM_KEY }}
@@ -129,21 +149,12 @@ jobs:
           npx prisma db push --skip-generate
           npm run db:seed
 
-      - name: Playwright version and runner image (cache key)
-        id: pw
+      - name: Wait for the Playwright Chromium install
         run: |
-          echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-          echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
-
-      - name: Cache the Playwright browsers
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ steps.pw.outputs.image }}-${{ steps.pw.outputs.version }}-chromium
-
-      - name: Install Playwright Chromium browser
-        # On a cache hit the browser is already there: this only installs the system packages
-        run: npx playwright install --with-deps chromium
+          for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/pw-install.exit" ] && break; sleep 1; done
+          cat "$RUNNER_TEMP/pw-install.log" || true
+          test -f "$RUNNER_TEMP/pw-install.exit" || { echo "Playwright install did not finish in 240 s"; exit 1; }
+          exit "$(cat "$RUNNER_TEMP/pw-install.exit")"
 
       - name: Run Playwright E2E, Accessibility & Runtime Security (Desktop + Mobile)
         run: npm run test:e2e
@@ -156,6 +167,9 @@ jobs:
           path: playwright-report
           retention-days: 7
 
+  # Production: Vercel builds every push to main itself, and its Deployment Checks hold the new
+  # build off certify.qualiadept.eu until this job passes on that commit. Keep the job names: the
+  # Vercel check and the main ruleset's required checks refer to them (tests/security/ci-pipeline.test.ts).
   deploy:
     name: Strictly-Gated Release Gate
     needs: [unit-integration-security, playwright-e2e-a11y-security]
@@ -165,18 +179,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Deploy to Vercel (when VERCEL_TOKEN is configured)
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-        run: |
-          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
-            npx --yes vercel --prod --yes --token="$VERCEL_TOKEN"
-          else
-            echo "VERCEL_TOKEN / VERCEL_ORG_ID / VERCEL_PROJECT_ID not set; skipping CLI deploy (handled by Vercel Git integration)."
-          fi
 
       - name: Record Release Gate Verification Summary
         run: |
