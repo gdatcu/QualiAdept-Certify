@@ -5,7 +5,31 @@ import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { verifyToken } from '@/app/actions/enroll';
 
-export default function EnrollForm() {
+// Inline text per language, like PublicLanding. Romanian unless the page passes locale="en".
+export const ENROLL_FORM_TEXT = {
+  en: {
+    emptyToken: 'Please enter your access code.',
+    wrongCode: 'Incorrect access code.',
+    requestFailed: 'Something went wrong while processing your request.',
+    label: 'Access code (Enrollment Token)',
+    placeholder: 'Paste the code you received from your mentor...',
+    checking: 'Checking...',
+    submit: 'Unlock the course →',
+  },
+  ro: {
+    emptyToken: 'Te rugăm să introduci codul de acces.',
+    wrongCode: 'Cod de acces incorect.',
+    requestFailed: 'A apărut o eroare la procesarea cererii.',
+    label: 'Cod de Acces (Enrollment Token)',
+    placeholder: 'Lipește codul primit de la mentor...',
+    checking: 'Se verifică...',
+    submit: 'Deblochează Cursul →',
+  },
+} as const;
+
+export default function EnrollForm({ locale }: { locale?: string } = {}) {
+  const lang = locale === 'en' ? 'en' : 'ro';
+  const text = ENROLL_FORM_TEXT[lang];
   const [token, setToken] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -15,7 +39,7 @@ export default function EnrollForm() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!token.trim()) {
-      setError('Te rugăm să introduci codul de acces.');
+      setError(text.emptyToken);
       return;
     }
 
@@ -24,6 +48,7 @@ export default function EnrollForm() {
 
     const formData = new FormData();
     formData.append('token', token.trim());
+    formData.append('locale', lang);
 
     try {
       const res = await verifyToken(formData);
@@ -32,10 +57,10 @@ export default function EnrollForm() {
         router.push('/');
         router.refresh();
       } else {
-        setError(res.error || 'Cod de acces incorect.');
+        setError(res.error || text.wrongCode);
       }
     } catch {
-      setError('A apărut o eroare la procesarea cererii.');
+      setError(text.requestFailed);
     } finally {
       setLoading(false);
     }
@@ -54,14 +79,14 @@ export default function EnrollForm() {
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="token-input" className="text-xs font-mono text-zinc-300 font-semibold">
-          Cod de Acces (Enrollment Token)
+          {text.label}
         </label>
         <input
           id="token-input"
           type="text"
           value={token}
           onChange={(e) => setToken(e.target.value)}
-          placeholder="Lipește codul primit de la mentor..."
+          placeholder={text.placeholder}
           disabled={loading}
           autoComplete="off"
           className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-100 font-mono focus:outline-none focus:border-emerald-500/70 focus:ring-1 focus:ring-emerald-500/50 transition-all placeholder:text-zinc-600 disabled:opacity-50"
@@ -79,10 +104,10 @@ export default function EnrollForm() {
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
             </svg>
-            <span>Se verifică...</span>
+            <span>{text.checking}</span>
           </>
         ) : (
-          <span>Deblochează Cursul →</span>
+          <span>{text.submit}</span>
         )}
       </button>
     </form>

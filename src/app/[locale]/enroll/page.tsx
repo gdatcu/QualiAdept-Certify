@@ -19,7 +19,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export const dynamic = 'force-dynamic';
 
-export default async function EnrollPage() {
+export default async function EnrollPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const isRo = locale === 'ro';
   const session = await getAuthSession();
 
   if (!session?.user?.id) {
@@ -63,14 +65,16 @@ export default async function EnrollPage() {
                 🔑
               </div>
               <h1 className="text-xl sm:text-2xl font-extrabold text-zinc-50 tracking-tight">
-                Acces Curs Privat
+                {isRo ? 'Acces Curs Privat' : 'Private course access'}
               </h1>
               <p className="text-xs text-zinc-400 mt-2 leading-relaxed">
-                Acest curs este privat. Introdu codul de acces primit de la trainer.
+                {isRo
+                  ? 'Acest curs este privat. Introdu codul de acces primit de la trainer.'
+                  : 'This course is private. Enter the access code you received from your trainer.'}
               </p>
             </div>
 
-            <EnrollForm />
+            <EnrollForm locale={isRo ? 'ro' : 'en'} />
           </div>
         </div>
       </main>

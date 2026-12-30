@@ -664,9 +664,11 @@ export function evaluateStaticRules({
   // If targetFileFilter is specified and no dynamic rules matched that specific file:
   if (targetFileFilter && checks.length === 0) {
     checks.push({
-      check: `Validare ${targetFileFilter}`,
+      check: isEn ? `Check ${targetFileFilter}` : `Validare ${targetFileFilter}`,
       passed: true,
-      message: `Fișierul ${targetFileFilter} este conform. Nu există cerințe obligatorii pentru acest fișier în acest modul.`,
+      message: isEn
+        ? `${targetFileFilter} passes: this module has no required checks for this file.`
+        : `Fișierul ${targetFileFilter} este conform. Nu există cerințe obligatorii pentru acest fișier în acest modul.`,
       file: targetFileFilter,
     });
   }

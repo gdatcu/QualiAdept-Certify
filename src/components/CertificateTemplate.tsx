@@ -426,7 +426,7 @@ export default function CertificateTemplate({
               {/* Engine Proof Bar */}
               <View style={styles.engineProofRow}>
                 <Text style={styles.engineProofText}>
-                  ✔ Validare Automată: {passedModulesCount}/{totalModulesCount} Suite de Teste Promovate (Scor 100%) • Motor de Evaluare: QualiAdept Engine
+                  ✔ Validare automată / Automated validation: {passedModulesCount}/{totalModulesCount} suite de teste promovate / test suites passed (100%) • QualiAdept Engine
                 </Text>
               </View>
             </View>

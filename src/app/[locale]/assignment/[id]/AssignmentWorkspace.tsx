@@ -4565,7 +4565,9 @@ export default function AssignmentWorkspace({
       if (res.status === 401) {
         saveDraftLocally(payloadString);
         setSubmitError(
-          'Sesiunea ta a expirat. Codul a fost salvat local. Te rugăm să dai refresh și să te reautentifici.'
+          locale === 'ro'
+            ? 'Sesiunea ta a expirat. Codul a fost salvat local. Te rugăm să dai refresh și să te reautentifici.'
+            : 'Your session has expired. Your code was saved locally. Please refresh the page and sign in again.'
         );
         return;
       }
@@ -4657,7 +4659,9 @@ export default function AssignmentWorkspace({
       if (res.status === 401) {
         saveDraftLocally(payloadString);
         setSubmitError(
-          'Sesiunea ta a expirat. Codul a fost salvat local. Te rugăm să dai refresh și să te reautentifici.'
+          locale === 'ro'
+            ? 'Sesiunea ta a expirat. Codul a fost salvat local. Te rugăm să dai refresh și să te reautentifici.'
+            : 'Your session has expired. Your code was saved locally. Please refresh the page and sign in again.'
         );
         return;
       }
@@ -4695,6 +4699,7 @@ export default function AssignmentWorkspace({
           assignmentId: assignment.id,
           codePayload: payload,
           targetFile,
+          locale,
         }),
         signal: controller.signal,
       });

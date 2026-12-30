@@ -1,6 +1,20 @@
 import Link from 'next/link';
+import { useLocale } from 'next-intl';
+
+// Inline text per language, like PublicLanding. Shown when a page under /en or /ro calls notFound().
+const NOT_FOUND_TEXT = {
+  en: {
+    body: "Oops! The page you are looking for doesn't exist, has been moved, or you don't have permission to open it.",
+    back: 'Back to Dashboard',
+  },
+  ro: {
+    body: 'Ups! Pagina pe care o cauți nu există, a fost mutată sau nu ai permisiunile necesare pentru a o accesa.',
+    back: 'Întoarce-te la Dashboard',
+  },
+} as const;
 
 export default function NotFound() {
+  const text = NOT_FOUND_TEXT[useLocale() === 'ro' ? 'ro' : 'en'];
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 font-sans selection:bg-cyan-500 selection:text-zinc-950 flex flex-col items-center justify-center p-6 relative overflow-hidden">
       {/* Background Ambient Glows */}
@@ -19,7 +33,7 @@ export default function NotFound() {
             404 - Not Found
           </h1>
           <p className="text-sm text-zinc-400 font-mono leading-relaxed">
-            Ups! Pagina pe care o cauți nu există, a fost mutată sau nu ai permisiunile necesare pentru a o accesa.
+            {text.body}
           </p>
         </div>
 
@@ -31,7 +45,7 @@ export default function NotFound() {
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
-          <span>Întoarce-te la Dashboard</span>
+          <span>{text.back}</span>
         </Link>
       </div>
     </div>
