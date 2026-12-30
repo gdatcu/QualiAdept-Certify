@@ -18,8 +18,10 @@
  *
  * Styles (checked 30 Dec 2026 on production, with the policy below added as a meta policy):
  * - Next.js serves CSS as <link> files from 'self'. No page renders a <style> element except
- *   Next's built-in 404 (prerendered, so without a nonce): its one fixed <style> is allowed by
- *   hash (`NEXT_NOT_FOUND_STYLE_HASH`; tests/e2e/csp.spec.ts fails if Next changes it).
+ *   two built-in Next pages that are prerendered, so without a nonce: the 404 and the global
+ *   error page (shown when the root layout itself fails). Each has one fixed <style>, allowed
+ *   by hash (`NEXT_NOT_FOUND_STYLE_HASH`, `NEXT_GLOBAL_ERROR_STYLE_HASH`; tests/e2e/csp.spec.ts
+ *   fails if Next changes either).
  * - Monaco adds its theme and decoration <style> elements at run time and has no nonce option:
  *   `nonceScriptCreatedStyles` gives them the document's nonce before the editor loads.
  *   Without it the editor draws nothing (blocked theme, 5 px high).
@@ -54,6 +56,14 @@ const STYLE_HOSTS = "'self' https://cdn.jsdelivr.net https://fonts.googleapis.co
  */
 export const NEXT_NOT_FOUND_STYLE_HASH = "'sha256-Z5XTK23DFuEMs0PwnyZDO9SWxemQ5HxcpVaBNuUJyWY='";
 
+/**
+ * SHA-256 of the one inline <style> of Next.js's built-in global error page (Next 16.5:
+ * `errorThemeCss` in next/dist/client/components/builtin/error-styles.js), shown when the root
+ * layout fails. It is prerendered (`.next/server/app/_global-error.html`), so it has no nonce.
+ * tests/e2e/csp.spec.ts checks it against that build output.
+ */
+export const NEXT_GLOBAL_ERROR_STYLE_HASH = "'sha256-Wwucq8eX2r0YFymkQhDXm5hN0+FfSvI3s4JSSaqa4iw='";
+
 const DIRECTIVES_AFTER_STYLE = [
   "img-src 'self' data: blob: https://avatars.githubusercontent.com",
   "font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com",
@@ -69,12 +79,12 @@ function policy(scriptSrc: string, styleDirectives: string[]): string {
   return ["default-src 'self'", scriptSrc, ...styleDirectives, ...DIRECTIVES_AFTER_STYLE].join('; ');
 }
 
-/** Pages: <style> elements only with the nonce (or the 404 hash); style attributes allowed. */
+/** Pages: <style> elements only with the nonce (or the two Next page hashes); style attributes allowed. */
 function pageStyleDirectives(nonce: string, dev: boolean): string[] {
   // `next dev` injects its CSS as <style> elements without a nonce.
   const elements = dev
     ? `${STYLE_HOSTS} 'unsafe-inline'`
-    : `${STYLE_HOSTS} 'nonce-${nonce}' ${NEXT_NOT_FOUND_STYLE_HASH}`;
+    : `${STYLE_HOSTS} 'nonce-${nonce}' ${NEXT_NOT_FOUND_STYLE_HASH} ${NEXT_GLOBAL_ERROR_STYLE_HASH}`;
   return [`style-src ${elements}`, `style-src-elem ${elements}`, "style-src-attr 'unsafe-inline'"];
 }
 
@@ -138,10 +148,14 @@ export function previewNonceAttribute(nonce: string | null | undefined): string 
   return isValidNonce(nonce) ? ` nonce="${nonce}"` : '';
 }
 
-/** The learner's HTML for the live preview, with the nonce on each of its <style> tags. */
+/**
+ * The learner's HTML for the live preview, with the nonce on each of its <style> tags. Only a
+ * real <style> tag (name followed by whitespace, `>` or `/`): a custom element such as
+ * <style-card> is left as it is.
+ */
 export function previewStyleNonces(html: string, nonce: string | null | undefined): string {
   const attribute = previewNonceAttribute(nonce);
-  return attribute ? html.replace(/<style\b/gi, (tag) => `${tag}${attribute}`) : html;
+  return attribute ? html.replace(/<style(?=[\s>/])/gi, (tag) => `${tag}${attribute}`) : html;
 }
 
 type CreateElement = Document['createElement'] & { styleNonce?: string };

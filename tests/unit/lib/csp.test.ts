@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   CSP_NONCE_HEADER,
+  NEXT_GLOBAL_ERROR_STYLE_HASH,
   NEXT_NOT_FOUND_STYLE_HASH,
   STATIC_CONTENT_SECURITY_POLICY,
   createNonce,
@@ -74,8 +75,11 @@ describe('page Content-Security-Policy (production)', () => {
     expect(d.get('style-src')).toContain('https://cdn.jsdelivr.net');
   });
 
-  it("allows <style> elements only by nonce or the 404 hash, never 'unsafe-inline'", () => {
-    expect(NEXT_NOT_FOUND_STYLE_HASH).toMatch(/^'sha256-[A-Za-z0-9+/]{43}='$/);
+  it("allows <style> elements only by nonce or the hashes of Next's 404 and global error pages, never 'unsafe-inline'", () => {
+    for (const hash of [NEXT_NOT_FOUND_STYLE_HASH, NEXT_GLOBAL_ERROR_STYLE_HASH]) {
+      expect(hash).toMatch(/^'sha256-[A-Za-z0-9+/]{43}='$/);
+    }
+    expect(NEXT_GLOBAL_ERROR_STYLE_HASH).not.toBe(NEXT_NOT_FOUND_STYLE_HASH);
     for (const name of ['style-src', 'style-src-elem']) {
       const style = d.get(name)!;
       expect(style, name).toEqual([
@@ -84,6 +88,7 @@ describe('page Content-Security-Policy (production)', () => {
         'https://fonts.googleapis.com',
         `'nonce-${nonce}'`,
         NEXT_NOT_FOUND_STYLE_HASH,
+        NEXT_GLOBAL_ERROR_STYLE_HASH,
       ]);
       expect(style, name).not.toContain("'unsafe-inline'");
     }
@@ -173,6 +178,13 @@ describe('wiring', () => {
     const n = createNonce();
     expect(previewStyleNonces('<p>a</p><style>p{}</style><STYLE media="x">b{}</STYLE>', n)).toBe(
       `<p>a</p><style nonce="${n}">p{}</style><STYLE nonce="${n}" media="x">b{}</STYLE>`
+    );
+    // Only real <style> tags: a custom element whose name starts with "style" keeps its markup.
+    expect(previewStyleNonces('<style-card>x</style-card><style>p{}</style>', n)).toBe(
+      `<style-card>x</style-card><style nonce="${n}">p{}</style>`
+    );
+    expect(previewStyleNonces('<STYLE-CARD a="1"></STYLE-CARD><styles></styles><style\n>p{}</style><style/>', n)).toBe(
+      `<STYLE-CARD a="1"></STYLE-CARD><styles></styles><style nonce="${n}"\n>p{}</style><style nonce="${n}"/>`
     );
     expect(previewStyleNonces('<style>p{}</style>', null)).toBe('<style>p{}</style>');
     expect(previewStyleNonces('<style>p{}</style>', '"><b>')).toBe('<style>p{}</style>');
