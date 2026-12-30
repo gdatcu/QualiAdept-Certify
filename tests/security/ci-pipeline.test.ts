@@ -44,6 +44,8 @@ describe('release pipeline (check names, gate, E2E job order)', () => {
     expect(start).toBeLessThan(wait);
     expect(wait).toBeLessThan(run);
     expect(pipeline).toContain('exit "$(cat "$RUNNER_TEMP/pw-install.exit")"');
+    // set -e is inherited by the subshell: a failed install must still write its exit code.
+    expect(pipeline).toContain('|| rc=$?; echo "$rc" > "$RUNNER_TEMP/pw-install.exit"');
   });
 
   it('runs Playwright with 2 workers in CI', () => {

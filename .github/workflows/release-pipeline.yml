@@ -126,7 +126,8 @@ jobs:
       - name: Start the Playwright Chromium install (background)
         run: |
           # Fully detached (no open stdout), so this step ends at once and the install keeps running.
-          ( npx playwright install --with-deps chromium > "$RUNNER_TEMP/pw-install.log" 2>&1; echo $? > "$RUNNER_TEMP/pw-install.exit" ) < /dev/null > /dev/null 2>&1 &
+          # `|| rc=$?` keeps set -e (inherited by the subshell) from skipping the exit-code file.
+          ( rc=0; npx playwright install --with-deps chromium > "$RUNNER_TEMP/pw-install.log" 2>&1 || rc=$?; echo "$rc" > "$RUNNER_TEMP/pw-install.exit" ) < /dev/null > /dev/null 2>&1 &
 
       - name: Decrypt protected grading rules & reference solutions
         env:
