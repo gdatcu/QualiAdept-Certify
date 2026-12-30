@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 
 // Pages get a per-request nonce policy from src/proxy.ts (src/lib/csp.ts); everything else
@@ -14,11 +15,30 @@ function scriptSrc(csp: string): string {
   );
 }
 
+/** The values of one directive, e.g. directive(csp, 'style-src-elem'). */
+function directive(csp: string, name: string): string[] {
+  const part = csp
+    .split(';')
+    .map((p) => p.trim())
+    .find((p) => p.startsWith(`${name} `));
+  return part ? part.split(/\s+/).slice(1) : [];
+}
+
+/** Style policy (src/lib/csp.ts): <style> elements by nonce only, style attributes allowed. */
+function expectStrictStyles(csp: string, nonce: string) {
+  for (const name of ['style-src', 'style-src-elem']) {
+    const values = directive(csp, name);
+    expect(values, name).toContain(`'nonce-${nonce}'`);
+    expect(values, name).not.toContain("'unsafe-inline'");
+  }
+  expect(directive(csp, 'style-src-attr')).toEqual(["'unsafe-inline'"]);
+}
+
 function nonceOf(csp: string): string | null {
   return scriptSrc(csp).match(/'nonce-([A-Za-z0-9+/=]+)'/)?.[1] ?? null;
 }
 
-test.describe('Layer 4 — Content-Security-Policy: nonce scripts, no unsafe-inline or unsafe-eval', () => {
+test.describe('Layer 4 — Content-Security-Policy: nonce scripts and style elements, no unsafe-inline or unsafe-eval', () => {
   for (const route of PAGES) {
     test(`${route} sends one nonce policy and every script tag carries the nonce`, async ({ request }) => {
       const res = await request.get(route);
@@ -36,9 +56,14 @@ test.describe('Layer 4 — Content-Security-Policy: nonce scripts, no unsafe-inl
       expect(script).not.toContain("'unsafe-eval'");
       expect(csp).toContain("frame-ancestors 'none'");
 
-      const tags = (await res.text()).match(/<script\b[^>]*>/gi) ?? [];
+      const html = await res.text();
+      const tags = html.match(/<script\b[^>]*>/gi) ?? [];
       expect(tags.length).toBeGreaterThan(0);
       expect(tags.filter((tag) => !tag.includes(`nonce="${nonce}"`))).toEqual([]);
+
+      expectStrictStyles(csp, nonce!);
+      const styleTags = html.match(/<style\b[^>]*>/gi) ?? [];
+      expect(styleTags.filter((tag) => !tag.includes(`nonce="${nonce}"`))).toEqual([]);
     });
   }
 
@@ -51,7 +76,18 @@ test.describe('Layer 4 — Content-Security-Policy: nonce scripts, no unsafe-inl
     const csp = res.headers()['content-security-policy'] ?? '';
     expect(nonceOf(csp)).not.toBeNull();
     expect(scriptSrc(csp)).not.toMatch(/unsafe-(inline|eval)/);
-    expect(await res.text()).toContain('This page could not be found');
+    const html = await res.text();
+    expect(html).toContain('This page could not be found');
+
+    // Its inline <style> is allowed by hash (NEXT_NOT_FOUND_STYLE_HASH); a Next.js update that
+    // changes it fails here.
+    expectStrictStyles(csp, nonceOf(csp)!);
+    const styles = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]);
+    expect(styles.length).toBeGreaterThan(0);
+    for (const css of styles) {
+      const hash = `'sha256-${createHash('sha256').update(css, 'utf8').digest('base64')}'`;
+      expect(directive(csp, 'style-src-elem'), css.slice(0, 60)).toContain(hash);
+    }
   });
 
   test('the nonce changes on every request', async ({ request }) => {
@@ -71,6 +107,8 @@ test.describe('Layer 4 — Content-Security-Policy: nonce scripts, no unsafe-inl
       const csp = res.headers()['content-security-policy'] ?? '';
       expect(scriptSrc(csp), route).toBe("script-src 'self'");
       expect(csp, route).not.toMatch(/unsafe-eval/);
+      // next-auth's sign-in and error pages (/api/auth/*) need inline styles; no nonce here.
+      expect(directive(csp, 'style-src'), route).toContain("'unsafe-inline'");
     }
     // An API route that passes through src/proxy.ts but returns before the page branch.
     const api = await request.get('/api/validate/static');

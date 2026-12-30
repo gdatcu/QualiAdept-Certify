@@ -8,17 +8,30 @@ import { Link } from '@/i18n/routing';
 import type { OnMount } from '@monaco-editor/react';
 import DOMPurify from 'isomorphic-dompurify';
 import dynamic from 'next/dynamic';
-import { documentNonce, previewNonceAttribute } from '@/lib/csp';
+import {
+  documentNonce,
+  nonceScriptCreatedStyles,
+  previewNonceAttribute,
+  previewStyleNonces,
+} from '@/lib/csp';
 
-const Editor = dynamic(() => import('@monaco-editor/react'), {
-  ssr: false,
-  loading: () => (
-    <div className="h-[500px] w-full flex flex-col items-center justify-center gap-3 bg-zinc-950 text-zinc-400 font-mono text-xs border border-zinc-800 rounded-xl">
-      <div className="w-8 h-8 rounded-full border-2 border-emerald-500/20 border-t-emerald-400 animate-spin"></div>
-      <span>Loading VS Code engine...</span>
-    </div>
-  ),
-});
+// Monaco adds its theme <style> elements at run time: give them the page nonce first (src/lib/csp.ts).
+const Editor = dynamic(
+  () =>
+    import('@monaco-editor/react').then((mod) => {
+      nonceScriptCreatedStyles(documentNonce());
+      return mod;
+    }),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[500px] w-full flex flex-col items-center justify-center gap-3 bg-zinc-950 text-zinc-400 font-mono text-xs border border-zinc-800 rounded-xl">
+        <div className="w-8 h-8 rounded-full border-2 border-emerald-500/20 border-t-emerald-400 animate-spin"></div>
+        <span>Loading VS Code engine...</span>
+      </div>
+    ),
+  }
+);
 
 export interface FeedbackItem {
   check: string;
@@ -4800,12 +4813,12 @@ export default function AssignmentWorkspace({
 <html>
 <head>
   <meta charset="utf-8">
-  <style>
+  <style${previewNonceAttribute(documentNonce(cspNonce))}>
     ${files['style.css'] || ''}
   </style>
 </head>
 <body>
-  ${cleanedHtml}
+  ${previewStyleNonces(cleanedHtml, documentNonce(cspNonce))}
   <script${previewNonceAttribute(documentNonce(cspNonce))}>
     try {
       ${previewScript}

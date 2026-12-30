@@ -16,11 +16,27 @@
  * - The assignment live preview (sandboxed srcdoc iframe) inherits this policy, so its
  *   inline script carries the document's nonce (`documentNonce` + `previewNonceAttribute`).
  *
- * Everything else (API routes, static files, robots.txt): `STATIC_CONTENT_SECURITY_POLICY`
- * from next.config.ts, where no inline script may run.
+ * Styles (checked 30 Dec 2026 on production, with the policy below added as a meta policy):
+ * - Next.js serves CSS as <link> files from 'self'. No page renders a <style> element except
+ *   Next's built-in 404 (prerendered, so without a nonce): its one fixed <style> is allowed by
+ *   hash (`NEXT_NOT_FOUND_STYLE_HASH`; tests/e2e/csp.spec.ts fails if Next changes it).
+ * - Monaco adds its theme and decoration <style> elements at run time and has no nonce option:
+ *   `nonceScriptCreatedStyles` gives them the document's nonce before the editor loads.
+ *   Without it the editor draws nothing (blocked theme, 5 px high).
+ * - The live preview writes the learner's CSS into <style> elements that carry the nonce
+ *   (`previewNonceAttribute`, `previewStyleNonces`).
+ * - Style *attributes* stay allowed, in `style-src-attr` only: Monaco draws its lines,
+ *   selections and cursor as HTML with style="top:…px" (155 blocked on one workspace
+ *   without it), the portfolio code viewer colours each token with a style attribute
+ *   (4,870 on one portfolio) and progress bars set their width. They are generated values,
+ *   so hashes can't list them, and an attribute can't load anything img-src/font-src block.
+ * - `style-src` repeats `style-src-elem` for browsers without the -elem/-attr directives
+ *   (none that Next.js 16 supports).
+ * So an injected <style> or a stylesheet from another host is blocked on every page.
  *
- * `style-src` keeps 'unsafe-inline' (Monaco and Next.js add inline styles); scripts are the
- * part that matters for XSS.
+ * Everything else (API routes, static files, robots.txt): `STATIC_CONTENT_SECURITY_POLICY`
+ * from next.config.ts, where no inline script may run. Its `style-src` keeps 'unsafe-inline':
+ * next-auth's own sign-in and error pages (/api/auth/*) use an inline <style> and run no script.
  */
 
 /** Request header that carries the page's nonce to server components. */
@@ -29,8 +45,16 @@ export const CSP_NONCE_HEADER = 'x-nonce';
 /** Hosts kept only as a fallback for browsers without 'strict-dynamic' (they ignore them otherwise). */
 const SCRIPT_FALLBACK_HOSTS = "'self' https://cdn.jsdelivr.net https://va.vercel-scripts.com";
 
-const DIRECTIVES_AFTER_SCRIPT = [
-  "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com",
+/** Where stylesheets may come from (Monaco's CSS is on cdn.jsdelivr.net). */
+const STYLE_HOSTS = "'self' https://cdn.jsdelivr.net https://fonts.googleapis.com";
+
+/**
+ * SHA-256 of the one inline <style> of Next.js's built-in 404 page (Next 16.5), which is
+ * prerendered and so has no nonce. tests/e2e/csp.spec.ts checks it against the real page.
+ */
+export const NEXT_NOT_FOUND_STYLE_HASH = "'sha256-Z5XTK23DFuEMs0PwnyZDO9SWxemQ5HxcpVaBNuUJyWY='";
+
+const DIRECTIVES_AFTER_STYLE = [
   "img-src 'self' data: blob: https://avatars.githubusercontent.com",
   "font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com",
   "connect-src 'self' https://cdn.jsdelivr.net https://vitals.vercel-insights.com https://va.vercel-scripts.com",
@@ -41,8 +65,17 @@ const DIRECTIVES_AFTER_SCRIPT = [
   "form-action 'self'",
 ];
 
-function policy(scriptSrc: string): string {
-  return ["default-src 'self'", scriptSrc, ...DIRECTIVES_AFTER_SCRIPT].join('; ');
+function policy(scriptSrc: string, styleDirectives: string[]): string {
+  return ["default-src 'self'", scriptSrc, ...styleDirectives, ...DIRECTIVES_AFTER_STYLE].join('; ');
+}
+
+/** Pages: <style> elements only with the nonce (or the 404 hash); style attributes allowed. */
+function pageStyleDirectives(nonce: string, dev: boolean): string[] {
+  // `next dev` injects its CSS as <style> elements without a nonce.
+  const elements = dev
+    ? `${STYLE_HOSTS} 'unsafe-inline'`
+    : `${STYLE_HOSTS} 'nonce-${nonce}' ${NEXT_NOT_FOUND_STYLE_HASH}`;
+  return [`style-src ${elements}`, `style-src-elem ${elements}`, "style-src-attr 'unsafe-inline'"];
 }
 
 const NONCE_PATTERN = /^[A-Za-z0-9+/]{22}={0,2}$/;
@@ -62,7 +95,7 @@ export function isValidNonce(nonce: unknown): nonce is string {
 
 /**
  * Policy for one page response. `dev` adds 'unsafe-eval' for `next dev` only (React Refresh
- * needs it); production never gets it.
+ * needs it) and lets its injected <style> elements in; production never gets either.
  */
 export function pageContentSecurityPolicy(
   nonce: string,
@@ -70,12 +103,18 @@ export function pageContentSecurityPolicy(
 ): string {
   if (!isValidNonce(nonce)) throw new Error('Invalid CSP nonce');
   return policy(
-    `script-src 'nonce-${nonce}' 'strict-dynamic' ${SCRIPT_FALLBACK_HOSTS}${dev ? " 'unsafe-eval'" : ''}`
+    `script-src 'nonce-${nonce}' 'strict-dynamic' ${SCRIPT_FALLBACK_HOSTS}${dev ? " 'unsafe-eval'" : ''}`,
+    pageStyleDirectives(nonce, dev)
   );
 }
 
-/** For responses the proxy doesn't handle (API routes, static files): no inline script, no eval. */
-export const STATIC_CONTENT_SECURITY_POLICY = policy("script-src 'self'");
+/**
+ * For responses the proxy doesn't handle (API routes, static files): no inline script, no eval.
+ * Inline styles stay allowed for next-auth's sign-in and error pages.
+ */
+export const STATIC_CONTENT_SECURITY_POLICY = policy("script-src 'self'", [
+  `style-src ${STYLE_HOSTS} 'unsafe-inline'`,
+]);
 
 /**
  * The nonce of the policy this document was loaded with, read from its own scripts (the `nonce`
@@ -97,4 +136,36 @@ export function documentNonce(fallback?: string | null): string | null {
 /** ` nonce="…"` for an inline script tag written into the live preview, or '' without a valid nonce. */
 export function previewNonceAttribute(nonce: string | null | undefined): string {
   return isValidNonce(nonce) ? ` nonce="${nonce}"` : '';
+}
+
+/** The learner's HTML for the live preview, with the nonce on each of its <style> tags. */
+export function previewStyleNonces(html: string, nonce: string | null | undefined): string {
+  const attribute = previewNonceAttribute(nonce);
+  return attribute ? html.replace(/<style\b/gi, (tag) => `${tag}${attribute}`) : html;
+}
+
+type CreateElement = Document['createElement'] & { styleNonce?: string };
+
+/**
+ * From now on, every <style> element that a script on this page creates gets `nonce`, so
+ * Monaco's theme and decoration styles pass `style-src-elem` (Monaco has no nonce option).
+ * Only script-created elements get it: a <style> in markup or innerHTML (an HTML injection)
+ * still has none and stays blocked. Call it with `documentNonce()` before the editor loads.
+ * Returns whether it is in place; calling it again changes nothing.
+ */
+export function nonceScriptCreatedStyles(nonce: string | null | undefined): boolean {
+  if (typeof Document === 'undefined' || typeof HTMLStyleElement === 'undefined') return false;
+  if (!isValidNonce(nonce)) return false;
+  const proto = Document.prototype;
+  if ((proto.createElement as CreateElement).styleNonce) return true;
+  const value: string = nonce;
+  const create = proto.createElement;
+  const createElement = function (this: Document, tagName: string, options?: ElementCreationOptions) {
+    const element = create.call(this, tagName, options);
+    if (element instanceof HTMLStyleElement) element.nonce = value;
+    return element;
+  } as CreateElement;
+  createElement.styleNonce = value;
+  proto.createElement = createElement;
+  return true;
 }
