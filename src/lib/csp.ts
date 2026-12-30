@@ -141,7 +141,7 @@ export function previewNonceAttribute(nonce: string | null | undefined): string 
 /** The learner's HTML for the live preview, with the nonce on each of its <style> tags. */
 export function previewStyleNonces(html: string, nonce: string | null | undefined): string {
   const attribute = previewNonceAttribute(nonce);
-  return attribute ? html.replace(/<style\b/gi, `<style${attribute}`) : html;
+  return attribute ? html.replace(/<style\b/gi, (tag) => `${tag}${attribute}`) : html;
 }
 
 type CreateElement = Document['createElement'] & { styleNonce?: string };
