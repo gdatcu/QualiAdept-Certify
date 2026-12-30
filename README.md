@@ -99,3 +99,7 @@ CI runs all of this on every pull request, plus what only works with the key: th
 ## Security
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md). Please don't open a public issue for it.
+
+## Licence
+
+All rights reserved. The code is public so that it can be read; using, copying or redistributing any part of it, the encrypted course content in `protected/` included, needs George-Cristian Datcu's written permission. Third-party fonts, images and agent skills keep their own licences. See [LICENSE](LICENSE).
