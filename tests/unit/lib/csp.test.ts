@@ -3,12 +3,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   CSP_NONCE_HEADER,
+  NEXT_NOT_FOUND_STYLE_HASH,
   STATIC_CONTENT_SECURITY_POLICY,
   createNonce,
   documentNonce,
   isValidNonce,
+  nonceScriptCreatedStyles,
   pageContentSecurityPolicy,
   previewNonceAttribute,
+  previewStyleNonces,
 } from '@/lib/csp';
 
 function directives(policy: string): Map<string, string[]> {
@@ -71,11 +74,44 @@ describe('page Content-Security-Policy (production)', () => {
     expect(d.get('style-src')).toContain('https://cdn.jsdelivr.net');
   });
 
+  it("allows <style> elements only by nonce or the 404 hash, never 'unsafe-inline'", () => {
+    expect(NEXT_NOT_FOUND_STYLE_HASH).toMatch(/^'sha256-[A-Za-z0-9+/]{43}='$/);
+    for (const name of ['style-src', 'style-src-elem']) {
+      const style = d.get(name)!;
+      expect(style, name).toEqual([
+        "'self'",
+        'https://cdn.jsdelivr.net',
+        'https://fonts.googleapis.com',
+        `'nonce-${nonce}'`,
+        NEXT_NOT_FOUND_STYLE_HASH,
+      ]);
+      expect(style, name).not.toContain("'unsafe-inline'");
+    }
+  });
+
+  it("keeps style attributes (Monaco's rendering, the code viewer, progress bars) in style-src-attr only", () => {
+    expect(d.get('style-src-attr')).toEqual(["'unsafe-inline'"]);
+    const inline = policy
+      .split(';')
+      .map((part) => part.trim())
+      .filter((part) => part.includes("'unsafe-inline'"));
+    expect(inline).toEqual(["style-src-attr 'unsafe-inline'"]);
+  });
+
   it("adds 'unsafe-eval' to script-src for next dev only", () => {
     const dev = directives(pageContentSecurityPolicy(nonce, true));
     expect(dev.get('script-src')).toContain("'unsafe-eval'");
     expect(dev.get('script-src')).not.toContain("'unsafe-inline'");
     expect(dev.get('style-src')).not.toContain("'unsafe-eval'");
+  });
+
+  it("lets next dev's injected <style> elements in (dev only)", () => {
+    const dev = directives(pageContentSecurityPolicy(nonce, true));
+    for (const name of ['style-src', 'style-src-elem']) {
+      expect(dev.get(name), name).toContain("'unsafe-inline'");
+      // A nonce or hash would make browsers ignore 'unsafe-inline'.
+      expect(dev.get(name)!.filter((v) => /^'(nonce|sha256)-/.test(v)), name).toEqual([]);
+    }
   });
 });
 
@@ -85,6 +121,18 @@ describe('static Content-Security-Policy (API routes, static files)', () => {
     expect(d.get('script-src')).toEqual(["'self'"]);
     expect(d.get('default-src')).toEqual(["'self'"]);
     expect(d.get('frame-ancestors')).toEqual(["'none'"]);
+  });
+
+  it("keeps inline styles for next-auth's sign-in and error pages, which run no script", () => {
+    const d = directives(STATIC_CONTENT_SECURITY_POLICY);
+    expect(d.get('style-src')).toEqual([
+      "'self'",
+      'https://cdn.jsdelivr.net',
+      'https://fonts.googleapis.com',
+      "'unsafe-inline'",
+    ]);
+    expect(d.has('style-src-elem')).toBe(false);
+    expect(STATIC_CONTENT_SECURITY_POLICY).not.toContain("'nonce-");
   });
 
   it('is the policy next.config.ts sends', () => {
@@ -117,6 +165,27 @@ describe('wiring', () => {
     expect(previewNonceAttribute('"><img src=x onerror=alert(1)>')).toBe('');
   });
 
+  it("the preview's <style> elements carry the page nonce too", () => {
+    const ws = read('src/app/[locale]/assignment/[id]/AssignmentWorkspace.tsx');
+    expect(ws).toContain('<style${previewNonceAttribute(documentNonce(cspNonce))}>');
+    expect(ws).toContain('${previewStyleNonces(cleanedHtml, documentNonce(cspNonce))}');
+    expect(ws).not.toMatch(/\$\{cleanedHtml\}/);
+    const n = createNonce();
+    expect(previewStyleNonces('<p>a</p><style>p{}</style><STYLE media="x">b{}</STYLE>', n)).toBe(
+      `<p>a</p><style nonce="${n}">p{}</style><STYLE nonce="${n}" media="x">b{}</STYLE>`
+    );
+    expect(previewStyleNonces('<style>p{}</style>', null)).toBe('<style>p{}</style>');
+    expect(previewStyleNonces('<style>p{}</style>', '"><b>')).toBe('<style>p{}</style>');
+  });
+
+  it('the editor gets the nonce for its <style> elements before Monaco loads', () => {
+    const ws = read('src/app/[locale]/assignment/[id]/AssignmentWorkspace.tsx');
+    expect(ws).toMatch(
+      /dynamic\(\s*\(\) =>\s*import\('@monaco-editor\/react'\)\.then\(\(mod\) => \{\s*nonceScriptCreatedStyles\(documentNonce\(\)\);\s*return mod;/
+    );
+    expect(ws.match(/import\('@monaco-editor\/react'\)/g)).toHaveLength(1);
+  });
+
   it("the preview uses the document's own nonce, not a newer one from a client-side navigation", () => {
     const first = createNonce();
     const later = createNonce();
@@ -145,5 +214,39 @@ describe('wiring', () => {
     };
     walk(path.resolve(process.cwd(), 'src'));
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('script-created <style> elements', () => {
+  it('get the nonce once installed; markup <style> elements and other tags do not', () => {
+    const original = Document.prototype.createElement;
+    const n = createNonce();
+    try {
+      expect(nonceScriptCreatedStyles(null)).toBe(false);
+      expect(nonceScriptCreatedStyles('not a nonce')).toBe(false);
+      expect(Document.prototype.createElement).toBe(original);
+
+      expect(nonceScriptCreatedStyles(n)).toBe(true);
+      const patched = Document.prototype.createElement;
+      expect(patched).not.toBe(original);
+      // A second call (another editor mount) changes nothing.
+      expect(nonceScriptCreatedStyles(createNonce())).toBe(true);
+      expect(Document.prototype.createElement).toBe(patched);
+
+      const style = document.createElement('style');
+      expect(style).toBeInstanceOf(HTMLStyleElement);
+      expect(style.nonce).toBe(n);
+      expect(document.createElement('STYLE').nonce).toBe(n);
+      const div = document.createElement('div');
+      expect(div.tagName).toBe('DIV');
+      expect(div.nonce || '').toBe('');
+
+      // Parsed markup (an HTML injection) never goes through createElement.
+      const host = document.createElement('div');
+      host.innerHTML = '<style>p{color:red}</style>';
+      expect(host.querySelector('style')!.nonce).not.toBe(n);
+    } finally {
+      Document.prototype.createElement = original;
+    }
   });
 });
