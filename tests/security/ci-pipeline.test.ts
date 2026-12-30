@@ -48,6 +48,17 @@ describe('release pipeline (check names, gate, E2E job order)', () => {
     expect(pipeline).toContain('|| rc=$?; echo "$rc" > "$RUNNER_TEMP/pw-install.exit"');
   });
 
+  it('restores the apt packages of the Playwright install before the install starts', () => {
+    const folder = stepIndex('Keep the apt downloads in a cacheable folder');
+    const cache = stepIndex('Cache the apt packages of the Playwright install');
+    const start = stepIndex('Start the Playwright Chromium install (background)');
+    expect(folder).toBeLessThan(cache);
+    expect(cache).toBeLessThan(start);
+    expect(pipeline).toContain('Dir::Cache::Archives "%s/apt-archives/";');
+    expect(pipeline).toContain('path: ~/apt-archives/*.deb');
+    expect(pipeline).toContain('echo "image-version=$ImageVersion" >> "$GITHUB_OUTPUT"');
+  });
+
   it('runs Playwright with 2 workers in CI', () => {
     expect(read('playwright.config.ts')).toContain('workers: process.env.CI ? 2 : undefined,');
   });
