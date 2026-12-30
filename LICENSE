@@ -1,0 +1,25 @@
+Copyright (c) 2026 George-Cristian Datcu. All rights reserved.
+
+This repository is public so that its code can be read. Being public is not a
+licence: no permission is granted to use, copy, modify, merge, publish,
+distribute, sublicense or sell any part of it, or to run it or any part of it
+as a service, without the copyright holder's prior written permission.
+
+This applies to the whole repository, including the encrypted course content
+in protected/ (grading rules, reference solutions and the tests that contain
+them) and anything decrypted from it.
+
+This does not limit the rights the GitHub Terms of Service give GitHub users
+for public repositories (viewing this repository and forking it on GitHub).
+
+Third-party files in this repository are not covered by this notice and keep
+their own licences:
+
+- public/fonts/Roboto-*.ttf: Roboto, copyright Google, Apache License 2.0
+- public/file.svg, public/globe.svg, public/next.svg, public/vercel.svg,
+  public/window.svg: from the Next.js create-next-app template, copyright
+  Vercel, MIT License
+- .agents/skills/prisma-*/: agent skills by Prisma, MIT License
+
+Dependencies installed with npm are not part of this repository and keep their
+own licences.
