@@ -259,6 +259,9 @@ export interface AssignmentWorkspaceProps {
   nextModule?: NextModuleInfo | null;
   /** The page's CSP nonce (src/proxy.ts); the live preview's inline script needs it. */
   cspNonce?: string | null;
+  /** Set (RO/EN text) while this user may not sync to GitHub yet: learners before the portfolio code
+   * date (src/lib/portfolio-visibility.ts). Then the sync buttons are hidden and this notice shows. */
+  githubSyncLockedNotice?: string | null;
 }
 
 export function getNextModuleBannerMessage(
@@ -4094,6 +4097,7 @@ export default function AssignmentWorkspace({
   previousPassedPayload = null,
   nextModule,
   cspNonce = null,
+  githubSyncLockedNotice = null,
 }: AssignmentWorkspaceProps) {
   const { data: session, status: authStatus } = useSession();
   const locale = useLocale();
@@ -4835,6 +4839,8 @@ export default function AssignmentWorkspace({
 </html>`;
 
   const isTrainer = session?.user?.role === 'TRAINER';
+  // Every "Sync to GitHub" button checks this; /api/github/sync refuses learners before the date anyway.
+  const canSyncToGitHub = !githubSyncLockedNotice;
   const localizedFeedback = useMemo(
     () =>
       validationResult
@@ -5242,6 +5248,7 @@ export default function AssignmentWorkspace({
                     </button>
                   ) : (
                     <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+                      {canSyncToGitHub ? (
                       <button
                         type="button"
                         onClick={() => triggerGitHubSync()}
@@ -5266,6 +5273,15 @@ export default function AssignmentWorkspace({
                           </>
                         )}
                       </button>
+                      ) : (
+                        <p
+                          role="note"
+                          data-testid="github-sync-locked"
+                          className="w-full sm:max-w-md text-[11px] leading-relaxed font-mono text-zinc-300"
+                        >
+                          🔒 {githubSyncLockedNotice}
+                        </p>
+                      )}
 
                       <button
                         type="button"
@@ -5390,6 +5406,8 @@ export default function AssignmentWorkspace({
                       </a>
                     )}
                     {!githubSyncResult.success &&
+                      canSyncToGitHub &&
+                      githubSyncResult.error !== 'SYNC_NOT_YET_AVAILABLE' &&
                       (githubSyncResult.error === 'SYNC_TIMEOUT' || githubSyncResult.error === 'NETWORK_ERROR' ? (
                         <button
                           type="button"
@@ -5953,7 +5971,7 @@ export default function AssignmentWorkspace({
                         </span>
                       </div>
 
-                      {validationResult.status === 'pass' && validationResult.targetFile && (
+                      {canSyncToGitHub && validationResult.status === 'pass' && validationResult.targetFile && (
                         <button
                           type="button"
                           onClick={() => triggerGitHubSync(undefined, validationResult.targetFile)}
@@ -5992,8 +6010,14 @@ export default function AssignmentWorkspace({
                         <p className="text-[11px] text-emerald-400/90 mt-0.5">
                           {getNextModuleBannerMessage(nextModule, isTrainer, locale)}
                         </p>
+                        {!canSyncToGitHub && (
+                          <p role="note" data-testid="github-sync-locked" className="text-[11px] text-emerald-100 mt-1.5">
+                            🔒 {githubSyncLockedNotice}
+                          </p>
+                        )}
                       </div>
                       <div className="flex items-center gap-2 self-end sm:self-auto">
+                        {canSyncToGitHub && (
                         <button
                           type="button"
                           onClick={() => triggerGitHubSync()}
@@ -6018,6 +6042,7 @@ export default function AssignmentWorkspace({
                             </>
                           )}
                         </button>
+                        )}
                         <Link
                           href="/"
                           className="px-3 py-1.5 rounded-lg bg-emerald-500 text-zinc-950 font-semibold text-xs hover:bg-emerald-400 transition-all font-mono shadow-md whitespace-nowrap"
@@ -6065,7 +6090,7 @@ export default function AssignmentWorkspace({
                               </div>
 
                               <div className="flex items-center gap-2">
-                                {isAllPass && validationResult.status === 'pass' && !isVirtualFeedbackGroup(fileName) && (
+                                {canSyncToGitHub && isAllPass && validationResult.status === 'pass' && !isVirtualFeedbackGroup(fileName) && (
                                   <button
                                     type="button"
                                     onClick={() => triggerGitHubSync(undefined, fileName)}

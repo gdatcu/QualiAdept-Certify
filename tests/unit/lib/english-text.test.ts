@@ -80,7 +80,16 @@ describe('enroll action answers in English when the form says locale=en', () => 
 });
 
 describe('/api/github/sync answers in English when the workspace sends locale=en', () => {
-  beforeEach(() => vi.clearAllMocks());
+  // After the portfolio code date (the learner lock before it: tests/security/githubSyncLock.test.ts).
+  const originalPublicFrom = process.env.PORTFOLIO_CODE_PUBLIC_FROM;
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env.PORTFOLIO_CODE_PUBLIC_FROM = '2026-01-01T00:00:00Z';
+  });
+  afterEach(() => {
+    if (originalPublicFrom === undefined) delete process.env.PORTFOLIO_CODE_PUBLIC_FROM;
+    else process.env.PORTFOLIO_CODE_PUBLIC_FROM = originalPublicFrom;
+  });
 
   const post = (body: Record<string, unknown>) =>
     POST(new Request('http://localhost:3000/api/github/sync', { method: 'POST', body: JSON.stringify(body) }));
