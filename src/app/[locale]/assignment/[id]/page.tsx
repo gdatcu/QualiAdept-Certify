@@ -6,6 +6,7 @@ import { getAuthSession } from '@/lib/auth';
 import { getLocalizedAssignment } from '@/lib/curriculum-i18n';
 import { toPublicRules } from '@/lib/public-rules';
 import { CSP_NONCE_HEADER } from '@/lib/csp';
+import { canSyncCodeToGitHub, getPortfolioCodePublicFrom, githubSyncLockedNotice } from '@/lib/portfolio-visibility';
 import AssignmentWorkspace from './AssignmentWorkspace';
 
 interface PageProps {
@@ -16,7 +17,7 @@ interface PageProps {
 }
 
 export default async function AssignmentPage({ params }: PageProps) {
-  const { id } = await params;
+  const { id, locale } = await params;
 
   if (!id) {
     notFound();
@@ -131,6 +132,14 @@ export default async function AssignmentPage({ params }: PageProps) {
   // The live preview iframe inherits the page's CSP, so its inline script needs this page's nonce.
   const cspNonce = (await headers()).get(CSP_NONCE_HEADER);
 
+  // "Sync to GitHub" publishes code in a public repo: learners get it once portfolio code is public
+  // (same date as the portfolio page); trainers and admins keep it. /api/github/sync checks it too.
+  const codePublicFrom = getPortfolioCodePublicFrom();
+  const syncViewer = { id: userId, role: currentUser.role, isAdmin: session.user.isAdmin };
+  const githubSyncNotice = canSyncCodeToGitHub({ viewer: syncViewer, publicFrom: codePublicFrom })
+    ? null
+    : githubSyncLockedNotice(codePublicFrom, locale === 'en' ? 'en' : 'ro');
+
   const initialSubmissions = currentSubmissions.map((s) => ({
     id: s.id,
     codePayload: s.codePayload,
@@ -155,6 +164,7 @@ export default async function AssignmentPage({ params }: PageProps) {
       initialTotalSubmissions={totalSubmissionsCount}
       previousPassedPayload={prevPassedSubmission?.codePayload || null}
       cspNonce={cspNonce}
+      githubSyncLockedNotice={githubSyncNotice}
       nextModule={
         nextAssignmentRecord
           ? {

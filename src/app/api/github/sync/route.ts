@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAuthSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { syncModuleCodeToGitHub } from '@/lib/github-sync';
+import { canSyncCodeToGitHub, getPortfolioCodePublicFrom, githubSyncLockedNotice } from '@/lib/portfolio-visibility';
 
 // Messages per language. The workspace sends locale=en on English pages; anything else stays Romanian.
 const SYNC_ROUTE_TEXT = {
@@ -49,6 +50,18 @@ export async function POST(req: Request) {
     }
 
     const userId = session.user.id;
+
+    // Sync writes to a PUBLIC GitHub repo: learners only once portfolio code is public, before any
+    // DB read or GitHub call (src/lib/portfolio-visibility.ts). Trainers and admins keep it.
+    const codePublicFrom = getPortfolioCodePublicFrom();
+    const viewer = { id: userId, role: session.user.role, isAdmin: session.user.isAdmin };
+    if (!canSyncCodeToGitHub({ viewer, publicFrom: codePublicFrom })) {
+      return NextResponse.json(
+        { error: githubSyncLockedNotice(codePublicFrom, isEn ? 'en' : 'ro'), code: 'SYNC_NOT_YET_AVAILABLE' },
+        { status: 403 }
+      );
+    }
+
     const { assignmentId, codePayload: directCode, targetFile } = body;
 
     if (!assignmentId) {

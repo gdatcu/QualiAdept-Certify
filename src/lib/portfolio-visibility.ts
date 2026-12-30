@@ -62,3 +62,54 @@ export function canViewPortfolioCode({
   if (canViewAllPortfolioCode({ ownerId, viewer, now, publicFrom })) return true;
   return Boolean(viewer?.id) && viewerPassedModules.has(module);
 }
+
+/**
+ * "Sync to GitHub" writes a learner's passed code to a PUBLIC GitHub repository, so before the
+ * portfolio code date it would publish an answer key and get around the portfolio rule above
+ * (audit 30 Dec 2026: 12 learner repos already held verified code for S0-S13). Learners can sync
+ * from that date on; trainers and admins keep it (the people who see every portfolio's code).
+ */
+export function canSyncCodeToGitHub({
+  viewer,
+  now = new Date(),
+  publicFrom = getPortfolioCodePublicFrom(),
+}: {
+  viewer: PortfolioViewer | null | undefined;
+  now?: Date;
+  publicFrom?: Date;
+}): boolean {
+  if (!viewer?.id) return false;
+  if (isPortfolioCodePublic(now, publicFrom)) return true;
+  return viewer.role === 'TRAINER' || viewer.isAdmin === true;
+}
+
+const MONTHS_EN = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+const MONTHS_RO = [
+  'ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie',
+  'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie',
+];
+
+/** The calendar day (Europe/Bucharest) from which learners can sync, e.g. "5 March 2027" / "5 martie 2027".
+ * Month names are spelled out here so the server and the browser always print the same text. */
+export function formatGitHubSyncOpensOn(publicFrom: Date, locale: string): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Europe/Bucharest',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(publicFrom);
+  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  const months = locale === 'en' ? MONTHS_EN : MONTHS_RO;
+  return `${part('day')} ${months[part('month') - 1]} ${part('year')}`;
+}
+
+/** Shown to a learner instead of the sync buttons, and returned by /api/github/sync (403). */
+export function githubSyncLockedNotice(publicFrom: Date, locale: string): string {
+  const date = formatGitHubSyncOpensOn(publicFrom, locale);
+  return locale === 'en'
+    ? `Sync to GitHub opens on ${date}, when course code becomes public. Until then your passed code stays on Certify, so a public GitHub repository can't give other learners the answers. Your score and badge are saved.`
+    : `Sincronizarea pe GitHub se deschide pe ${date}, când codul din curs devine public. Până atunci codul tău validat rămâne pe Certify, ca un repository public pe GitHub să nu le dea colegilor rezolvările. Scorul și insigna ta sunt salvate.`;
+}

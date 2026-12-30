@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { POST } from '@/app/api/github/sync/route';
 import { prisma } from '@/lib/prisma';
 import { getAuthSession } from '@/lib/auth';
@@ -24,8 +24,16 @@ vi.mock('@/lib/github-sync', () => ({
 }));
 
 describe('/api/github/sync Route Integration Tests', () => {
+  // These cases sync after the portfolio code date; the learner lock before it is in
+  // tests/security/githubSyncLock.test.ts.
+  const originalPublicFrom = process.env.PORTFOLIO_CODE_PUBLIC_FROM;
   beforeEach(() => {
     vi.clearAllMocks();
+    process.env.PORTFOLIO_CODE_PUBLIC_FROM = '2026-01-01T00:00:00Z';
+  });
+  afterEach(() => {
+    if (originalPublicFrom === undefined) delete process.env.PORTFOLIO_CODE_PUBLIC_FROM;
+    else process.env.PORTFOLIO_CODE_PUBLIC_FROM = originalPublicFrom;
   });
 
   it('returns 401 if user is unauthenticated', async () => {
