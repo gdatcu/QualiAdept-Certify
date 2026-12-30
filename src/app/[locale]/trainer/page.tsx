@@ -13,13 +13,7 @@ export const metadata: Metadata = {
 
 export const revalidate = 0;
 
-interface TrainerPageProps {
-  params?: Promise<{ locale: string }>;
-}
-
-export default async function TrainerDashboardPage({ params }: TrainerPageProps) {
-  const resolvedParams = params ? await params : { locale: 'en' };
-  const locale = resolvedParams?.locale || 'en';
+export default async function TrainerDashboardPage() {
   const t = await getTranslations('Trainer');
   const tAssignments = await getTranslations('Assignments');
 

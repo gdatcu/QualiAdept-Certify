@@ -4371,6 +4371,7 @@ export default function AssignmentWorkspace({
       if (pollTimer.id !== undefined) window.clearInterval(pollTimer.id);
       window.clearTimeout(initialHandle);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- applyResolvedSubmission is a new function every render; adding it would restart the poll on each render
   }, [pendingSubmissionId]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
@@ -4471,6 +4472,7 @@ export default function AssignmentWorkspace({
       }, 500);
       return () => clearTimeout(handler);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- saveDraftLocally is a new function every render; adding it would reset the 500 ms autosave timer on each render
   }, [files, isMostRecentPassed, assignment.id, assignment.module]);
 
   // 3. Cooldown timer for anti-spam (10s countdown)

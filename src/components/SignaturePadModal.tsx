@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { useTranslations } from 'next-intl';
 
 interface SignaturePadModalProps {
   isOpen: boolean;
@@ -14,7 +13,6 @@ export default function SignaturePadModal({
   onClose,
   onSave,
 }: SignaturePadModalProps) {
-  const t = useTranslations('Trainer');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [hasContent, setHasContent] = useState(false);

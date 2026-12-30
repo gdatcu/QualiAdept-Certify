@@ -39,7 +39,7 @@ jobs:
 
       # Before the decrypt step, so it checks the public files only (same as scripts/check.sh)
       - name: Lint (ESLint)
-        run: npm run lint
+        run: npm run lint -- --max-warnings 0
 
       - name: Decrypt protected grading rules & reference solutions
         env:
