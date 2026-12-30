@@ -51,6 +51,18 @@ describe('Layer 4 — Static Security & Privacy Gates', () => {
     ).toEqual([]);
   });
 
+  it('writes JSON-LD only through JsonLd: nonce from the request, serializeJsonLd, no dangerouslySetInnerHTML', () => {
+    const withJsonLd = sourceFiles
+      .filter((file) => fs.readFileSync(file, 'utf8').includes('application/ld+json'))
+      .map((file) => path.relative(ROOT_DIR, file).split(path.sep).join('/'));
+    expect(withJsonLd).toEqual(['src/components/JsonLd.tsx']);
+
+    const jsonLd = fs.readFileSync(path.join(SRC_DIR, 'components', 'JsonLd.tsx'), 'utf8');
+    expect(jsonLd).toContain('{serializeJsonLd(data)}');
+    expect(jsonLd).toContain('nonce={isValidNonce(nonce) ? nonce : undefined}');
+    expect(jsonLd).not.toContain('dangerouslySetInnerHTML=');
+  });
+
   it('forbids executable eval(), new Function(), document.write(), and raw .innerHTML assignments', () => {
     const violations: string[] = [];
 

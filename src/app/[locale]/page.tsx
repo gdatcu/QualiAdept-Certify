@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { unstable_cache } from 'next/cache';
+import { headers } from 'next/headers';
 import { Link } from '@/i18n/routing';
 import { getTranslations } from 'next-intl/server';
 import { prisma } from '@/lib/prisma';
@@ -9,10 +10,13 @@ import ShareProfileButton from '@/components/ShareProfileButton';
 import EditProfileModal from '@/components/EditProfileModal';
 import ModuleCardItem from '@/components/ModuleCardItem';
 import PublicLanding from '@/components/PublicLanding';
+import JsonLd from '@/components/JsonLd';
 import CertificateLinks from '@/components/CertificateLinks';
 import { getCompletion } from '@/lib/certificate';
 import { getLocalizedAssignment } from '@/lib/curriculum-i18n';
 import { pageAlternates } from '@/lib/seo';
+import { CSP_NONCE_HEADER } from '@/lib/csp';
+import { homeStructuredData } from '@/lib/structured-data';
 
 export const revalidate = 0;
 
@@ -72,6 +76,8 @@ export default async function StudentDashboard({ params, searchParams }: PagePro
   ]);
 
   const isUnauthenticatedError = error === 'Unauthenticated';
+  // The JSON-LD block goes with the public landing and carries this request's CSP nonce.
+  const cspNonce = session ? null : (await headers()).get(CSP_NONCE_HEADER);
   const userId = session?.user?.id;
   const dateLocale = locale === 'ro' ? 'ro-RO' : 'en-GB';
 
@@ -232,6 +238,7 @@ export default async function StudentDashboard({ params, searchParams }: PagePro
         )}
 
         {/* Visitors who are not signed in first see what Certify is (the curriculum follows below) */}
+        {!session && <JsonLd data={homeStructuredData(locale)} nonce={cspNonce} />}
         {!session && <PublicLanding locale={locale} />}
 
         {/* Dashboard Hero Banner & Learning Progress */}
