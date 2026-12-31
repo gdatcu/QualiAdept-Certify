@@ -1780,7 +1780,7 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
         title: '6. Răspuns real modificat și verificat: route.fetch(), o modificare, route.fulfill({ response, json }) și textul nou în pagină',
         title_en: '6. Real response modified and checked: route.fetch(), a change, route.fulfill({ response, json }) and the new text on the page',
         detail: 'Modifică răspunsul real și verifică modificarea, în același test: const response = await route.fetch(); const taskuri = await response.json(); taskuri[0].title = \'Titlu modificat de test\'; await route.fulfill({ response, json: taskuri }); apoi await expect(page.getByText(\'Titlu modificat de test\')).toBeVisible();',
-        detail_en: 'Modify the real response and check the change, in the same test: const response = await route.fetch(); const taskuri = await response.json(); taskuri[0].title = \'Titlu modificat de test\'; await route.fulfill({ response, json: taskuri }); then await expect(page.getByText(\'Titlu modificat de test\')).toBeVisible();',
+        detail_en: 'Modify the real response and check the change, in the same test: const response = await route.fetch(); const tasks = await response.json(); tasks[0].title = \'Title changed by the test\'; await route.fulfill({ response, json: tasks }); then await expect(page.getByText(\'Title changed by the test\')).toBeVisible();',
       },
       {
         file: 'task-tracker-mocking.spec.ts',
@@ -1794,7 +1794,7 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
         title: '8. Ștergere eșuată: DELETE simulat cu eroare și, în același test, alerta prinsă (dialog), mesajul verificat și alerta închisă',
         title_en: '8. Failed delete: DELETE mocked with an error and, in the same test, the alert caught (dialog), its message checked and the alert closed',
         detail: 'Fă ștergerea să eșueze și prinde alerta: await page.route(\'**/todos/*\', (route) => route.fulfill({ status: 500 })); const alerta = page.waitForEvent(\'dialog\'); click pe „Șterge”, apoi const dialog = await alerta; expect(dialog.message()).toBe(\'Eroare de rețea la ștergere!\'); await dialog.accept();',
-        detail_en: 'Make the delete fail and catch the alert: await page.route(\'**/todos/*\', (route) => route.fulfill({ status: 500 })); const alerta = page.waitForEvent(\'dialog\'); click “Șterge”, then const dialog = await alerta; expect(dialog.message()).toBe(\'Eroare de rețea la ștergere!\'); await dialog.accept();',
+        detail_en: 'Make the delete fail and catch the alert: await page.route(\'**/todos/*\', (route) => route.fulfill({ status: 500 })); const dialogPromise = page.waitForEvent(\'dialog\'); click “Șterge”, then const dialog = await dialogPromise; expect(dialog.message()).toBe(\'Eroare de rețea la ștergere!\'); await dialog.accept();',
       },
       {
         file: 'task-tracker-mocking.spec.ts',
@@ -2276,7 +2276,7 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
         title: '11. Scenariul 2: adăugarea unui task în pași numiți – cel puțin 2 await test.step(...), tracker.addTask(...) și task-ul nou în listă',
         title_en: '11. Scenario 2: adding a task in named steps – at least 2 await test.step(...), tracker.addTask(...) and the new task in the list',
         detail: 'În același test: await test.step(\'Adaug task-ul\', async () => { await tracker.addTask(nume, \'high\'); }); apoi await test.step(\'Verific lista\', async () => { await expect(tracker.taskRow(nume)).toBeVisible(); });',
-        detail_en: 'In the same test: await test.step(\'Adaug task-ul\', async () => { await tracker.addTask(name, \'high\'); }); then await test.step(\'Verific lista\', async () => { await expect(tracker.taskRow(name)).toBeVisible(); });',
+        detail_en: 'In the same test: await test.step(\'Add the task\', async () => { await tracker.addTask(name, \'high\'); }); then await test.step(\'Check the list\', async () => { await expect(tracker.taskRow(name)).toBeVisible(); });',
       },
       {
         file: 'task-tracker-final.spec.ts',
@@ -2290,7 +2290,7 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
         title: '13. Scenariul 4: ștergere eșuată – DELETE simulat cu eroare, alerta prinsă și verificată, iar rândul rămâne',
         title_en: '13. Scenario 4: a failed delete – DELETE mocked with an error, the alert caught and checked, and the row stays',
         detail: 'Într-un test: await page.route(\'**/todos/*\', (route) => route.fulfill({ status: 500 })); const alerta = page.waitForEvent(\'dialog\'); await tracker.deleteTask(nume); const dialog = await alerta; expect(dialog.message()).toBe(\'Eroare de rețea la ștergere!\'); await dialog.accept(); await expect(tracker.taskRow(nume)).toBeVisible();',
-        detail_en: 'In one test: await page.route(\'**/todos/*\', (route) => route.fulfill({ status: 500 })); const alerta = page.waitForEvent(\'dialog\'); await tracker.deleteTask(name); const dialog = await alerta; expect(dialog.message()).toBe(\'Eroare de rețea la ștergere!\'); await dialog.accept(); await expect(tracker.taskRow(name)).toBeVisible();',
+        detail_en: 'In one test: await page.route(\'**/todos/*\', (route) => route.fulfill({ status: 500 })); const dialogPromise = page.waitForEvent(\'dialog\'); await tracker.deleteTask(name); const dialog = await dialogPromise; expect(dialog.message()).toBe(\'Eroare de rețea la ștergere!\'); await dialog.accept(); await expect(tracker.taskRow(name)).toBeVisible();',
       },
       {
         file: 'task-tracker-final.spec.ts',
