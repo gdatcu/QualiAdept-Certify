@@ -7,11 +7,15 @@ import { useLocale } from 'next-intl';
 // Inline text per language, like PublicLanding.
 const ERROR_PAGE_TEXT = {
   en: {
+    title: '500 - Server Error',
+    digest: 'Error Digest',
     body: 'Something went wrong while loading this page. Sorry for the inconvenience!',
     retry: 'Try again',
     back: 'Back to Dashboard',
   },
   ro: {
+    title: '500 - Eroare de server',
+    digest: 'Cod eroare',
     body: 'Ceva nu a funcționat corect la încărcarea acestei pagini. Ne cerem scuze pentru inconvenient!',
     retry: 'Încearcă din nou',
     back: 'Întoarce-te la Dashboard',
@@ -51,14 +55,14 @@ export default function GlobalErrorPage({ error, reset }: ErrorPageProps) {
         {/* Title & Description */}
         <div className="space-y-2">
           <h1 className="text-3xl sm:text-4xl font-extrabold text-zinc-50 tracking-tight">
-            500 - Server Error
+            {text.title}
           </h1>
           <p className="text-sm text-zinc-400 font-mono leading-relaxed">
             {text.body}
           </p>
           {error.digest && (
             <p className="text-[11px] font-mono text-zinc-400 bg-zinc-900 px-3 py-1 rounded border border-zinc-800 mt-2 inline-block">
-              Error Digest: {error.digest}
+              {text.digest}: {error.digest}
             </p>
           )}
         </div>

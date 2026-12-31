@@ -22,10 +22,12 @@ interface PageProps {
 export async function generateMetadata(
   { params }: PageProps
 ): Promise<Metadata> {
-  const { userId } = await params;
+  const { userId, locale } = await params;
+  const isRo = locale === 'ro';
+  const pageName = isRo ? 'Portofoliul cursantului' : 'Learner portfolio';
   if (!userId) {
     return {
-      title: { absolute: 'QualiAdept Certify | Learner portfolio' },
+      title: { absolute: `QualiAdept Certify | ${pageName}` },
     };
   }
 
@@ -35,8 +37,10 @@ export async function generateMetadata(
   });
 
   const userName = user?.name || user?.email?.split('@')[0] || 'QA Student';
-  const fullTitle = `QualiAdept Certify | Learner portfolio | ${userName}`;
-  const description = `QA Automation code and Playwright E2E work by ${userName}, graded automatically by QualiAdept Certify.`;
+  const fullTitle = `QualiAdept Certify | ${pageName} | ${userName}`;
+  const description = isRo
+    ? `Cod QA Automation și teste E2E Playwright scrise de ${userName}, evaluate automat de QualiAdept Certify.`
+    : `QA Automation code and Playwright E2E work by ${userName}, graded automatically by QualiAdept Certify.`;
 
   return {
     title: { absolute: fullTitle },
@@ -97,7 +101,7 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
           <div className="max-w-5xl mx-auto flex items-center justify-between">
             <div className="flex items-center gap-3">
               <Link href="/" className="flex items-center gap-2 text-xs font-mono text-zinc-400 hover:text-emerald-400 transition-colors mr-2">
-                <span>← QualiAdept Home</span>
+                <span>{locale === 'ro' ? '← Acasă QualiAdept' : '← QualiAdept Home'}</span>
               </Link>
               <div className="h-6 w-px bg-zinc-800 hidden sm:block"></div>
               <Link href="/" className="flex items-center gap-2 group hover:opacity-90 transition-opacity">
@@ -376,10 +380,14 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
                 🌱
               </div>
               <h3 className="text-base font-bold text-zinc-100">
-                {user.name || 'Student'} is just starting their QA Automation journey!
+                {locale === 'ro'
+                  ? `${user.name || 'Student'} abia își începe drumul în QA Automation!`
+                  : `${user.name || 'Student'} is just starting their QA Automation journey!`}
               </h3>
               <p className="text-xs text-zinc-400 mt-2 max-w-md mx-auto leading-relaxed">
-                Check back soon for their validated projects and automated assertion test results.
+                {locale === 'ro'
+                  ? 'Revino în curând pentru proiectele validate și rezultatele testelor automate.'
+                  : 'Check back soon for their validated projects and automated assertion test results.'}
               </p>
             </div>
           ) : (

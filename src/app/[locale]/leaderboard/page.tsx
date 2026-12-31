@@ -6,10 +6,16 @@ import { Link } from '@/i18n/routing';
 import { prisma } from '@/lib/prisma';
 import { getAuthSession } from '@/lib/auth';
 
-export const metadata: Metadata = {
-  title: 'Leaderboard',
-  description: 'Top student rankings and verified technical progress wall on QualiAdept.',
-};
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const isRo = locale === 'ro';
+  return {
+    title: isRo ? 'Clasament' : 'Leaderboard',
+    description: isRo
+      ? 'Clasamentul cursanților și progresul tehnic verificat pe QualiAdept.'
+      : 'Top student rankings and verified technical progress wall on QualiAdept.',
+  };
+}
 
 export const revalidate = 0;
 
@@ -55,7 +61,15 @@ const getCachedActiveAssignmentsCount = unstable_cache(
   { revalidate: 60, tags: ['assignments'] }
 );
 
-export default async function LeaderboardPage() {
+// Podium badges per language (inline, like PublicLanding).
+const PODIUM_BADGES = {
+  en: { first: '👑 CHAMPION QA ENGINEER', second: '#2 SILENT CODE RUNNER', third: '#3 AUTOMATION CHAMP' },
+  ro: { first: '👑 INGINER QA CAMPION', second: '#2 EXECUTANT TĂCUT DE COD', third: '#3 CAMPION LA AUTOMATIZARE' },
+} as const;
+
+export default async function LeaderboardPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const badges = PODIUM_BADGES[locale === 'ro' ? 'ro' : 'en'];
   const t = await getTranslations('Leaderboard');
   const session = await getAuthSession();
 
@@ -204,7 +218,7 @@ export default async function LeaderboardPage() {
                     leaderboardEntries[1].name.charAt(0).toUpperCase()
                   )}
                 </div>
-                <span className="text-xs font-mono font-bold text-slate-400">#2 SILENT CODE RUNNER</span>
+                <span className="text-xs font-mono font-bold text-slate-400">{badges.second}</span>
                 <h3 className="text-base font-bold text-zinc-100 mt-1 truncate max-w-full">
                   {leaderboardEntries[1].name}
                 </h3>
@@ -232,7 +246,7 @@ export default async function LeaderboardPage() {
                     leaderboardEntries[0].name.charAt(0).toUpperCase()
                   )}
                 </div>
-                <span className="text-xs font-mono font-extrabold text-amber-400 tracking-wider">👑 CHAMPION QA ENGINEER</span>
+                <span className="text-xs font-mono font-extrabold text-amber-400 tracking-wider">{badges.first}</span>
                 <h3 className="text-lg font-extrabold text-zinc-50 mt-1 truncate max-w-full">
                   {leaderboardEntries[0].name}
                 </h3>
@@ -260,7 +274,7 @@ export default async function LeaderboardPage() {
                     leaderboardEntries[2].name.charAt(0).toUpperCase()
                   )}
                 </div>
-                <span className="text-xs font-mono font-bold text-amber-600">#3 AUTOMATION CHAMP</span>
+                <span className="text-xs font-mono font-bold text-amber-600">{badges.third}</span>
                 <h3 className="text-base font-bold text-zinc-100 mt-1 truncate max-w-full">
                   {leaderboardEntries[2].name}
                 </h3>

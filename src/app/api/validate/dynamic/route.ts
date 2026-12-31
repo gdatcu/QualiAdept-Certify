@@ -22,6 +22,9 @@ import { buildInertCodeChecks } from '@/lib/test-integrity';
 export type { FeedbackItem, ValidationResponse };
 
 export async function POST(req: NextRequest) {
+  // The messages below switch to Romanian only when the request says locale 'ro' (the workspace always
+  // sends it); without a locale they stay English, exactly as before.
+  let explicitRo = false;
   try {
     let body;
     try {
@@ -37,6 +40,7 @@ export async function POST(req: NextRequest) {
       'ro'
     ).toLowerCase();
     const isEn = locale === 'en';
+    explicitRo = typeof body.locale === 'string' && body.locale.toLowerCase() === 'ro';
 
     // 1. ReDoS & Payload Protection
     // Multi-file modules (M14: page class + fixtures + JSON data + spec) need more room than one spec
@@ -84,7 +88,11 @@ export async function POST(req: NextRequest) {
 
     if (!assignmentId || typeof assignmentId !== 'string') {
       return NextResponse.json(
-        { error: 'Missing or invalid required field: assignmentId' },
+        {
+          error: explicitRo
+            ? 'Câmp obligatoriu lipsă sau invalid: assignmentId'
+            : 'Missing or invalid required field: assignmentId',
+        },
         { status: 400 }
       );
     }
@@ -95,7 +103,10 @@ export async function POST(req: NextRequest) {
     });
 
     if (!assignment) {
-      return NextResponse.json({ error: 'Assignment not found' }, { status: 404 });
+      return NextResponse.json(
+        { error: explicitRo ? 'Tema nu a fost găsită.' : 'Assignment not found' },
+        { status: 404 }
+      );
     }
 
     // 2. API Bypass Protection (Progressive Unlocking Enforcement for students)
@@ -118,8 +129,9 @@ export async function POST(req: NextRequest) {
       if (assignment.module > highestPassedModule + 1) {
         return NextResponse.json(
           {
-            error:
-              'Forbidden: You must complete prior modules before attempting this assignment.',
+            error: explicitRo
+              ? 'Acces interzis: finalizează mai întâi modulele anterioare, apoi încearcă această temă.'
+              : 'Forbidden: You must complete prior modules before attempting this assignment.',
           },
           { status: 403 }
         );
@@ -136,7 +148,11 @@ export async function POST(req: NextRequest) {
       const timeDiffMs = Date.now() - new Date(recentSubmission.submittedAt).getTime();
       if (timeDiffMs < 3000) {
         return NextResponse.json(
-          { error: 'Please wait a few seconds before submitting again.' },
+          {
+            error: explicitRo
+              ? 'Te rugăm să aștepți câteva secunde înainte de a trimite din nou.'
+              : 'Please wait a few seconds before submitting again.',
+          },
           { status: 429 }
         );
       }
@@ -155,8 +171,9 @@ export async function POST(req: NextRequest) {
     if (recentSubmissionsCount >= 10) {
       return NextResponse.json(
         {
-          error:
-            'Rate limit exceeded. Maximum 10 evaluations per minute to prevent server overload.',
+          error: explicitRo
+            ? 'Limită depășită: maximum 10 evaluări pe minut, ca să nu suprasolicităm serverul.'
+            : 'Rate limit exceeded. Maximum 10 evaluations per minute to prevent server overload.',
         },
         { status: 429 }
       );
@@ -457,7 +474,7 @@ export async function POST(req: NextRequest) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     console.error('Error in dynamic validation API route:', errorMessage);
     return NextResponse.json(
-      { error: 'Internal Server Error', details: errorMessage },
+      { error: explicitRo ? 'Eroare internă de server' : 'Internal Server Error', details: errorMessage },
       { status: 500 }
     );
   }

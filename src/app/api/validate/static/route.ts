@@ -17,6 +17,9 @@ export { parseSubmissionFiles, stripCodeComments };
 export type { FeedbackItem, MultiFilePayload, ValidationResponse };
 
 export async function POST(req: NextRequest) {
+  // The messages below switch to Romanian only when the request says locale 'ro' (the workspace always
+  // sends it); without a locale they stay English, exactly as before.
+  let explicitRo = false;
   try {
     let body;
     try {
@@ -32,6 +35,7 @@ export async function POST(req: NextRequest) {
     const { rawPayload, files, htmlCode } = parsedFiles;
     const locale = (body.locale || req.headers.get('accept-language')?.split(',')[0]?.split('-')[0] || 'ro').toLowerCase();
     const isEn = locale === 'en';
+    explicitRo = typeof body.locale === 'string' && body.locale.toLowerCase() === 'ro';
 
     if (!rawPayload && !htmlCode && Object.keys(files).length === 0) {
       return NextResponse.json(
@@ -80,7 +84,11 @@ export async function POST(req: NextRequest) {
 
     if (!dbUser || (!dbUser.isEnrolled && dbUser.role !== 'TRAINER')) {
       return NextResponse.json(
-        { error: 'Forbidden: Enrollment required to submit assignments.' },
+        {
+          error: explicitRo
+            ? 'Acces interzis: trebuie să fii înscris la curs ca să trimiți teme.'
+            : 'Forbidden: Enrollment required to submit assignments.',
+        },
         { status: 403 }
       );
     }
@@ -116,7 +124,11 @@ export async function POST(req: NextRequest) {
       const timeDiffMs = Date.now() - new Date(recentSubmission.submittedAt).getTime();
       if (timeDiffMs < 3000) {
         return NextResponse.json(
-          { error: 'Please wait a few seconds before submitting again.' },
+          {
+            error: explicitRo
+              ? 'Te rugăm să aștepți câteva secunde înainte de a trimite din nou.'
+              : 'Please wait a few seconds before submitting again.',
+          },
           { status: 429 }
         );
       }
@@ -134,7 +146,11 @@ export async function POST(req: NextRequest) {
 
     if (recentSubmissionsCount >= 10) {
       return NextResponse.json(
-        { error: 'Rate limit exceeded. Maximum 10 evaluations per minute to prevent server overload.' },
+        {
+          error: explicitRo
+            ? 'Limită depășită: maximum 10 evaluări pe minut, ca să nu suprasolicităm serverul.'
+            : 'Rate limit exceeded. Maximum 10 evaluations per minute to prevent server overload.',
+        },
         { status: 429 }
       );
     }
@@ -150,7 +166,11 @@ export async function POST(req: NextRequest) {
 
     if (!targetAssignment) {
       return NextResponse.json(
-        { error: 'Assignment not found. Please refresh the page from your Dashboard.' },
+        {
+          error: explicitRo
+            ? 'Tema nu a fost găsită. Reîncarcă pagina din Dashboard.'
+            : 'Assignment not found. Please refresh the page from your Dashboard.',
+        },
         { status: 404 }
       );
     }
@@ -238,7 +258,7 @@ export async function POST(req: NextRequest) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     console.error('Error in static validation API route:', errorMessage);
     return NextResponse.json(
-      { error: 'Internal Server Error', details: errorMessage },
+      { error: explicitRo ? 'Eroare internă de server' : 'Internal Server Error', details: errorMessage },
       { status: 500 }
     );
   }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 
 interface UserProfileData {
@@ -19,6 +19,7 @@ interface EditProfileModalProps {
 export default function EditProfileModal({ initialData }: EditProfileModalProps) {
   const t = useTranslations('ProgressCard');
   const tProfile = useTranslations('ProfileModal');
+  const locale = useLocale();
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -65,6 +66,7 @@ export default function EditProfileModal({ initialData }: EditProfileModalProps)
           githubUrl,
           publicEmail,
           isProfilePublic,
+          locale,
         }),
       });
 
