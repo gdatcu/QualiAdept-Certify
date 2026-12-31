@@ -185,6 +185,14 @@ describe('Romanian pages show Romanian text', () => {
     ],
   };
 
+  it('grading routes: Romanian only when the request says locale ro, English (unchanged) without one', () => {
+    for (const file of ['src/app/api/validate/dynamic/route.ts', 'src/app/api/validate/static/route.ts']) {
+      const src = read(file);
+      expect(src, file).toContain("explicitRo = typeof body.locale === 'string' && body.locale.toLowerCase() === 'ro';");
+      expect(src, file).toMatch(/error: explicitRo\s*\?\s*'Te rugăm să aștepți câteva secunde/);
+    }
+  });
+
   for (const [file, pairs] of Object.entries(PAIRS)) {
     it(`${file}: English text only next to its Romanian twin`, () => {
       const src = read(file);

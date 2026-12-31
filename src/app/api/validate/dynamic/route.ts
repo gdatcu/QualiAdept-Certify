@@ -22,8 +22,9 @@ import { buildInertCodeChecks } from '@/lib/test-integrity';
 export type { FeedbackItem, ValidationResponse };
 
 export async function POST(req: NextRequest) {
-  // Language of the error messages; set once the body is read (default Romanian, like the other messages).
-  let respondInEnglish = false;
+  // The messages below switch to Romanian only when the request says locale 'ro' (the workspace always
+  // sends it); without a locale they stay English, exactly as before.
+  let explicitRo = false;
   try {
     let body;
     try {
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest) {
       'ro'
     ).toLowerCase();
     const isEn = locale === 'en';
-    respondInEnglish = isEn;
+    explicitRo = typeof body.locale === 'string' && body.locale.toLowerCase() === 'ro';
 
     // 1. ReDoS & Payload Protection
     // Multi-file modules (M14: page class + fixtures + JSON data + spec) need more room than one spec
@@ -88,9 +89,9 @@ export async function POST(req: NextRequest) {
     if (!assignmentId || typeof assignmentId !== 'string') {
       return NextResponse.json(
         {
-          error: isEn
-            ? 'Missing or invalid required field: assignmentId'
-            : 'Câmp obligatoriu lipsă sau invalid: assignmentId',
+          error: explicitRo
+            ? 'Câmp obligatoriu lipsă sau invalid: assignmentId'
+            : 'Missing or invalid required field: assignmentId',
         },
         { status: 400 }
       );
@@ -103,7 +104,7 @@ export async function POST(req: NextRequest) {
 
     if (!assignment) {
       return NextResponse.json(
-        { error: isEn ? 'Assignment not found' : 'Tema nu a fost găsită.' },
+        { error: explicitRo ? 'Tema nu a fost găsită.' : 'Assignment not found' },
         { status: 404 }
       );
     }
@@ -128,9 +129,9 @@ export async function POST(req: NextRequest) {
       if (assignment.module > highestPassedModule + 1) {
         return NextResponse.json(
           {
-            error: isEn
-              ? 'Forbidden: You must complete prior modules before attempting this assignment.'
-              : 'Acces interzis: finalizează mai întâi modulele anterioare, apoi încearcă această temă.',
+            error: explicitRo
+              ? 'Acces interzis: finalizează mai întâi modulele anterioare, apoi încearcă această temă.'
+              : 'Forbidden: You must complete prior modules before attempting this assignment.',
           },
           { status: 403 }
         );
@@ -148,9 +149,9 @@ export async function POST(req: NextRequest) {
       if (timeDiffMs < 3000) {
         return NextResponse.json(
           {
-            error: isEn
-              ? 'Please wait a few seconds before submitting again.'
-              : 'Te rugăm să aștepți câteva secunde înainte de a trimite din nou.',
+            error: explicitRo
+              ? 'Te rugăm să aștepți câteva secunde înainte de a trimite din nou.'
+              : 'Please wait a few seconds before submitting again.',
           },
           { status: 429 }
         );
@@ -170,9 +171,9 @@ export async function POST(req: NextRequest) {
     if (recentSubmissionsCount >= 10) {
       return NextResponse.json(
         {
-          error: isEn
-            ? 'Rate limit exceeded. Maximum 10 evaluations per minute to prevent server overload.'
-            : 'Limită depășită: maximum 10 evaluări pe minut, ca să nu suprasolicităm serverul.',
+          error: explicitRo
+            ? 'Limită depășită: maximum 10 evaluări pe minut, ca să nu suprasolicităm serverul.'
+            : 'Rate limit exceeded. Maximum 10 evaluations per minute to prevent server overload.',
         },
         { status: 429 }
       );
@@ -473,7 +474,7 @@ export async function POST(req: NextRequest) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     console.error('Error in dynamic validation API route:', errorMessage);
     return NextResponse.json(
-      { error: respondInEnglish ? 'Internal Server Error' : 'Eroare internă de server', details: errorMessage },
+      { error: explicitRo ? 'Eroare internă de server' : 'Internal Server Error', details: errorMessage },
       { status: 500 }
     );
   }
