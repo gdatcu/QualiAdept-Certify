@@ -5780,7 +5780,7 @@ export default function AssignmentWorkspace({
         }
       }
     }
-  }, [assignment.id, assignment.module, isMostRecentPassed, availableFiles]);
+  }, [assignment.id, assignment.module, isMostRecentPassed, availableFiles, locale]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   // 2. Debounced Autosave editor code state changes to localStorage (500ms debounce)
