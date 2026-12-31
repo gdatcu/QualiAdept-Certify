@@ -55,7 +55,10 @@ async function loadCompletion(userId: string) {
 export async function generateMetadata({ params }: Pick<PageProps, 'params'>): Promise<Metadata> {
   const { locale } = params ? await params.catch(() => ({ locale: 'en' })) : { locale: 'en' };
   return {
-    title: 'QualiAdept Certify | QA Automation Learning Platform',
+    title:
+      locale === 'ro'
+        ? 'QualiAdept Certify | Platformă de învățare QA Automation'
+        : 'QualiAdept Certify | QA Automation Learning Platform',
     alternates: pageAlternates(locale, '/'),
   };
 }
@@ -422,7 +425,7 @@ export default async function StudentDashboard({ params, searchParams }: PagePro
                           {tDash('trainerPreview')}{assignment.lockReason === 'FUTURE_UNLOCK' && assignment.unlockDate
                             ? ` • ${new Date(assignment.unlockDate).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' })}`
                             : assignment.lockReason === 'NOT_PUBLISHED'
-                              ? ' • Draft'
+                              ? locale === 'ro' ? ' • Ciornă' : ' • Draft'
                               : ''}
                         </span>
                       )}

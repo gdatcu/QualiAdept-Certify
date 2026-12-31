@@ -48,7 +48,7 @@ export default async function EnrollPage({ params }: { params: Promise<{ locale:
               Q
             </div>
             <span className="font-semibold text-zinc-100 tracking-wide text-sm group-hover:text-white transition-colors">
-              QualiAdept Enrollment Portal
+              {isRo ? 'Portal de înscriere QualiAdept' : 'QualiAdept Enrollment Portal'}
             </span>
           </Link>
         </div>

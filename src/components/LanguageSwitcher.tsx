@@ -18,7 +18,7 @@ export default function LanguageSwitcher() {
   };
 
   return (
-    <div role="group" aria-label="Language" className="inline-flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-lg p-0.5 font-mono text-xs">
+    <div role="group" aria-label={locale === 'ro' ? 'Limbă' : 'Language'} className="inline-flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-lg p-0.5 font-mono text-xs">
       <button
         type="button"
         disabled={isPending}

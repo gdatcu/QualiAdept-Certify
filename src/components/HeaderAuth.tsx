@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { useSession, signIn, signOut } from 'next-auth/react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import LanguageSwitcher from './LanguageSwitcher';
 
 export default function HeaderAuth() {
   const t = useTranslations('Navigation');
+  const isRo = useLocale() === 'ro';
   const { data: session, status: authStatus } = useSession();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isTrainer = session?.user?.role === 'TRAINER';
@@ -106,7 +107,7 @@ export default function HeaderAuth() {
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="min-h-[44px] min-w-[44px] p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center"
-                aria-label="Toggle menu"
+                aria-label={isRo ? 'Deschide sau închide meniul' : 'Toggle menu'}
               >
                 <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
                   {mobileMenuOpen ? (

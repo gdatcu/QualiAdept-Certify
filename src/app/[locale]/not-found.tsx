@@ -4,10 +4,12 @@ import { useLocale } from 'next-intl';
 // Inline text per language, like PublicLanding. Shown when a page under /en or /ro calls notFound().
 const NOT_FOUND_TEXT = {
   en: {
+    title: '404 - Not Found',
     body: "Oops! The page you are looking for doesn't exist, has been moved, or you don't have permission to open it.",
     back: 'Back to Dashboard',
   },
   ro: {
+    title: '404 - Pagină negăsită',
     body: 'Ups! Pagina pe care o cauți nu există, a fost mutată sau nu ai permisiunile necesare pentru a o accesa.',
     back: 'Întoarce-te la Dashboard',
   },
@@ -30,7 +32,7 @@ export default function NotFound() {
         {/* Title & Description */}
         <div className="space-y-2">
           <h1 className="text-3xl sm:text-4xl font-extrabold text-zinc-50 tracking-tight">
-            404 - Not Found
+            {text.title}
           </h1>
           <p className="text-sm text-zinc-400 font-mono leading-relaxed">
             {text.body}

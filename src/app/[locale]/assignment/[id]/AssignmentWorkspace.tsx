@@ -15,6 +15,17 @@ import {
   previewStyleNonces,
 } from '@/lib/csp';
 
+// Shown while the editor bundle loads; follows the page language.
+function EditorLoading() {
+  const isRo = useLocale() === 'ro';
+  return (
+    <div className="h-[500px] w-full flex flex-col items-center justify-center gap-3 bg-zinc-950 text-zinc-400 font-mono text-xs border border-zinc-800 rounded-xl">
+      <div className="w-8 h-8 rounded-full border-2 border-emerald-500/20 border-t-emerald-400 animate-spin"></div>
+      <span>{isRo ? 'Se încarcă editorul VS Code...' : 'Loading VS Code engine...'}</span>
+    </div>
+  );
+}
+
 // Monaco adds its theme <style> elements at run time: give them the page nonce first (src/lib/csp.ts).
 const Editor = dynamic(
   () =>
@@ -24,12 +35,7 @@ const Editor = dynamic(
     }),
   {
     ssr: false,
-    loading: () => (
-      <div className="h-[500px] w-full flex flex-col items-center justify-center gap-3 bg-zinc-950 text-zinc-400 font-mono text-xs border border-zinc-800 rounded-xl">
-        <div className="w-8 h-8 rounded-full border-2 border-emerald-500/20 border-t-emerald-400 animate-spin"></div>
-        <span>Loading VS Code engine...</span>
-      </div>
-    ),
+    loading: () => <EditorLoading />,
   }
 );
 
@@ -5832,7 +5838,11 @@ export default function AssignmentWorkspace({
 
   const handleValidation = async () => {
     if (!session?.user) {
-      setSubmitError('Authentication Required: Please sign in with GitHub before submitting code.');
+      setSubmitError(
+        locale === 'ro'
+          ? 'Autentificare necesară: conectează-te cu GitHub înainte de a trimite codul.'
+          : 'Authentication Required: Please sign in with GitHub before submitting code.'
+      );
       return;
     }
 
@@ -5880,7 +5890,12 @@ export default function AssignmentWorkspace({
 
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.error || `Validation server returned error code ${res.status}`);
+        throw new Error(
+          errJson.error ||
+            (locale === 'ro'
+              ? `Serverul de validare a răspuns cu codul de eroare ${res.status}`
+              : `Validation server returned error code ${res.status}`)
+        );
       }
 
       const result: ValidationResponse = await res.json();
@@ -5915,7 +5930,11 @@ export default function AssignmentWorkspace({
         removeDraftLocally();
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Network error occurred while submitting code.';
+      const msg = err instanceof Error
+          ? err.message
+          : locale === 'ro'
+            ? 'Eroare de rețea la trimiterea codului.'
+            : 'Network error occurred while submitting code.';
       setSubmitError(msg);
     } finally {
       setIsValidating(false);
@@ -5925,7 +5944,11 @@ export default function AssignmentWorkspace({
 
   const handleValidateFile = async (targetFile: string) => {
     if (!session?.user) {
-      setSubmitError('Authentication Required: Please sign in with GitHub before checking code.');
+      setSubmitError(
+        locale === 'ro'
+          ? 'Autentificare necesară: conectează-te cu GitHub înainte de a verifica codul.'
+          : 'Authentication Required: Please sign in with GitHub before checking code.'
+      );
       return;
     }
 
@@ -5974,14 +5997,23 @@ export default function AssignmentWorkspace({
 
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.error || `Validation server returned error code ${res.status}`);
+        throw new Error(
+          errJson.error ||
+            (locale === 'ro'
+              ? `Serverul de validare a răspuns cu codul de eroare ${res.status}`
+              : `Validation server returned error code ${res.status}`)
+        );
       }
 
       const result: ValidationResponse = await res.json();
       setValidationResult(result);
       setActiveRightTab('results');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Network error occurred while checking file.';
+      const msg = err instanceof Error
+          ? err.message
+          : locale === 'ro'
+            ? 'Eroare de rețea la verificarea fișierului.'
+            : 'Network error occurred while checking file.';
       setSubmitError(msg);
     } finally {
       setIsValidatingFile(null);
@@ -6461,7 +6493,7 @@ export default function AssignmentWorkspace({
                   loading={
                     <div className="h-[460px] w-full flex flex-col items-center justify-center gap-3 bg-zinc-950 text-zinc-400 font-mono text-xs border border-zinc-800 rounded-xl">
                       <div className="w-8 h-8 rounded-full border-2 border-emerald-500/20 border-t-emerald-400 animate-spin"></div>
-                      <span>Loading VS Code engine...</span>
+                      <span>{locale === 'ro' ? 'Se încarcă editorul VS Code...' : 'Loading VS Code engine...'}</span>
                     </div>
                   }
                   options={{
@@ -6485,9 +6517,11 @@ export default function AssignmentWorkspace({
                   <div className="bg-zinc-900/90 px-4 py-2 border-b border-zinc-800 flex items-center justify-between text-xs font-mono">
                     <div className="flex items-center gap-2 text-zinc-300">
                       <span className="h-2 w-2 rounded-full bg-emerald-400"></span>
-                      <span className="font-semibold text-zinc-200">Live Application Sandbox Preview</span>
+                      <span className="font-semibold text-zinc-200">
+                        {locale === 'ro' ? 'Previzualizare live a aplicației' : 'Live Application Sandbox Preview'}
+                      </span>
                       <span className="text-[10px] text-zinc-500 bg-zinc-950 px-2 py-0.5 rounded border border-zinc-800">
-                        Sandboxed Iframe (HTML + CSS + JS)
+                        {locale === 'ro' ? 'Iframe izolat (HTML + CSS + JS)' : 'Sandboxed Iframe (HTML + CSS + JS)'}
                       </span>
                     </div>
 
@@ -6495,9 +6529,9 @@ export default function AssignmentWorkspace({
                       type="button"
                       onClick={() => setPreviewKey((k) => k + 1)}
                       className="flex items-center gap-1 text-[11px] text-zinc-400 hover:text-emerald-400 transition-colors cursor-pointer px-2 py-0.5 rounded bg-zinc-950 border border-zinc-800"
-                      title="Reload sandbox preview"
+                      title={locale === 'ro' ? 'Reîncarcă previzualizarea' : 'Reload sandbox preview'}
                     >
-                      <span>🔄 Reload Preview</span>
+                      <span>{locale === 'ro' ? '🔄 Reîncarcă previzualizarea' : '🔄 Reload Preview'}</span>
                     </button>
                   </div>
 
@@ -6505,7 +6539,7 @@ export default function AssignmentWorkspace({
                     <div className="w-full h-[320px] rounded-xl overflow-hidden border border-zinc-800 bg-white shadow-inner">
                       <iframe
                         key={previewKey}
-                        title="QualiAdept App Preview Sandbox"
+                        title={locale === 'ro' ? 'Previzualizare aplicație QualiAdept (sandbox)' : 'QualiAdept App Preview Sandbox'}
                         srcDoc={livePreviewHtml}
                         sandbox="allow-scripts allow-forms"
                         className="w-full h-full border-0 bg-slate-900"
@@ -6654,7 +6688,11 @@ export default function AssignmentWorkspace({
                 <div className="flex-1 space-y-1.5 min-w-0">
                   <div className="font-semibold text-zinc-100 flex flex-wrap items-center justify-between gap-2">
                     <span className="flex items-center gap-2">
-                      <span>{githubSyncResult.success ? 'GitHub Auto-Sync' : 'GitHub Sync Notice'}</span>
+                      <span>
+                        {githubSyncResult.success
+                          ? locale === 'ro' ? 'Sincronizare automată GitHub' : 'GitHub Auto-Sync'
+                          : locale === 'ro' ? 'Notificare sincronizare GitHub' : 'GitHub Sync Notice'}
+                      </span>
                       {githubSyncResult.upToDate && (
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-700/70 font-semibold">
                           {locale === 'ro' ? 'Deja Sincronizat' : 'Up to Date'}
