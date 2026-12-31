@@ -1752,14 +1752,14 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
         title: '2. Pop-up-ul promo închis automat în test.beforeEach (addLocatorHandler), fără goto în beforeEach',
         title_en: '2. The promo pop-up closed automatically in test.beforeEach (addLocatorHandler), no goto in beforeEach',
         detail: 'Pop-up-ul „Ofertă Specială” apare la 2–6 s după încărcare. În test.beforeEach scrie await page.addLocatorHandler(page.getByRole(\'button\', { name: \'Nu, mulțumesc\' }), async (buton) => { await buton.click(); }); – fără page.goto aici: fiecare test își pune întâi rutele, apoi deschide pagina.',
-        detail_en: 'The “Ofertă Specială” pop-up appears 2–6 s after loading. In test.beforeEach write await page.addLocatorHandler(page.getByRole(\'button\', { name: \'Nu, mulțumesc\' }), async (buton) => { await buton.click(); }); – no page.goto here: every test sets up its routes first, then opens the page.',
+        detail_en: 'The “Ofertă Specială” pop-up appears 2–6 s after loading. In test.beforeEach write await page.addLocatorHandler(page.getByRole(\'button\', { name: \'Nu, mulțumesc\' }), async (button) => { await button.click(); }); – no page.goto here: every test sets up its routes first, then opens the page.',
       },
       {
         file: 'task-tracker-mocking.spec.ts',
         title: '3. Date simulate în același test: ruta listei + route.fulfill({ json: [...] }) + numărul de rânduri',
         title_en: '3. Mocked data in the same test: the list route + route.fulfill({ json: [...] }) + the number of rows',
         detail: 'Răspunde tu la cererea listei, înainte de goto: await page.route(\'**/todos?_limit=5\', async (route) => { await route.fulfill({ json: TASKURI_SIMULATE }); }); apoi verifică exact rândurile simulate: await expect(page.getByRole(\'listitem\')).toHaveCount(3);',
-        detail_en: 'Answer the list request yourself, before goto: await page.route(\'**/todos?_limit=5\', async (route) => { await route.fulfill({ json: TASKURI_SIMULATE }); }); then check exactly the mocked rows: await expect(page.getByRole(\'listitem\')).toHaveCount(3);',
+        detail_en: 'Answer the list request yourself, before goto: await page.route(\'**/todos?_limit=5\', async (route) => { await route.fulfill({ json: MOCK_TASKS }); }); then check exactly the mocked rows: await expect(page.getByRole(\'listitem\')).toHaveCount(3);',
       },
       {
         file: 'task-tracker-mocking.spec.ts',
@@ -1787,7 +1787,7 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
         title: '7. POST interceptat și verificat: postDataJSON(), răspuns 201 Created, datele trimise (expect) și rândul nou vizibil',
         title_en: '7. POST intercepted and checked: postDataJSON(), a 201 Created response, the sent data (expect) and the new row visible',
         detail: 'În testul de adăugare interceptează POST-ul: let cerere = {}; await page.route(\'**/todos\', async (route) => { cerere = route.request().postDataJSON(); await route.fulfill({ status: 201, json: { ...cerere, id: 201 } }); }); apoi verifică rândul nou și expect(cerere).toMatchObject({ priority: \'high\' });',
-        detail_en: 'In the add test intercept the POST: let cerere = {}; await page.route(\'**/todos\', async (route) => { cerere = route.request().postDataJSON(); await route.fulfill({ status: 201, json: { ...cerere, id: 201 } }); }); then check the new row and expect(cerere).toMatchObject({ priority: \'high\' });',
+        detail_en: 'In the add test intercept the POST: let postedTask = {}; await page.route(\'**/todos\', async (route) => { postedTask = route.request().postDataJSON(); await route.fulfill({ status: 201, json: { ...postedTask, id: 201 } }); }); then check the new row and expect(postedTask).toMatchObject({ priority: \'high\' });',
       },
       {
         file: 'task-tracker-mocking.spec.ts',
@@ -1801,7 +1801,7 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
         title: '9. După alertă, rândul rămâne în listă (toBeVisible / toHaveCount)',
         title_en: '9. After the alert, the row stays in the list (toBeVisible / toHaveCount)',
         detail: 'După ce închizi alerta, verifică că ștergerea a fost anulată: await expect(rand).toBeVisible(); – rândul e încă în listă, iar butonul „Șterge” e din nou activ.',
-        detail_en: 'After closing the alert, check that the delete was cancelled: await expect(rand).toBeVisible(); – the row is still in the list and the “Șterge” button is active again.',
+        detail_en: 'After closing the alert, check that the delete was cancelled: await expect(row).toBeVisible(); – the row is still in the list and the “Șterge” button is active again.',
       },
       {
         file: 'task-tracker-mocking.spec.ts',
@@ -1883,7 +1883,7 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
         title: '7. Pop-up-ul promo închis automat în test.beforeEach (addLocatorHandler), fără goto în beforeEach',
         title_en: '7. The promo pop-up closed automatically in test.beforeEach (addLocatorHandler), no goto in beforeEach',
         detail: 'În test.beforeEach închide automat pop-up-ul: await page.addLocatorHandler(page.getByRole(\'button\', { name: \'Nu, mulțumesc\' }), async (buton) => { await buton.click(); }); – fără page.goto aici: testul instabil își pune ruta înainte să deschidă pagina.',
-        detail_en: 'In test.beforeEach close the pop-up automatically: await page.addLocatorHandler(page.getByRole(\'button\', { name: \'Nu, mulțumesc\' }), async (buton) => { await buton.click(); }); – no page.goto here: the flaky test sets up its route before opening the page.',
+        detail_en: 'In test.beforeEach close the pop-up automatically: await page.addLocatorHandler(page.getByRole(\'button\', { name: \'Nu, mulțumesc\' }), async (button) => { await button.click(); }); – no page.goto here: the flaky test sets up its route before opening the page.',
       },
       {
         file: 'task-tracker-debug.spec.ts',
@@ -1911,7 +1911,7 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
         title: '11. Retry-uri doar pentru grupul instabil: test.describe.configure({ retries: 2 }) în test.describe',
         title_en: '11. Retries only for the flaky group: test.describe.configure({ retries: 2 }) inside test.describe',
         detail: 'Dă reîncercări doar testelor din grupul instabil: în test.describe(\'Lista – eroare temporară de server ...\', () => { ... }) scrie primul test.describe.configure({ retries: 2 });',
-        detail_en: 'Give retries only to the tests in the flaky group: inside test.describe(\'Lista – eroare temporară de server ...\', () => { ... }) write first test.describe.configure({ retries: 2 });',
+        detail_en: 'Give retries only to the tests in the flaky group: inside test.describe(\'List – temporary server error ...\', () => { ... }) write first test.describe.configure({ retries: 2 });',
       },
       {
         file: 'task-tracker-debug.spec.ts',
@@ -1925,7 +1925,7 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
         title: '13. Test instabil construit: 500 la prima încercare (testInfo.retry), date simulate la reîncercare, lista verificată',
         title_en: '13. Flaky test built on purpose: 500 on the first attempt (testInfo.retry), mocked data on retry, list checked',
         detail: 'În testul instabil, ruta listei răspunde cu 500 doar la prima încercare: await page.route(\'**/todos?_limit=5\', async (route) => { if (testInfo.retry === 0) { await route.fulfill({ status: 500 }); } else { await route.fulfill({ json: TASKURI_SIMULATE }); } }); apoi await page.goto(\'/\'); și await expect(page.getByRole(\'listitem\'), \'...\').toHaveCount(3);',
-        detail_en: 'In the flaky test the list route answers 500 only on the first attempt: await page.route(\'**/todos?_limit=5\', async (route) => { if (testInfo.retry === 0) { await route.fulfill({ status: 500 }); } else { await route.fulfill({ json: TASKURI_SIMULATE }); } }); then await page.goto(\'/\'); and await expect(page.getByRole(\'listitem\'), \'...\').toHaveCount(3);',
+        detail_en: 'In the flaky test the list route answers 500 only on the first attempt: await page.route(\'**/todos?_limit=5\', async (route) => { if (testInfo.retry === 0) { await route.fulfill({ status: 500 }); } else { await route.fulfill({ json: MOCK_TASKS }); } }); then await page.goto(\'/\'); and await expect(page.getByRole(\'listitem\'), \'...\').toHaveCount(3);',
       },
       {
         file: 'task-tracker-debug.spec.ts',
@@ -2173,7 +2173,7 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
         title: '16. Etichete pentru pipeline: cel puțin 2 teste @smoke și cel puțin 1 test @regression',
         title_en: '16. Tags for the pipeline: at least 2 @smoke tests and at least 1 @regression test',
         detail: 'Marchează testele cu tag-uri: test(\'lista inițială are 5 task-uri\', { tag: \'@smoke\' }, async ({ page }) => { ... }); – două teste @smoke și cel puțin unul { tag: \'@regression\' }.',
-        detail_en: 'Tag the tests: test(\'lista inițială are 5 task-uri\', { tag: \'@smoke\' }, async ({ page }) => { ... }); – two @smoke tests and at least one { tag: \'@regression\' }.',
+        detail_en: 'Tag the tests: test(\'the initial list has 5 tasks\', { tag: \'@smoke\' }, async ({ page }) => { ... }); – two @smoke tests and at least one { tag: \'@regression\' }.',
       },
       {
         file: 'task-tracker-ci.spec.ts',
@@ -2262,7 +2262,7 @@ export const CURRICULUM_TASKS: Record<number, CurriculumModuleTask> = {
         title: '9. Etichete pentru pipeline: cel puțin 2 teste @smoke și cel puțin 1 test @regression',
         title_en: '9. Tags for the pipeline: at least 2 @smoke tests and at least 1 @regression test',
         detail: 'Marchează testele cu tag-uri, ca în Sesiunea 19: test(\'lista inițială are 5 task-uri\', { tag: \'@smoke\' }, async ({ tracker }) => { ... }); – două teste @smoke și cel puțin unul { tag: \'@regression\' }.',
-        detail_en: 'Tag the tests, as in Session 19: test(\'lista inițială are 5 task-uri\', { tag: \'@smoke\' }, async ({ tracker }) => { ... }); – two @smoke tests and at least one { tag: \'@regression\' }.',
+        detail_en: 'Tag the tests, as in Session 19: test(\'the initial list has 5 tasks\', { tag: \'@smoke\' }, async ({ tracker }) => { ... }); – two @smoke tests and at least one { tag: \'@regression\' }.',
       },
       {
         file: 'task-tracker-final.spec.ts',
@@ -3818,12 +3818,578 @@ test('QualiAdept Task Tracker E2E Test', async ({ page }) => {
 
 });`;
 
+// English copies of the Session 10–20 starters for learners on /en: the same code line for line, with the
+// comments, TODOs, test titles, sample data and the starter's own names in English (button, row, newRow,
+// checkbox, priority, saveButton, taskName, MOCK_TASKS). The Task Tracker's own Romanian UI labels stay,
+// because the tests must match them. Every Stage 1 rule gives the same result on both copies (checked in
+// the encrypted module tests and in tests/unit/components/english-starters.test.ts).
+const STARTER_PW_SPEC_S10_EN = `// Module 10 – Your first E2E test, written by hand (no Codegen!)
+// Complete the TODOs in order. The requirements are in Chapter 6 of the course material.
+import { test, expect } from '@playwright/test';
+
+// TODO 2: group all tests in a test.describe with a descriptive title.
+
+// TODO 3: add a test.beforeEach that:
+//   - registers the handler for the close-promo-btn button;
+//   - navigates relatively to the main page.
+
+test('test', async ({ page }) => {
+  await page.goto('/');
+  await page.pause(); // TODO 10: the debug pause must be removed before Submit
+
+  // TODO 4: check that submit-task-btn starts disabled.
+  // TODO 5: fill in input-task-name and choose the high priority in select-task-priority.
+  // TODO 4 + 6: check the enabled button, save, then check the list and the cleared field.
+});
+
+// TODO 7: a test for checkbox-task-1 (check and uncheck, verifying the state).
+// TODO 8: a test for deleting task 1 (delete-btn-1) and checking that it is gone.
+// TODO 9: at least 3 tests, each with a descriptive title (not 'test').`;
+
+const STARTER_PW_SPEC_S11_EN = `// Module 11 – The Locator Philosophy (refactoring away from fragile selectors)
+// Complete TODOs 1–10. Delete all TODO comments before Submit!
+import { test, expect } from '@playwright/test';
+
+// TODO 2: group all tests in a test.describe with a descriptive title.
+
+// TODO 3: move the setup into a test.beforeEach that:
+//   - registers page.addLocatorHandler for the promo close button;
+//   - navigates relatively with await page.goto('/');
+//   - waits deterministically for the 5 initial rows with getByRole('listitem').
+
+test('test', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForTimeout(1000); // TODO 10: remove the hard wait
+
+  // TODO 4 + 5: getByPlaceholder, getByLabel / combobox and getByRole('button').
+  await page.locator('//input[@id="task-name"]').fill('Semantic locators audit');
+  await page.locator('#task-priority').selectOption('high');
+  await page.locator('.input-group button').click();
+
+  // TODO 6: the new row with getByRole('listitem').filter({ hasText: ... }),
+  //         without .locator('.task-item') and without .nth().
+  const newRow = page.locator('.task-item').nth(5);
+  await expect(newRow).toBeVisible();
+});
+
+// TODO 7: a completion test with getByRole('checkbox')
+//         (directly with { name } or by chaining on the filtered row).
+// TODO 8: a test that creates a new task (with a dynamic ID, Date.now())
+//         and deletes it by chaining: the filtered row +
+//         .getByRole('button', { name: 'Șterge' }).click().
+// TODO 9: at least 3 isolated tests, with descriptive titles (at least 8 characters).`;
+
+const STARTER_PW_SPEC_S12_EN = `// Module 12 – Web-First Assertions: from “snapshots” to assertions
+// Complete TODOs 2–11. Delete all TODOs before Submit!
+import { test, expect } from '@playwright/test';
+
+test.describe('Task Tracker – Semantic locators and filtering (M11)', () => {
+  test.beforeEach(async ({ page }) => {
+    const promo = page.getByRole('button', { name: 'Nu, mulțumesc' });
+    await page.addLocatorHandler(promo, async (button) => {
+      await button.click();
+    });
+    await page.goto('/');
+    // TODO 2: spinner hidden and 5 rows, with assertions that retry
+    expect(await page.getByRole('listitem').count()).toBe(5);
+  });
+
+  test('creates an urgent task with semantic locators', async ({ page }) => {
+    const input = page.getByPlaceholder('ex: Testare validare login...');
+    const priority = page.getByLabel('Prioritate', { exact: true });
+    const saveButton = page.getByRole('button', {
+      name: 'Salvează',
+      exact: true,
+    });
+
+    // TODO 3: the button state and the error message (exact text)
+    expect(await saveButton.isDisabled()).toBe(true);
+    await input.fill('Semantic locators audit');
+    await priority.selectOption('high');
+    await saveButton.click();
+
+    // TODO 4: the new row, the Ridicată label, the form reset, 6 rows
+    const newRow = page
+      .getByRole('listitem')
+      .filter({ hasText: 'Semantic locators audit' });
+    expect(await newRow.isVisible()).toBe(true);
+    expect(await input.inputValue()).toBe('');
+  });
+
+  test('checks and unchecks a task with its checkbox', async ({ page }) => {
+    const row = page
+      .getByRole('listitem')
+      .filter({ hasText: 'delectus aut autem' });
+    const checkbox = row.getByRole('checkbox');
+
+    // TODO 5: the checkbox and the completed class on the title, both ways
+    await checkbox.check();
+    expect(await checkbox.isChecked()).toBe(true);
+    await checkbox.uncheck();
+    expect(await checkbox.isChecked()).toBe(false);
+  });
+
+  // TODO 6: a test with at least two soft assertions and a custom message
+  // TODO 7: saving offline (context.setOffline) and the native alert
+  // TODO 8: the guide in the iframe (Ghid rapid): Am înțeles and the status message
+  // TODO 9: the Raport link opens a new tab: the address, the title, Total: 5
+  // TODO 10: at least 5 tests with descriptive titles
+  // TODO 11: no check that does not retry (see the policy in 1.3)
+});`;
+
+const STARTER_POM_PAGE_S13_EN = `// Module 13 – Page Object Model: the Task Tracker page class
+// Complete TODOs 1–7. Delete all TODOs before Submit!
+
+// TODO 1: import the Page and Locator types from Playwright and export the class.
+// TODO 5: define the Priority type with the values 'low', 'medium' and 'high'.
+
+class TaskTrackerPage {
+  // TODO 2: the readonly fields with the Locator type (the text field, the priority,
+  //         the Salvează button, the error message, the rows, the spinner, the pop-up).
+
+  // TODO 2: the constructor receives the page and keeps it in this.page.
+  // TODO 3: here you also create the semantic locators from M11 (placeholder, label, role).
+
+  // TODO 4: goto() – handles the pop-up, navigates relatively and waits
+  //         for the spinner to disappear (waitFor with the hidden state).
+
+  // TODO 5: addTask(name, priority) – fills in, chooses the priority, saves.
+
+  // TODO 6: taskRow(name) – the row that contains the text (filter with hasText),
+  //         completeTask(name) and deleteTask(name) built on taskRow.
+
+  // TODO 7: the class only describes the page – the assertions stay in the test file.
+}`;
+
+const STARTER_POM_SPEC_S13_EN = `// Module 13 – Page Object Model: the M12 suite, refactored
+// Complete TODOs 8–13. Delete all TODOs before Submit!
+import { test, expect } from '@playwright/test';
+// TODO 8: import the TaskTrackerPage class from its file.
+
+test.describe('Task Tracker – the suite from M12', () => {
+  test.beforeEach(async ({ page }) => {
+    // TODO 9: create the page class and call goto() from it.
+    const promo = page.getByRole('button', { name: 'Nu, mulțumesc' });
+    await page.addLocatorHandler(promo, async (button) => {
+      await button.click();
+    });
+    await page.goto('/');
+    await expect(page.getByText('Se încarcă datele de la server...')).toBeHidden();
+    await expect(page.getByRole('listitem')).toHaveCount(5);
+  });
+
+  test('creates an urgent task', async ({ page }) => {
+    const taskName = 'Refactor into a Page Object';
+    await page.getByPlaceholder('ex: Testare validare login...').fill(taskName);
+    await page.getByLabel('Prioritate', { exact: true }).selectOption('high');
+    await page.getByRole('button', { name: 'Salvează', exact: true }).click();
+
+    const row = page.getByRole('listitem').filter({ hasText: taskName });
+    await expect(row).toBeVisible();
+    await expect(page.getByRole('listitem')).toHaveCount(6);
+  });
+
+  test('completes an existing task', async ({ page }) => {
+    const row = page.getByRole('listitem').filter({ hasText: 'delectus aut autem' });
+    await row.getByRole('checkbox').check();
+    await expect(row.getByRole('checkbox')).toBeChecked();
+  });
+
+  // TODO 10: the scenarios use the actions of the class (addTask, taskRow, completeTask, deleteTask).
+  // TODO 11: assertions on the locators of the class: the new row, 6 rows, the completed class, the deleted row.
+  // TODO 12: at least 4 tests with descriptive titles.
+  // TODO 13: no locator or action directly on the page in the tests.
+});`;
+
+const STARTER_PAGE_S14_EN = `// Module 14 – your TaskTrackerPage class from Session 13
+// The platform fills it in automatically with the Session 13 class you passed.
+// If the file is empty, paste your class from your local project here (pages/TaskTrackerPage.ts).`;
+
+const STARTER_FIXTURES_S14_EN = `// Module 14 – Custom Fixtures: the test setup, written only once
+// Complete TODOs 2–6. Delete all TODOs before Submit!
+import { test as base } from '@playwright/test';
+
+// TODO 2: import the TaskTrackerPage class from its file.
+
+// TODO 3: describe the type of the fixtures: { tracker: TaskTrackerPage }
+//         and create the extended test: export const test = base.extend<...>({ ... }).
+
+// TODO 4: the tracker fixture receives { page } and use: it creates the class,
+//         opens the page with goto() and hands it to the test with await use(...).
+
+// TODO 5: also export expect, so the tests import everything from './fixtures'.
+
+// TODO 6: the fixture prepares the page – it declares no tests and has no fixed pauses.`;
+
+const STARTER_TASKS_JSON_S14_EN = `[
+  { "name": "Login test with valid data", "priority": "high", "label": "Ridicată" }
+]`;
+
+const STARTER_DATA_SPEC_S14_EN = `// Module 14 – Data-Driven: the same test, run for every row in tasks.json
+// Complete TODOs 8–12. Delete all TODOs before Submit!
+import { test, expect } from '@playwright/test';
+// TODO 8: import test and expect from './fixtures', and the data from './tasks.json'.
+// TODO 9: describe the shape of a row (name, priority: Priority, label) and type the data.
+
+test.describe('Task Tracker – a single task, written by hand', () => {
+  test.beforeEach(async ({ page }) => {
+    const promo = page.getByRole('button', { name: 'Nu, mulțumesc' });
+    await page.addLocatorHandler(promo, async (button) => {
+      await button.click();
+    });
+    await page.goto('/');
+  });
+
+  test('creates an urgent task', async ({ page }) => {
+    await page.getByPlaceholder('ex: Testare validare login...').fill('Login test with valid data');
+    await page.getByLabel('Prioritate', { exact: true }).selectOption('high');
+    await page.getByRole('button', { name: 'Salvează', exact: true }).click();
+    await expect(page.getByRole('listitem')).toHaveCount(6);
+  });
+
+  // TODO 10: one test generated for every task in the data (the title contains the name of the task).
+  // TODO 11: in every test: addTask, the row visible, the priority label, 6 rows.
+  // TODO 12: the tests receive { tracker } from the fixture – no setup or data written by hand.
+});`;
+
+const STARTER_AUTH_SETUP_S15_EN = `// Session 15 – Global Setup: you sign in ONLY ONCE and save the session.
+// The file runs before the tests (the “setup” project in the configuration).
+// Complete TODOs 1–8. Delete all TODOs before Submit!
+
+// TODO 1: import test (with the alias setup) and expect from '@playwright/test'
+
+// TODO 2: the path of the session file – exactly playwright/.auth/user.json
+const authFile = '';
+
+setup('signs in once and saves the session', async ({ page }) => {
+  // TODO 3: open the login page (relative address)
+  // TODO 4: fill in the demo account shown on the page (the Email and Parolă labels)
+  // TODO 5: submit the form (the Autentificare button)
+  // TODO 6: wait until you are on cont.html BEFORE you save the session
+  // TODO 7: save the session in authFile
+});
+
+// TODO 8: no fixed pauses, pause() or “snapshot” checks`;
+
+const STARTER_AUTH_SPEC_S15_EN = `// Session 15 – the tests start already signed in, from the session saved by auth.setup.ts.
+// You do not sign in here any more: auth.setup.ts runs only once, before the tests.
+// Complete TODOs 9–14. Delete all TODOs before Submit!
+
+// TODO 9: import test and expect from '@playwright/test' (not from auth.setup.ts)
+
+test.describe('My account – saved session (M15)', () => {
+  // TODO 10: load the saved session (storageState) for the tests in this group
+
+  test('the account opens directly, without login', async ({ page }) => {
+    // TODO 11: open /cont.html and check the “Contul meu” heading and the email of the demo account
+  });
+
+  test('signing out affects only the current test', async ({ page }) => {
+    // TODO 12: press “Deconectare” and check that you land on the login page
+  });
+});
+
+test.describe('My account – without a session (M15)', () => {
+  // TODO 13: start WITHOUT a session (empty storageState)
+
+  test('the protected page asks you to sign in', async ({ page }) => {
+    // TODO 13: open /cont.html and check the redirect to the login page
+  });
+});
+
+// TODO 14: this file has no login, fixed pauses or “snapshot” checks`;
+
+const STARTER_MOCKING_SPEC_S16_EN = `// Session 16 – API Mocking: you test the UI isolated from the backend.
+// page.route() intercepts the requests to https://jsonplaceholder.typicode.com/todos before they leave
+// the browser: you can answer them yourself, change them or simulate a server error.
+// Complete TODOs 1–12. Delete all TODOs before Submit!
+
+// TODO 1: import test and expect from '@playwright/test'
+
+// The data we send instead of the server (the same shape as jsonplaceholder)
+const MOCK_TASKS = [
+  { userId: 1, id: 1, title: 'Mocked task: login check', completed: false },
+  { userId: 1, id: 2, title: 'Mocked task: bug report', completed: false },
+  { userId: 1, id: 3, title: 'Mocked task: regression test', completed: false },
+];
+
+test.describe('Task Tracker – API Mocking (M16)', () => {
+  // TODO 2: in test.beforeEach close the promo pop-up automatically (addLocatorHandler, the “Nu, mulțumesc” button).
+  //         No goto here: every test sets up its routes first, then opens the page.
+
+  test('the list shows the mocked data, not the data from the server', async ({ page }) => {
+    // TODO 3: intercept the list request (the address ends with todos?_limit=5) and answer with
+    //         MOCK_TASKS (json); open the page and check the number of rows and one mocked title
+  });
+
+  test('the 500 error shows the error message', async ({ page }) => {
+    // TODO 4: answer the list request with status 500
+    // TODO 5: check the “Eroare la aducerea datelor!” message and that the list is empty
+  });
+
+  test('the real response, changed on the fly', async ({ page }) => {
+    // TODO 6: take the real response (route.fetch), change the title of the first task and pass it on
+  });
+
+  test('intercepted POST: the request sent and the mocked response', async ({ page }) => {
+    // TODO 7: read the body of the POST request (postDataJSON) and answer with 201 Created;
+    //         add a task with the high priority and check the new row and the data sent
+  });
+
+  test('failed delete: the alert appears and the row stays', async ({ page }) => {
+    // TODO 8: the mocked list + the failed delete (500 on the requests to todos/<id>); catch the native alert,
+    //         check its message and close it
+    // TODO 9: check that the row is still in the list
+  });
+});
+
+// TODO 10: the routes for the list go BEFORE page.goto
+// TODO 11: await on page.route and on route.fulfill / route.fetch
+// TODO 12: no fixed pauses, pause(), .only or “snapshot” checks`;
+
+const STARTER_PW_CONFIG_S17_EN = `// Session 17 – Reporting & Debugging: the configuration of your project (playwright.config.ts).
+// The platform checks this file only statically; the tests run with the configuration of the platform.
+// Complete TODOs 1–5. Delete all TODOs before Submit!
+
+// TODO 1: import defineConfig and devices from '@playwright/test' and export the configuration with defineConfig({ ... })
+export default {
+  testDir: './tests',
+  // TODO 2: retries only on CI (2), 0 locally – use the CI environment variable
+  retries: 0,
+  // TODO 5: a reporter for the console + the HTML report, which does not open by itself
+  reporter: 'html',
+  use: {
+    baseURL: 'https://tasktracker.qualiadept.eu',
+    testIdAttribute: 'data-testid',
+    // TODO 3: trace recorded only on the first retry
+    // TODO 4: screenshot only on failure, video kept only on failure
+  },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+};`;
+
+const STARTER_DEBUG_SPEC_S17_EN = `// Session 17 – Reporting & Debugging: tests that explain themselves in the report and in Trace Viewer.
+// Complete TODOs 6–14. Delete all TODOs before Submit!
+
+// TODO 6: import test and expect from '@playwright/test'
+
+// The data sent instead of the server on the retry (the same shape as jsonplaceholder)
+const MOCK_TASKS = [
+  { userId: 1, id: 1, title: 'Mocked task: login check', completed: false },
+  { userId: 1, id: 2, title: 'Mocked task: bug report', completed: false },
+  { userId: 1, id: 3, title: 'Mocked task: regression test', completed: false },
+];
+
+// TODO 7: in test.beforeEach close the promo pop-up automatically (addLocatorHandler, the “Nu, mulțumesc” button).
+//         No goto here: the flaky test sets up its route before it opens the page.
+
+test('adding a task, step by step', async ({ page }, testInfo) => {
+  // TODO 8: split the test into 3 steps with await test.step('...', async () => { ... }):
+  //         open the app, add a task with the high priority, check the new task
+  // TODO 9: give the checks a message: expect(row, 'the new task appears in the list').toBeVisible()
+  // TODO 10: attach a screenshot to the report (testInfo.attach, contentType 'image/png')
+});
+
+test.describe('List – temporary server error (flaky on purpose)', () => {
+  // TODO 11: give the tests in this group 2 retries (test.describe.configure)
+
+  // TODO 12: tag the test with '@flaky' and an annotation { type: 'issue', description: '...' }
+  test('the list loads after a temporary error', async ({ page }, testInfo) => {
+    // TODO 13: on the first attempt (testInfo.retry === 0) the list gets 500, on the retry MOCK_TASKS;
+    //          open the page and check the 3 mocked rows
+  });
+});
+
+// TODO 14: no fixed pauses, pause(), .only, test.skip / test.fixme or “snapshot” checks`;
+
+const STARTER_WORKFLOW_S18_EN = `# Session 18 – Git & GitHub Actions: the CI pipeline of your Playwright project.
+# In the repo, the file lives in .github/workflows/playwright.yml – GitHub finds it there by itself.
+# YAML: indent ONLY with spaces (2 per level), never with Tab. A space follows every “:”.
+# Complete TODOs 1–12. Delete all TODOs before Submit!
+
+# TODO 1: give the workflow a name (it appears in the Actions tab): name: ...
+
+on: push
+# TODO 2: the long form – push and pull_request, each only on the main branch (branches: [main])
+# TODO 3: also allow starting it manually, from the Actions tab
+
+# TODO 4: GITHUB_TOKEN gets read access only (permissions)
+
+jobs:
+  test:
+    runs-on: windows-latest
+    # TODO 5: the Linux machine ubuntu-latest and a time limit of at most 60 minutes
+    steps:
+      # TODO 6: download the code of the repo (actions/checkout, with a fixed version)
+      # TODO 7: Node.js 22 with the npm cache (actions/setup-node)
+      - name: Install the dependencies
+        run: npm install
+      # TODO 8: the exact dependencies from package-lock.json, then Chromium with the system libraries
+      # TODO 9: run the Playwright tests
+      # TODO 10: the password of the test account comes from a secret, through env: (TT_PASSWORD)
+      # TODO 11: save the HTML report as an artifact, also when the tests fail
+      # TODO 12: no passwords in the file, hidden errors (continue-on-error, || true) or extra permissions`;
+
+const STARTER_GITIGNORE_S18_EN = `# Session 18 – what does NOT go into Git (.gitignore, in the root of the project).
+# One pattern per line: folder/ = the whole folder, /x = only from the root, # = comment.
+# Complete TODOs 13–15. Delete all TODOs before Submit!
+
+# TODO 13: the installed dependencies and the two folders with the results of the runs
+
+# TODO 14: the session saved in Session 15 and the file with the local variables
+
+# TODO 15: do NOT ignore package-lock.json, the tests, the configuration or .github/ – the pipeline needs them
+package-lock.json`;
+
+const STARTER_WORKFLOW_S19_EN = `# Session 19 – CI/CD: the pipeline that runs the suite in stages, in headless Ubuntu containers.
+# You start from the workflow of Session 18. The jobs have fixed names: smoke, test and merge-reports.
+# YAML: indent ONLY with spaces (2 per level). Comments (#) do not count in the grading.
+# The triggers and the permissions (1–3) come from Session 18. Complete TODOs 4–13. Delete all TODOs before Submit!
+
+name: Playwright CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# TODO 4: a new push on the same branch stops the old run (concurrency, at the top level)
+
+jobs:
+  # TODO 5: the smoke job – runs only the @smoke tests, before the others
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # TODO 6: the official Playwright container, with a fixed version (in smoke too)
+    # TODO 8: starts after smoke; a matrix with 4 shards; a failed shard does not stop the others
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      # TODO 9: every shard runs its part and writes a blob report
+      - run: npx playwright test
+      # TODO 10: save the blob report of every shard, with a unique name, also when the tests fail
+
+  # TODO 11: the merge-reports job – after test, also when a shard failed; it downloads all the blob reports
+  # TODO 12: it merges them into a single HTML report and saves it as an artifact
+  # TODO 7: every job has checkout, setup-node (Node.js 22) and npm ci
+  # TODO 13: no hidden errors, images without a version or shards stopped at the first failure`;
+
+const STARTER_CI_SPEC_S19_EN = `// Session 19 – CI/CD: the suite that the pipeline runs in stages (@smoke, then everything on shards).
+// The tests run in headless Chromium, as on the CI runner. Complete TODOs 14–18.
+// Delete all TODOs before Submit!
+import { test, expect } from '@playwright/test';
+
+// TODO 14: the tests in the file are independent – run them in parallel (test.describe.configure)
+
+// TODO 15: in test.beforeEach close the promo pop-up automatically (addLocatorHandler, “Nu, mulțumesc”) and open the page
+
+// TODO 16: tag the tests: two with { tag: '@smoke' }, at least one with { tag: '@regression' }
+test('the initial list has 5 tasks', async ({ page }) => {
+  await page.goto('/');
+  // TODO 17: check the 5 tasks
+});
+
+// TODO 17: a test that adds a task and sees it in the list
+// TODO 17: a test that deletes the first task (delete-btn-1) and checks the 4 that remain
+
+// TODO 18: no .only, fixed pauses, pause(), test.skip, mode: 'serial' or “snapshot” checks`;
+
+const STARTER_PAGE_S20_EN = `// Session 20 – Demo Day: the page class from your project (Sessions 13–14)
+// Paste your TaskTrackerPage class from Session 14 here and check it with TODOs 1–5.
+// Delete all TODOs before Submit!
+import { type Page } from '@playwright/test';
+
+class TaskTrackerPage {
+  // TODO 1: export the class; also import the Locator type; constructor(page: Page) and at least 4 readonly ...: Locator fields
+  // TODO 2: in the constructor, the semantic locators: the text field, the priority, the Salvează button, the list rows
+  // TODO 3: goto() – addLocatorHandler for the pop-up, goto('/') and wait for the hidden spinner (waitFor)
+  // TODO 4: addTask(name), taskRow(name) with filter({ hasText }) and deleteTask(name) built on taskRow
+  // TODO 5: the class only describes the page: no expect, tests, fragile selectors or fixed pauses
+  constructor(page: Page) {}
+}`;
+
+const STARTER_FIXTURES_S20_EN = `// Session 20 – Demo Day: the tracker fixture from Session 14
+// Complete TODOs 6–7. Delete all TODOs before Submit!
+import { test as base } from '@playwright/test';
+
+// TODO 6: import TaskTrackerPage from './TaskTrackerPage' and
+//         export const test = base.extend<{ tracker: TaskTrackerPage }>({ ... })
+
+// TODO 7: tracker: new TaskTrackerPage(page), await goto(), await use(tracker);
+//         also export expect – no tests or fixed pauses in this file`;
+
+const STARTER_FINAL_SPEC_S20_EN = `// Session 20 – Demo Day: the final suite, built on the page class and on the fixture.
+// The tests run in headless Chromium (at least 4 passing tests). Complete TODOs 8–16.
+// Delete all TODOs before Submit!
+import { test, expect } from '@playwright/test';
+
+// TODO 8: import test and expect from './fixtures' and run the tests in parallel (test.describe.configure)
+// TODO 9: tags: two tests { tag: '@smoke' }, at least one { tag: '@regression' }
+
+test('the initial list has 5 tasks', async ({ page }) => {
+  // TODO 10: receive { tracker } and check the 5 rows (toHaveCount)
+});
+
+// TODO 11: add a task in at least 2 named steps (await test.step) and check the new row
+// TODO 12: delete a task (tracker.deleteTask) and check the 4 rows that remain
+// TODO 13: failed delete: page.route with status 500, the alert caught (dialog), the message checked, the row stays
+// TODO 14: at least 2 checks with a message: expect(..., 'message')
+// TODO 15: no locator, goto or click written directly in the test – only through tracker
+// TODO 16: no .only, fixed pauses, pause(), skipped tests, serial mode or “snapshot” checks`;
+
+const STARTER_README_S20_EN = `<!-- Session 20 – Demo Day: README.md, the front page of your repo on GitHub. -->
+<!-- Complete TODOs 17–20. HTML comments do not count in the grading. Delete all TODOs before Submit! -->
+
+<!-- TODO 17: the title of the project, on a line that starts with # and a space -->
+
+<!-- TODO 18: the badge of the pipeline: ![Playwright Tests](https://github.com/<user>/<repo>/actions/workflows/playwright.yml/badge.svg) -->
+
+My final project: E2E tests for the Task Tracker.
+
+## How to run the tests
+<!-- TODO 19: the commands npm ci, npx playwright install --with-deps chromium and npx playwright test, in a \`\`\`bash block -->
+
+## Project structure
+<!-- TODO 20: where TaskTrackerPage.ts, fixtures.ts, task-tracker-final.spec.ts and .github/workflows/playwright.yml are -->`;
+
+const ENGLISH_STARTERS = new Map<string, string>([
+  [STARTER_PW_SPEC_S10, STARTER_PW_SPEC_S10_EN],
+  [STARTER_PW_SPEC_S11, STARTER_PW_SPEC_S11_EN],
+  [STARTER_PW_SPEC_S12, STARTER_PW_SPEC_S12_EN],
+  [STARTER_POM_PAGE_S13, STARTER_POM_PAGE_S13_EN],
+  [STARTER_POM_SPEC_S13, STARTER_POM_SPEC_S13_EN],
+  [STARTER_PAGE_S14, STARTER_PAGE_S14_EN],
+  [STARTER_FIXTURES_S14, STARTER_FIXTURES_S14_EN],
+  [STARTER_TASKS_JSON_S14, STARTER_TASKS_JSON_S14_EN],
+  [STARTER_DATA_SPEC_S14, STARTER_DATA_SPEC_S14_EN],
+  [STARTER_AUTH_SETUP_S15, STARTER_AUTH_SETUP_S15_EN],
+  [STARTER_AUTH_SPEC_S15, STARTER_AUTH_SPEC_S15_EN],
+  [STARTER_MOCKING_SPEC_S16, STARTER_MOCKING_SPEC_S16_EN],
+  [STARTER_PW_CONFIG_S17, STARTER_PW_CONFIG_S17_EN],
+  [STARTER_DEBUG_SPEC_S17, STARTER_DEBUG_SPEC_S17_EN],
+  [STARTER_WORKFLOW_S18, STARTER_WORKFLOW_S18_EN],
+  [STARTER_GITIGNORE_S18, STARTER_GITIGNORE_S18_EN],
+  [STARTER_WORKFLOW_S19, STARTER_WORKFLOW_S19_EN],
+  [STARTER_CI_SPEC_S19, STARTER_CI_SPEC_S19_EN],
+  [STARTER_PAGE_S20, STARTER_PAGE_S20_EN],
+  [STARTER_FIXTURES_S20, STARTER_FIXTURES_S20_EN],
+  [STARTER_FINAL_SPEC_S20, STARTER_FINAL_SPEC_S20_EN],
+  [STARTER_README_S20, STARTER_README_S20_EN],
+]);
+
 export function parseInitialFiles(
   codePayload: string | null | undefined,
   moduleNum: number,
   validationType: string,
   sampleToForce?: string | null,
-  previousPassedPayload?: string | null
+  previousPassedPayload?: string | null,
+  locale?: string
 ): Record<string, string> {
   const defaultFiles = getModuleFiles(moduleNum, validationType);
   const initial: Record<string, string> = {};
@@ -3900,6 +4466,13 @@ export function parseInitialFiles(
       initial['task-tracker-auth.spec.ts'] = STARTER_AUTH_SPEC_S15;
     } else if (f.name === 'e2e.spec.ts') {
       initial['e2e.spec.ts'] = STARTER_PLAYWRIGHT;
+    }
+  }
+
+  // 1.3 English learners get the English copy of an unchanged Session 10–20 starter (see ENGLISH_STARTERS)
+  if (locale?.toLowerCase() === 'en') {
+    for (const name of Object.keys(initial)) {
+      initial[name] = ENGLISH_STARTERS.get(initial[name]) ?? initial[name];
     }
   }
 
@@ -4161,7 +4734,8 @@ export default function AssignmentWorkspace({
       assignment.module,
       assignment.validationType,
       assignment.passingSample,
-      previousPassedPayload
+      previousPassedPayload,
+      locale
     )
   );
 
@@ -4780,7 +5354,8 @@ export default function AssignmentWorkspace({
       assignment.module,
       assignment.validationType,
       null,
-      previousPassedPayload
+      previousPassedPayload,
+      locale
     );
     filesRef.current = restored;
     setFiles(restored);
@@ -5082,7 +5657,8 @@ export default function AssignmentWorkspace({
                         assignment.module,
                         assignment.validationType,
                         null,
-                        previousPassedPayload
+                        previousPassedPayload,
+                        locale
                       );
                       filesRef.current = fresh;
                       setFiles(fresh);
