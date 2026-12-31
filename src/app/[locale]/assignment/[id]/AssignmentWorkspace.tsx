@@ -3818,6 +3818,693 @@ test('QualiAdept Task Tracker E2E Test', async ({ page }) => {
 
 });`;
 
+// English copies of the Session 0–9 starters for learners on /en: the same files line for line, with the
+// comments, TODOs and the Codegen sample text in English. Everything a Stage 1 rule reads stays exactly as in the
+// Romanian starter: the HTML markup and the page text (the Task Tracker the learner builds keeps its Romanian UI),
+// every JS/TS string and every identifier (listaTaskuri, nume, completat, proceseazaTaskNou, Produs, pret, inStoc, …).
+// After comment stripping both copies are the same code (checked in tests/unit/components/english-starters.test.ts).
+// STARTER_HTML_S3 has no comments, so it needs no English copy.
+const STARTER_HTML_S1_EN = `<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <title>Task Tracker</title>
+</head>
+<body>
+  <header>
+    <!-- Requirement: Create the navigation bar with semantic tags and a test id -->
+    <nav>
+      <h1>Task Tracker</h1>
+      <button data-testid="btn-login">Log In</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="add-task-section">
+      <!-- Requirement: Add the form for adding a task -->
+      <form>
+        <input type="text" id="task-input" placeholder="Nume Task">
+        <button type="submit" data-testid="submit-btn">Adaugă Task</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>`;
+
+const STARTER_HTML_S2_EN = `<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <title>Task Tracker</title>
+  <!-- Requirement 1: Link the external style.css file here -->
+</head>
+<body>
+  <header>
+    <!-- Requirement 2: A flexible navbar with the navbar class, the logo id and data-testid btn-login -->
+    <nav>
+      <div>Task Tracker</div>
+      <button data-testid="btn-login">Log In</button>
+    </nav>
+  </header>
+
+  <main>
+    <div class="login-container">
+      <form>
+        <input type="email" id="login-email" data-testid="input-email" placeholder="Email">
+        <input type="password" id="login-password" data-testid="input-password" placeholder="Parolă">
+        <button data-testid="btn-submit-login">Log In</button>
+      </form>
+    </div>
+
+    <section class="task-input-section">
+      <form id="add-task-form">
+        <input type="text" id="task-name" placeholder="Nume Task">
+        <!-- Requirement 4: Add the disabled attribute to the save button -->
+        <button type="submit" data-testid="submit-task-btn">Salvează Task</button>
+      </form>
+    </section>
+
+    <section class="task-history-section">
+      <table id="history-table">
+        <tbody>
+          <tr>
+            <td>#1001</td>
+            <td>Task 1</td>
+          </tr>
+          <tr>
+            <td>#1002</td>
+            <td>Task 2</td>
+          </tr>
+          <!-- Requirement 3: Add the 3rd row, with the delete-row class on its delete button -->
+          <tr>
+            <td>#1003</td>
+            <td>
+              <button>Șterge</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>`;
+
+const STARTER_CSS_S2_EN = `/* ============================================================
+ * Session 2: CSS & DOM Selectors
+ * ============================================================
+ * Fill in the file with the CSS rules the requirements ask for:
+ * 1. Flexible Menu: styling for the .navbar class (Flexbox) and #logo
+ * 2. Dynamic States: selectors for :hover (active buttons) and :disabled (inactive buttons)
+ * 3. Structural Selectors: styling for the 3rd row (tr:nth-child(3)) and .delete-row
+ * ============================================================ */
+
+/* Write the CSS rules here: */
+`;
+
+const STARTER_JS_S3_EN = `// ============================================================
+// Session 3: JavaScript Basics (Business Logic & Validation)
+// ============================================================
+// Technical Requirements (Acceptance Criteria):
+// 1. Array of Objects: Declare the constant listaTaskuri with the 2 initial tasks (id, nume, completat).
+// 2. Arrow Function: proceseazaTaskNou(taskObj) with a strict if/else validation.
+//    - If the name is missing ("") or undefined: log an error message to the console.
+//    - If the data is valid: add the new task to the array (push) and log a success message.
+// 3. Reporting Loop: Go through listaTaskuri with a for loop and log the name of every task.
+// ============================================================
+
+// 1. The temporary database (Array of Objects)
+
+
+// 2. The Validation Function (Arrow Function)
+
+
+// 3. Test the function by calling it with an invalid task and a valid one
+
+
+// 4. The for loop that reports the tasks held in memory
+
+`;
+
+const STARTER_JS_S4_EN = `// ============================================================
+// Session 4: JS DOM Manipulation (Task Tracker)
+// ============================================================
+// Technical Requirements:
+// 1. Select the DOM elements: form (#add-task-form), input (#task-name), tbody.
+// 2. A 'submit' event listener on the form, with preventDefault().
+// 3. Create a new row dynamically (document.createElement('tr')).
+// 4. Row structure: <td> cells with the task name and a button with the 'delete-row' class.
+// 5. Insert it into the DOM with appendChild() or append().
+// 6. Reset the value of the input field (input.value = '').
+// 7. Remove the row from the DOM with .remove() on a click on the 'delete-row' button.
+// ============================================================
+
+// 1. Select the DOM elements
+
+
+// 2. The 'submit' event listener, adding rows to the table dynamically
+
+
+// 3. Removing rows from the DOM (Event Delegation on document, or a click on the button)
+
+`;
+
+const STARTER_JS_S5_EN = `// ============================================================
+// Session 5: Asynchronous JS (Fetch API & Active Tasks)
+// ============================================================
+// Technical Requirements:
+// 1. Declare an asynchronous Arrow Function:
+//    const incarcaTaskuriInitiale = async () => { ... };
+// 2. Inside the function, call:
+//    const response = await fetch('https://jsonplaceholder.typicode.com/todos?_limit=5');
+// 3. Unpack the response: const tasks = await response.json();
+// 4. Select the list in the HTML: const activeTasksList = document.querySelector('#active-tasks-list');
+// 5. Iterate through tasks (with forEach or for):
+//    - Create an <li> element dynamically (document.createElement('li')).
+//    - Set its text to the task title (li.textContent = task.title).
+//    - Add the element to the list (activeTasksList.appendChild(li)).
+// 6. Call the function at the end of the file: incarcaTaskuriInitiale();
+// ============================================================
+
+// Add the async function incarcaTaskuriInitiale and its call here:
+
+`;
+
+const STARTER_CSS_S3_EN = `/* ============================================================
+ * Task Tracker - validated CSS styles (Session 2)
+ * ============================================================ */
+
+/* 1. Flexible Menu (Flexbox) */
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #18181b;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #27272a;
+}
+
+#logo {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #10b981;
+}
+
+/* 2. Structural Selectors */
+tr:nth-child(3) {
+  background-color: #27272a;
+  font-weight: 600;
+}
+
+.delete-row {
+  color: #f43f5e;
+  border: 1px solid #e11d48;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  background: transparent;
+}
+
+/* 3. Dynamic States */
+button:not(:disabled):hover {
+  background-color: #059669;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+`;
+
+const STARTER_HTML_S6_EN = `<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QA Task Tracker Pro</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- The App Header -->
+  <header class="navbar">
+    <h1 id="logo">QA Task Tracker</h1>
+    <div class="user-controls">
+      <span id="network-status" class="status-indicator online">API Online</span>
+    </div>
+  </header>
+
+  <!-- The main container -->
+  <main class="container">
+    <!-- The add-task section -->
+    <section class="card input-section">
+      <h2>Adaugă un Scenariu Nou</h2>
+      <form id="add-task-form">
+        <div class="input-group">
+          <!-- TODO Task 3 (QA Audit): Add the test attribute on the input: input-task-name -->
+          <input type="text" id="task-name" placeholder="ex: Testare validare login...">
+          <!-- TODO Task 3 (QA Audit): Add the submit-task-btn attribute and disable the button natively (disabled) -->
+          <button type="submit" id="submit-task-btn">Salvează</button>
+        </div>
+        <!-- TODO Task 3 (QA Audit): Add the error-message attribute -->
+        <small id="error-msg" class="error-text" style="display: none;">Numele task-ului nu poate fi gol!</small>
+      </form>
+    </section>
+
+    <!-- The task list section -->
+    <section class="card list-section">
+      <h2>Scenarii de Testare (Live)</h2>
+      <!-- Visual element for the asynchronous latency -->
+      <div id="loading-spinner" class="spinner">Se încarcă datele de la server...</div>
+      <!-- TODO Task 3 (QA Audit): Add the task-list attribute on the <ul> element -->
+      <ul id="task-list" class="task-list">
+        <!-- The rows (<li>) will be injected dynamically by JavaScript -->
+      </ul>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>`;
+
+const STARTER_CSS_S6_EN = `/* ============================================================
+ * Task Tracker Pro - Capstone Styles (Session 6)
+ * ============================================================ */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+  background-color: #f4f6f8;
+  color: #333;
+}
+
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #2c3e50;
+  color: white;
+  padding: 1rem 2rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+#logo {
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+
+.status-indicator {
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
+.status-indicator.online {
+  background-color: #2ecc71;
+  color: white;
+}
+
+.container {
+  max-width: 800px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.card {
+  background: white;
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+.card h2 {
+  margin-bottom: 1rem;
+  color: #2c3e50;
+}
+
+.input-group {
+  display: flex;
+  gap: 10px;
+}
+
+#task-name {
+  flex: 1;
+  padding: 0.75rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 1rem;
+}
+
+button {
+  padding: 0.75rem 1.5rem;
+  background-color: #3498db;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: background-color 0.2s;
+}
+
+button:hover:not(:disabled) {
+  background-color: #2980b9;
+}
+
+button:disabled {
+  background-color: #bdc3c7;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.error-text {
+  color: #e74c3c;
+  margin-top: 0.5rem;
+  display: block;
+}
+
+.spinner {
+  padding: 1rem;
+  background-color: #fcf3cf;
+  color: #7d6608;
+  border-radius: 4px;
+  text-align: center;
+  margin-bottom: 1rem;
+  font-weight: bold;
+}
+
+.task-list {
+  list-style: none;
+}
+
+.task-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #eee;
+  transition: background-color 0.2s;
+}
+
+.task-item:hover {
+  background-color: #f9f9f9;
+}
+
+.task-title {
+  cursor: pointer;
+}
+
+.btn-delete {
+  background-color: #e74c3c;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.btn-delete:hover:not(:disabled) {
+  background-color: #c0392b;
+}
+
+/* ============================================================
+ * Task 2 requirement: a style for Completed Tasks (.completed)
+ * Add the style for the .completed class that strikes the text through (line-through effect)
+ * ============================================================ */
+/* TODO Task 2: Write the rule for the completed class here */
+
+/* ============================================================
+ * Chaos Mode: Overlay & Promotional Pop-up
+ * ============================================================ */
+.overlay-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.7);
+  z-index: 9999;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  backdrop-filter: blur(3px);
+}
+
+.promo-box {
+  background: white;
+  padding: 30px;
+  border-radius: 10px;
+  text-align: center;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  max-width: 400px;
+}
+
+.promo-box h3 {
+  color: #e74c3c;
+  margin-bottom: 15px;
+  font-size: 22px;
+}
+
+.promo-box p {
+  margin-bottom: 20px;
+  font-size: 15px;
+}
+
+.btn-close-promo {
+  background-color: #2c3e50;
+  color: white;
+  width: 100%;
+}
+
+.btn-close-promo:hover:not(:disabled) {
+  background-color: #1a252f;
+}
+`;
+
+const STARTER_JS_S6_EN = `// ============================================================
+// Session 6: Delivering the "Task Tracker" Project (Capstone)
+// ============================================================
+// Technical Requirements (Acceptance Criteria):
+// Task 1: Full integration of the code (GET 5 tasks & hide the spinner, POST on save, DELETE on delete, Chaos Mode)
+// Task 2: The New Feature (Mark as Done on a click on .task-title, by toggling the 'completed' class)
+// Task 3: The Testability Audit (Check the data-testid attributes on input, submit-btn, error-msg, task-list, delete-btn-ID, close-promo-btn)
+// ============================================================
+
+// 1. SELECTORS (We grab the elements from the HTML)
+const form = document.querySelector('#add-task-form');
+const inputNode = document.querySelector('#task-name');
+const submitBtn = document.querySelector('#submit-task-btn');
+const errorMsg = document.querySelector('#error-msg');
+const taskList = document.querySelector('#task-list');
+const spinner = document.querySelector('#loading-spinner');
+
+// The public API for testing
+const API_URL = 'https://jsonplaceholder.typicode.com/todos';
+
+// 2. FUNCTION: Drawing an HTML row in the list
+const deseneazaTaskInDOM = (id, titlu) => {
+  const li = document.createElement('li');
+  li.className = 'task-item';
+
+  // TODO Task 3: Add the dynamic test attribute on the delete button
+  li.innerHTML = \`
+    <span class="task-title">\${titlu}</span>
+    <button class="btn-delete">Șterge</button>
+  \`;
+
+  taskList.appendChild(li);
+};
+
+// 3. GET: Fetching the 5 initial tasks from the Server and hiding the spinner
+const incarcaDateServer = async () => {
+  try {
+    const response = await fetch(\`\${API_URL}?_limit=5\`);
+    if (!response.ok) throw new Error('A picat serverul!');
+    const data = await response.json();
+
+    // TODO Task 1: Hide the latency indicator (spinner.style.display = 'none')
+
+    // We draw every task we received
+    data.forEach((task) => {
+      deseneazaTaskInDOM(task.id, task.title);
+    });
+  } catch (error) {
+    if (spinner) {
+      spinner.textContent = 'Eroare la aducerea datelor!';
+      spinner.style.backgroundColor = '#f8d7da';
+    }
+    console.error(error);
+  }
+};
+
+incarcaDateServer();
+
+// 4. POST: Adding a new task over the network
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const taskTitle = inputNode.value.trim();
+  if (!taskTitle) return;
+
+  // TODO Task 1: Send the new task to the server with fetch, method: "POST", JSON headers and body { title, completed: false, userId: 1 }
+  // Add it to the DOM with deseneazaTaskInDOM only after the server answers with status 201.
+  deseneazaTaskInDOM(Date.now(), taskTitle);
+  inputNode.value = '';
+});
+
+// 5. LIVE VALIDATION: The 'input' event that unlocks the button and shows the error
+inputNode.addEventListener('input', () => {
+  if (inputNode.value.trim().length > 0) {
+    submitBtn.disabled = false;
+    errorMsg.style.display = 'none';
+  } else {
+    submitBtn.disabled = true;
+    errorMsg.style.display = 'block';
+  }
+});
+
+// 6. EVENT DELEGATION on the <ul> list (Delete over the network + Task 2: Mark as Done)
+taskList.addEventListener('click', async (e) => {
+  // TODO Task 2: On a click on the task title (.task-title), add/remove the .completed class (e.target.classList.toggle('completed'))
+
+  // TODO Task 1: Send the fetch request over the network with method: "DELETE" before removing the row from the DOM (.remove())
+  if (e.target.classList.contains('btn-delete')) {
+    const deleteBtn = e.target;
+    const randTask = deleteBtn.closest('.task-item');
+    randTask.remove();
+  }
+});
+
+// 7. CHAOS MODE: A random promotional pop-up with a close button
+const initChaosMode = () => {
+  const randomDelay = Math.floor(Math.random() * 4000) + 2000;
+
+  setTimeout(() => {
+    // TODO Task 1 & 3: Create the overlay-modal pop-up with a close button (close-promo-btn)
+    // and a click listener that closes the pop-up (modal.remove()).
+  }, randomDelay);
+};
+
+initChaosMode();
+`;
+
+const STARTER_TS_S7_EN = `/**
+ * ==============================================================
+ * Session 7: Moving to TypeScript (Task Tracker Refactoring)
+ * ==============================================================
+ * Goal: Migrate the app script from JavaScript to TypeScript.
+ * Add explicit type annotations, remove every use of 'any'
+ * and secure the data models before the automated Playwright tests!
+ */
+
+// 1. Typing the Primitives & the Configuration Variables
+// Requirement: Declare the types explicitly: apiUrl: string, maxTasksLimit: number, isAppReady: boolean
+const apiUrl = 'https://jsonplaceholder.typicode.com/todos';
+const maxTasksLimit = 5;
+let isAppReady = false;
+
+// 2. The Union Type for the Task Status
+// Requirement: Define a Type Alias named TaskStatus ('todo' | 'in-progress' | 'completed')
+// TODO: Define type TaskStatus
+
+
+// 3. The Typed Data Model (Type Alias TaskItem)
+// Requirement: id: number, title: string, status: TaskStatus, completed: boolean, priority?: 'low' | 'medium' | 'high'
+// TODO: Define type TaskItem
+
+
+// Declare the main array, typed explicitly as TaskItem[] (or Array<TaskItem>)
+// let listaTaskuri: TaskItem[] = [];
+
+
+// 4. Function Signatures & Removing any (Zero Any Policy)
+// Requirement: proceseazaTaskNou takes (taskObj: TaskItem) and explicitly returns : boolean
+// TODO: Implement proceseazaTaskNou
+
+
+// Requirement: afiseazaTask takes (id: number) and explicitly returns : void
+// TODO: Implement afiseazaTask
+
+
+// 5. A Typed Async Function (Fetch API & Promise)
+// Requirement: async (): Promise<void> and assert the received data with as TaskItem[]
+// const incarcaTaskuriInitiale = async (): Promise<void> => {
+//   ...
+// };
+`;
+
+const STARTER_TS_S8_EN = `/**
+ * ==============================================================
+ * Session 8: Advanced Structures in TS & OOP (Page Object Model)
+ * Project: QA-Commerce (E-Commerce POM Architecture)
+ * ==============================================================
+ * Technical Requirements (Acceptance Criteria):
+ * 1. The interface Produs (id: number, nume: string, pret: number, inStoc: boolean)
+ * 2. The utility type ProdusTest, which removes 'id' with Omit
+ * 3. The abstract class BasePage with:
+ *    - constructor(protected page: any)
+ *    - the common method public navigeazaLa(url: string): void
+ *    - the mandatory abstract method valideazaIncarcarea(): void
+ * 4. The class HomePage extends BasePage:
+ *    - a private selector for the search bar (#search-bar)
+ *    - the implementation of the valideazaIncarcarea() method
+ * 5. The class ProductPage extends BasePage:
+ *    - a private selector for the Add to cart button (.add-to-cart-btn)
+ *    - the implementation of the valideazaIncarcarea() method
+ *    - the public method adaugaInCos(produs: ProdusTest), which logs produs.nume
+ * Bonus (optional): the generic method extrageDateDinPagina<T>(selector: string, dateSimulate: T): T in BasePage
+ */
+
+// --- 1. THE DATA TEMPLATES (Interface & Omit) ---
+
+
+// --- 2. THE BASE CLASS (Abstraction & Inheritance) ---
+
+
+// --- 3. THE PAGE CLASSES (Encapsulation & Polymorphism) ---
+
+`;
+
+const STARTER_PW_CONFIG_S9_EN = `import { defineConfig } from '@playwright/test';
+
+/**
+ * TODO 1: also import devices from @playwright/test
+ * TODO 2: set testDir to the ./tests folder
+ * TODO 3: a 30-second timeout for one test + fullyParallel
+ * TODO 4: the use block: baseURL, testIdAttribute, trace
+ * TODO 5: the chromium project (Desktop Chrome)
+ */
+export default defineConfig({
+
+});`;
+
+const STARTER_PW_SPEC_S9_EN = `// 🎬 Raw code recorded with Playwright Codegen on the Task Tracker app.
+// Your mission: turn it into a clean smoke test (requirements 6–11 in the material).
+import { test, expect } from '@playwright/test';
+
+test('test', async ({ page }) => {
+  await page.goto('https://tasktracker.qualiadept.eu/');
+  await page.waitForTimeout(3000);
+  await page.getByTestId('close-promo-btn').click();
+  await page.getByTestId('input-task-name').click();
+  await page.getByTestId('input-task-name').fill('My first test');
+  await page.getByTestId('submit-task-btn').click({ force: true });
+});`;
+
+const STARTER_PLAYWRIGHT_EN = `import { test, expect } from '@playwright/test';
+
+test('QualiAdept Task Tracker E2E Test', async ({ page }) => {
+  // 1. Open the app
+  await page.goto('https://qualiadept.eu');
+
+  // 2. Locate the elements and interact with the UI
+
+  // 3. Check the state with web-first assertions (expect)
+
+});`;
+
 // English copies of the Session 10–20 starters for learners on /en: the same code line for line, with the
 // comments, TODOs, test titles, sample data and the starter's own names in English (button, row, newRow,
 // checkbox, priority, saveButton, taskName, MOCK_TASKS). The Task Tracker's own Romanian UI labels stay,
@@ -4359,6 +5046,21 @@ My final project: E2E tests for the Task Tracker.
 <!-- TODO 20: where TaskTrackerPage.ts, fixtures.ts, task-tracker-final.spec.ts and .github/workflows/playwright.yml are -->`;
 
 const ENGLISH_STARTERS = new Map<string, string>([
+  [STARTER_HTML_S1, STARTER_HTML_S1_EN],
+  [STARTER_HTML_S2, STARTER_HTML_S2_EN],
+  [STARTER_CSS_S2, STARTER_CSS_S2_EN],
+  [STARTER_JS_S3, STARTER_JS_S3_EN],
+  [STARTER_JS_S4, STARTER_JS_S4_EN],
+  [STARTER_JS_S5, STARTER_JS_S5_EN],
+  [STARTER_CSS_S3, STARTER_CSS_S3_EN],
+  [STARTER_HTML_S6, STARTER_HTML_S6_EN],
+  [STARTER_CSS_S6, STARTER_CSS_S6_EN],
+  [STARTER_JS_S6, STARTER_JS_S6_EN],
+  [STARTER_TS_S7, STARTER_TS_S7_EN],
+  [STARTER_TS_S8, STARTER_TS_S8_EN],
+  [STARTER_PW_CONFIG_S9, STARTER_PW_CONFIG_S9_EN],
+  [STARTER_PW_SPEC_S9, STARTER_PW_SPEC_S9_EN],
+  [STARTER_PLAYWRIGHT, STARTER_PLAYWRIGHT_EN],
   [STARTER_PW_SPEC_S10, STARTER_PW_SPEC_S10_EN],
   [STARTER_PW_SPEC_S11, STARTER_PW_SPEC_S11_EN],
   [STARTER_PW_SPEC_S12, STARTER_PW_SPEC_S12_EN],
@@ -4382,6 +5084,17 @@ const ENGLISH_STARTERS = new Map<string, string>([
   [STARTER_FINAL_SPEC_S20, STARTER_FINAL_SPEC_S20_EN],
   [STARTER_README_S20, STARTER_README_S20_EN],
 ]);
+
+/** The starter in the learner's language: the English copy on /en, the Romanian starter otherwise. */
+function starterFor(starter: string, locale?: string): string {
+  return locale?.toLowerCase() === 'en' ? (ENGLISH_STARTERS.get(starter) ?? starter) : starter;
+}
+
+/** True when `code` is the given starter in either language, i.e. the learner saved it untouched. */
+function isUntouchedStarter(code: string, starter: string): boolean {
+  const trimmed = code.trim();
+  return trimmed === starter.trim() || trimmed === (ENGLISH_STARTERS.get(starter) ?? starter).trim();
+}
 
 export function parseInitialFiles(
   codePayload: string | null | undefined,
@@ -4469,8 +5182,9 @@ export function parseInitialFiles(
     }
   }
 
-  // 1.3 English learners get the English copy of an unchanged Session 10–20 starter (see ENGLISH_STARTERS)
-  if (locale?.toLowerCase() === 'en') {
+  // 1.3 English learners get the English copy of an unchanged Session 0–20 starter (see ENGLISH_STARTERS)
+  const isEnglish = locale?.toLowerCase() === 'en';
+  if (isEnglish) {
     for (const name of Object.keys(initial)) {
       initial[name] = ENGLISH_STARTERS.get(initial[name]) ?? initial[name];
     }
@@ -4489,7 +5203,8 @@ export function parseInitialFiles(
     }
   }
 
-  // 1.5 Progressive Inheritance: Inherit student's validated Task Tracker web app files (Modules 2–7 only)
+  // 1.5 Progressive Inheritance: Inherit student's validated Task Tracker web app files (Modules 2–7 only).
+  //     The starter parts added on top of the inherited code are in the learner's language (starterFor).
   if (moduleNum <= 7 && previousPassedPayload && previousPassedPayload.trim().length > 0) {
     try {
       const parsedPrev = JSON.parse(previousPassedPayload);
@@ -4542,7 +5257,7 @@ export function parseInitialFiles(
 
         if (parsedPrev.files['style.css']) {
           if (moduleNum === 6) {
-            initial['style.css'] = `${parsedPrev.files['style.css'].trim()}\n\n${STARTER_CSS_S6}`;
+            initial['style.css'] = `${parsedPrev.files['style.css'].trim()}\n\n${starterFor(STARTER_CSS_S6, locale)}`;
           } else {
             initial['style.css'] = parsedPrev.files['style.css'];
           }
@@ -4551,15 +5266,24 @@ export function parseInitialFiles(
         if (parsedPrev.files['app.js'] && parsedPrev.files['app.js'].trim().length > 0) {
           const prevJs = parsedPrev.files['app.js'];
           if (moduleNum === 6) {
-            if (!prevJs.includes('Sesiunea 6: Livrarea Proiectului')) {
-              initial['app.js'] = `${prevJs.trim()}\n\n// ============================================================\n// Sesiunea 6: Livrarea Proiectului "Task Tracker" (Capstone)\n// Cerințe de completat peste codul din Sesiunea 5:\n// 1. Ascunde spinner-ul (#loading-spinner) odată ce au sosit datele prin GET.\n// 2. Interceptează formularul și trimite noul task pe rețea prin fetch POST.\n// 3. Adaugă pe butonul de ștergere atributul data-testid="delete-btn-\${id}".\n// 4. Implementează marcare ca finalizat (toggle clasa 'completed' pe .task-title).\n// 5. Trimite cerere fetch DELETE pe rețea înainte de a elimina rândul din DOM.\n// 6. Adaugă pop-up-ul promoțional Chaos Mode cu butonul data-testid="close-promo-btn".\n// ============================================================\n`;
+            if (
+              !prevJs.includes('Sesiunea 6: Livrarea Proiectului') &&
+              !prevJs.includes('Session 6: Delivering the "Task Tracker" Project')
+            ) {
+              initial['app.js'] = isEnglish
+                ? `${prevJs.trim()}\n\n// ============================================================\n// Session 6: Delivering the "Task Tracker" Project (Capstone)\n// Requirements to complete on top of your Session 5 code:\n// 1. Hide the spinner (#loading-spinner) once the data has arrived through GET.\n// 2. Intercept the form and send the new task over the network with fetch POST.\n// 3. Add the data-testid="delete-btn-\${id}" attribute to the delete button.\n// 4. Implement marking as done (toggle the 'completed' class on .task-title).\n// 5. Send a fetch DELETE request over the network before removing the row from the DOM.\n// 6. Add the Chaos Mode promotional pop-up with the data-testid="close-promo-btn" button.\n// ============================================================\n`
+                : `${prevJs.trim()}\n\n// ============================================================\n// Sesiunea 6: Livrarea Proiectului "Task Tracker" (Capstone)\n// Cerințe de completat peste codul din Sesiunea 5:\n// 1. Ascunde spinner-ul (#loading-spinner) odată ce au sosit datele prin GET.\n// 2. Interceptează formularul și trimite noul task pe rețea prin fetch POST.\n// 3. Adaugă pe butonul de ștergere atributul data-testid="delete-btn-\${id}".\n// 4. Implementează marcare ca finalizat (toggle clasa 'completed' pe .task-title).\n// 5. Trimite cerere fetch DELETE pe rețea înainte de a elimina rândul din DOM.\n// 6. Adaugă pop-up-ul promoțional Chaos Mode cu butonul data-testid="close-promo-btn".\n// ============================================================\n`;
             } else {
               initial['app.js'] = prevJs;
             }
           } else if (moduleNum === 5 && !prevJs.includes('incarcaTaskuriInitiale')) {
-            initial['app.js'] = `${prevJs.trim()}\n\n${STARTER_JS_S5}`;
-          } else if (moduleNum === 4 && !prevJs.includes('Sesiunea 4: JS DOM Manipulation')) {
-            initial['app.js'] = `${prevJs.trim()}\n\n${STARTER_JS_S4}`;
+            initial['app.js'] = `${prevJs.trim()}\n\n${starterFor(STARTER_JS_S5, locale)}`;
+          } else if (
+            moduleNum === 4 &&
+            !prevJs.includes('Sesiunea 4: JS DOM Manipulation') &&
+            !prevJs.includes('Session 4: JS DOM Manipulation')
+          ) {
+            initial['app.js'] = `${prevJs.trim()}\n\n${starterFor(STARTER_JS_S4, locale)}`;
           } else {
             initial['app.js'] = prevJs;
           }
@@ -4569,7 +5293,7 @@ export function parseInitialFiles(
           if (parsedPrev.files['app.ts'] && parsedPrev.files['app.ts'].trim().length > 0) {
             initial['app.ts'] = parsedPrev.files['app.ts'];
           } else {
-            initial['app.ts'] = STARTER_TS_S7;
+            initial['app.ts'] = starterFor(STARTER_TS_S7, locale);
           }
         }
       }
@@ -4591,38 +5315,40 @@ export function parseInitialFiles(
           merged['style.css'] &&
           (merged['index.html'].trim().startsWith('/*') || !merged['index.html'].includes('<'))
         ) {
-          merged['index.html'] =
+          merged['index.html'] = starterFor(
             moduleNum <= 1
               ? STARTER_HTML_S1
               : moduleNum === 2
                 ? STARTER_HTML_S2
                 : moduleNum <= 5
                   ? STARTER_HTML_S3
-                  : STARTER_HTML_S6;
+                  : STARTER_HTML_S6,
+            locale
+          );
         }
-        // If app.js in the saved submission was just the untouched starter template, prefer inherited previous code
+        // If app.js in the saved submission was just the untouched starter template (either language), prefer inherited previous code
         if (
           moduleNum === 6 &&
           merged['app.js'] &&
-          merged['app.js'].trim() === STARTER_JS_S6.trim() &&
+          isUntouchedStarter(merged['app.js'], STARTER_JS_S6) &&
           initial['app.js'] &&
-          initial['app.js'] !== STARTER_JS_S6
+          !isUntouchedStarter(initial['app.js'], STARTER_JS_S6)
         ) {
           merged['app.js'] = initial['app.js'];
         } else if (
           moduleNum === 5 &&
           merged['app.js'] &&
-          merged['app.js'].trim() === STARTER_JS_S5.trim() &&
+          isUntouchedStarter(merged['app.js'], STARTER_JS_S5) &&
           initial['app.js'] &&
-          initial['app.js'] !== STARTER_JS_S5
+          !isUntouchedStarter(initial['app.js'], STARTER_JS_S5)
         ) {
           merged['app.js'] = initial['app.js'];
         } else if (
           moduleNum === 4 &&
           merged['app.js'] &&
-          merged['app.js'].trim() === STARTER_JS_S4.trim() &&
+          isUntouchedStarter(merged['app.js'], STARTER_JS_S4) &&
           initial['app.js'] &&
-          initial['app.js'] !== STARTER_JS_S4
+          !isUntouchedStarter(initial['app.js'], STARTER_JS_S4)
         ) {
           merged['app.js'] = initial['app.js'];
         }
@@ -5000,14 +5726,16 @@ export default function AssignmentWorkspace({
               merged['style.css'] &&
               (merged['index.html'].trim().startsWith('/*') || !merged['index.html'].includes('<'))
             ) {
-              merged['index.html'] =
+              merged['index.html'] = starterFor(
                 assignment.module <= 1
                   ? STARTER_HTML_S1
                   : assignment.module === 2
                     ? STARTER_HTML_S2
                     : assignment.module <= 5
                       ? STARTER_HTML_S3
-                      : STARTER_HTML_S6;
+                      : STARTER_HTML_S6,
+                locale
+              );
             }
             // Auto-heal empty or rule-less style.css draft (Modules 3–7 web app)
             if (
@@ -5016,7 +5744,7 @@ export default function AssignmentWorkspace({
               merged['style.css'] &&
               !merged['style.css'].includes('{')
             ) {
-              merged['style.css'] = assignment.module >= 6 ? STARTER_CSS_S6 : STARTER_CSS_S3;
+              merged['style.css'] = starterFor(assignment.module >= 6 ? STARTER_CSS_S6 : STARTER_CSS_S3, locale);
             }
             // Ensure script src="app.js" is present in Module 3–6 index.html (not Module 7 app.ts or Module 8+)
             if (
@@ -5052,7 +5780,7 @@ export default function AssignmentWorkspace({
         }
       }
     }
-  }, [assignment.id, assignment.module, isMostRecentPassed, availableFiles]);
+  }, [assignment.id, assignment.module, isMostRecentPassed, availableFiles, locale]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   // 2. Debounced Autosave editor code state changes to localStorage (500ms debounce)
