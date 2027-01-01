@@ -34,6 +34,26 @@ export function siteDescription(locale: string | undefined): string {
   return DESCRIPTIONS[toSiteLocale(locale)];
 }
 
+export type OgImageText = { alt: string; course: string; facts: string };
+
+/** Text of the social preview image (src/app/[locale]/opengraph-image.tsx); English for locale-less requests. */
+const OG_IMAGE_TEXT: Record<SiteLocale, OgImageText> = {
+  en: {
+    alt: 'QualiAdept Certify - Automated Testing: TypeScript & Playwright',
+    course: 'Automated Testing: TypeScript & Playwright',
+    facts: '20 sessions - real code - graded in Chromium',
+  },
+  ro: {
+    alt: 'QualiAdept Certify - Testare automată: TypeScript & Playwright',
+    course: 'Testare automată: TypeScript & Playwright',
+    facts: '20 de sesiuni - cod real - evaluat în Chromium',
+  },
+};
+
+export function ogImageText(locale: string | undefined): OgImageText {
+  return OG_IMAGE_TEXT[toSiteLocale(locale)];
+}
+
 /** Path for a locale with the 'as-needed' prefix: English has no prefix, Romanian uses /ro. */
 export function localizedPath(locale: string | undefined, path: string = '/'): string {
   const rest = path === '/' ? '' : path;
