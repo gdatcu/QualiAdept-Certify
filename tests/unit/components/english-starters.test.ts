@@ -282,6 +282,9 @@ describe('English starters (Sessions 0–20)', () => {
     const again = JSON.stringify({ files: { ...JSON.parse(PREVIOUS[6]).files, 'app.js': en6['app.js'] } });
     expect(parseInitialFiles(null, 6, 'STATIC', null, again, 'en')['app.js']).toBe(en6['app.js']);
     expect(parseInitialFiles(null, 6, 'STATIC', null, again, 'ro')['app.js']).toBe(en6['app.js']);
+    const againRo = JSON.stringify({ files: { ...JSON.parse(PREVIOUS[6]).files, 'app.js': ro6['app.js'] } });
+    expect(parseInitialFiles(null, 6, 'STATIC', null, againRo, 'ro')['app.js']).toBe(ro6['app.js']);
+    expect(parseInitialFiles(null, 6, 'STATIC', null, againRo, 'en')['app.js']).toBe(ro6['app.js']);
 
     expect(parseInitialFiles(null, 7, 'STATIC', null, PREVIOUS[7], 'en')['app.ts']).toBe(enStarter(7)['app.ts']);
     expect(parseInitialFiles(null, 7, 'STATIC', null, PREVIOUS[7], 'ro')['app.ts']).toBe(roStarter(7)['app.ts']);

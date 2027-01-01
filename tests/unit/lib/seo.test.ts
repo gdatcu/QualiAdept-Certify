@@ -10,6 +10,7 @@ import {
   buildSitemap,
   isIndexable,
   localizedPath,
+  ogImageText,
   pageAlternates,
   siteDescription,
 } from '@/lib/seo';
@@ -93,5 +94,39 @@ describe('SEO: robots.txt and sitemap.xml bypass the locale middleware', () => {
     expect(re.test('/robots.txt')).toBe(false);
     expect(re.test('/sitemap.xml')).toBe(false);
     expect(re.test('/ro/privacy')).toBe(true);
+  });
+});
+
+describe('SEO: social preview image', () => {
+  it('is in the page language: English for / and locale-less requests, Romanian with diacritics for /ro', () => {
+    expect(ogImageText('en')).toEqual({
+      alt: 'QualiAdept Certify - Automated Testing: TypeScript & Playwright',
+      course: 'Automated Testing: TypeScript & Playwright',
+      facts: '20 sessions - real code - graded in Chromium',
+    });
+    expect(ogImageText(undefined)).toEqual(ogImageText('en'));
+    expect(ogImageText('ro')).toEqual({
+      alt: 'QualiAdept Certify - Testare automată: TypeScript & Playwright',
+      course: 'Testare automată: TypeScript & Playwright',
+      facts: '20 de sesiuni - cod real - evaluat în Chromium',
+    });
+  });
+
+  it('uses only ASCII and the Romanian letters the bundled Roboto has (certificate-fonts.test.ts)', () => {
+    const romanian = 'ĂăÂâÎîȘșȚț';
+    for (const locale of ['en', 'ro']) {
+      const text = Object.values(ogImageText(locale)).join('');
+      expect([...text].filter((ch) => ch > '~' && !romanian.includes(ch)), locale).toEqual([]);
+    }
+  });
+
+  it('draws the text with Roboto from public/fonts and gives each language its own alt text', () => {
+    const src = fs.readFileSync(path.resolve(process.cwd(), 'src/app/[locale]/opengraph-image.tsx'), 'utf8');
+    expect(src).toContain("path.join(process.cwd(), 'public', 'fonts', 'Roboto-Regular.ttf')");
+    expect(src).toContain("fonts: [{ name: 'Roboto', data: roboto, style: 'normal', weight: 400 }]");
+    expect(src).toContain("fontFamily: 'Roboto'");
+    expect(src).toContain('alt: ogImageText(locale).alt');
+    expect(src).not.toMatch(/export const alt\b/);
+    expect(fs.existsSync(path.resolve(process.cwd(), 'public/fonts/Roboto-Regular.ttf'))).toBe(true);
   });
 });
